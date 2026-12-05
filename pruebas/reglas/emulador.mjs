@@ -12,11 +12,16 @@ const reglas = fs.readFileSync(new URL("../../firestore.rules", import.meta.url)
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080").split(":");
 const env = await initializeTestEnvironment({ projectId: "demo-roli", firestore: { rules: reglas, host, port: Number(port) } });
 
+const ficha = (uid, estado) => ({ titulo: "t", area: "mat", linea: "MAT", objetivos: [], q7: ["a"], q10: ["b"], img: "", roli: { mision: "", comandos: [], nota: "" }, clave: "", fuentes: [], aviso: "", estado, version: 1, orden: 0, uid, por: "x", creado: 1, actualizado: 1 });
 // Las fichas de persona y algunos datos, cargados salteando las reglas
 await env.withSecurityRulesDisabled(async (c) => {
   const d = c.firestore();
   await setDoc(doc(d, "usuarios", MAURO), { activo: true, rol: "admin", nombre: "Mauro" });
   await setDoc(doc(d, "usuarios", "adulto"), { activo: true, rol: "adulto", nombre: "A" });
+  await setDoc(doc(d, "usuarios", "mama"), { activo: true, rol: "admin", nombre: "M" });
+  await setDoc(doc(d, "fichas", "fa"), ficha(AGENTE, "revision"));
+  await setDoc(doc(d, "fichas", "fb"), ficha(MAURO, "revision"));
+  await setDoc(doc(d, "fichas", "fc"), ficha(AGENTE, "aprobada"));
   await setDoc(doc(d, "usuarios", "colab"), { activo: true, rol: "colaborador", nombre: "C" });
   await setDoc(doc(d, "usuarios", "chico7"), { activo: true, rol: "nino", nombre: "k7", kidId: "k7" });
   await setDoc(doc(d, "usuarios", "chico10"), { activo: true, rol: "nino", nombre: "k10", kidId: "k10" });
@@ -36,7 +41,6 @@ await env.withSecurityRulesDisabled(async (c) => {
 });
 const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
-const ficha = (uid, estado) => ({ titulo: "t", area: "mat", linea: "MAT", objetivos: [], q7: ["a"], q10: ["b"], img: "", roli: { mision: "", comandos: [], nota: "" }, clave: "", fuentes: [], aviso: "", estado, version: 1, orden: 0, uid, por: "x", creado: 1, actualizado: 1 });
 
 const mision = (uid) => ({ titulo: "Medir", area: "mat", referencia: "MAT", materiales: "", comandos: ["adelante 1"], q7: ["a"], q10: ["b"], nota: "", orden: 1, activa: true, uid, actualizado: 1 });
 const casos = [
@@ -104,6 +108,16 @@ const casos = [
   ["un adulto edita una misión; un colaborador y un chico, no", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "misiones", "m1"), mision("adulto"))); await assertFails(setDoc(doc(db("colab"), "misiones", "m1"), mision("colab"))); await assertFails(setDoc(doc(db("chico7"), "misiones", "m1"), mision("chico7"))); }],
   ["el colaborador lee las misiones; sin cuenta, no", async () => { await assertSucceeds(getDocs(collection(db("colab"), "misiones"))); await assertFails(getDocs(collection(db(null), "misiones"))); }],
   ["una misión con un campo de más no entra", () => assertFails(setDoc(doc(db("adulto"), "misiones", "m2"), { ...mision("adulto"), clave: "x" }))],
+  // ── v5: más de un administrador ──
+  ["un admin (la mamá) da acceso; un adulto, no", async () => { await assertSucceeds(setDoc(doc(db("mama"), "usuarios", "nuevo"), { activo: true, rol: "adulto", nombre: "N" })); await assertFails(setDoc(doc(db("adulto"), "usuarios", "otro"), { activo: true, rol: "admin", nombre: "O" })); }],
+  ["un admin no toca la ficha de Mauro; Mauro sí", async () => { await assertFails(setDoc(doc(db("mama"), "usuarios", MAURO), { activo: false, rol: "admin", nombre: "x" })); await assertFails(deleteDoc(doc(db("mama"), "usuarios", MAURO))); await assertSucceeds(setDoc(doc(db(MAURO), "usuarios", MAURO), { activo: true, rol: "admin", nombre: "Mauro" })); }],
+  ["sin ficha no se crea una de administrador", () => assertFails(setDoc(doc(db("cualquiera"), "usuarios", "cualquiera"), { activo: true, rol: "admin", nombre: "x" }))],
+  ["un admin borra; un adulto, no", async () => { await assertFails(deleteDoc(doc(db("adulto"), "partidas", "p1"))); await assertSucceeds(deleteDoc(doc(db("mama"), "partidas", "p1"))); }],
+  // ── v5: el agente completa SUS fichas en revisión ──
+  ["el agente completa una ficha suya en revisión", () => assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "revision"), objetivos: ["MAT7-1"], clave: "64 - 25 = 39", actualizado: 2 }))],
+  ["el agente no aprueba su ficha", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "aprobada"), actualizado: 3 }))],
+  ["el agente no toca la ficha de otro ni una aprobada", async () => { await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), clave: "x" })); await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), clave: "x" })); }],
+  ["el agente no cambia de dueño ni la fecha de creación", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "revision"), por: "otro", creado: 5 }))],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

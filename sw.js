@@ -1,0 +1,37 @@
+/* sw.js — service worker de las cuatro apps instalables de la plataforma (Padres, Mi ficha, Roli, A jugar).
+   Sello: sw-1 (5-dic-2026, Mauro: «los links a las páginas instalables de cada interfaz»).
+
+   PROTOCOLO-DESARROLLO § 5: sólo se ocupa de los ARCHIVOS de las páginas con login (la lista SHELL); las páginas
+   públicas (index, roli_misiones, roli_escuela) y todo lo demás pasan sin tocar, y los datos van por Firestore, nunca
+   por acá. Lo propio va con la RED PRIMERO (una versión nueva llega entera, nunca mezclada con una copia vieja); la copia
+   sólo sirve para abrir sin señal. El SDK de Firebase tampoco pasa por acá: el único contacto con él es firebase-init.js,
+   y sin señal la puerta lo dice («No se pudo cargar Firebase…»).
+   Si cambia algo de SHELL, sube VERSION: al activarse borra toda caché que no sea la suya (§ 5.3). */
+const VERSION = "escuela-shell-v1";
+const SHELL = [
+  "padres.html", "fichas.html", "roli.html", "jugar.html",
+  "padres.js", "fichas.js", "educacion.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "estilos.css",
+  "manifest-padres.json", "manifest-fichas.json", "manifest-roli.json", "manifest-jugar.json",
+  "iconos/padres-192.png", "iconos/fichas-192.png", "iconos/roli-192.png", "iconos/jugar-192.png",
+];
+const PROPIOS = new Set(SHELL.map((f) => new URL(f, self.registration.scope).pathname));
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  const propio = url.origin === location.origin && PROPIOS.has(url.pathname);
+  if (!propio) return;                     // lo público, el panel de datos, el SDK, Firestore y Authentication: sin tocar
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const guardada = await cache.match(req, { ignoreSearch: propio });
+    const red = fetch(req).then((r) => { if (r && r.ok) cache.put(req, r.clone()); return r; }).catch(() => null);
+    return (await red) || guardada || Response.error();
+  })());
+});

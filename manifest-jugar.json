@@ -1,0 +1,32 @@
+{
+  "id": "jugar.html",
+  "name": "Roli · A jugar",
+  "short_name": "Jugar",
+  "description": "Jugar con Roli, el robot",
+  "lang": "es",
+  "start_url": "jugar.html",
+  "scope": "jugar.html",
+  "display": "standalone",
+  "background_color": "#0f1216",
+  "theme_color": "#0f1216",
+  "icons": [
+    {
+      "src": "iconos/jugar-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/jugar-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/jugar-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

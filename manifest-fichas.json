@@ -1,0 +1,32 @@
+{
+  "id": "fichas.html",
+  "name": "Escuela en casa · Mi ficha del día",
+  "short_name": "Mi ficha",
+  "description": "La ficha del día de cada chico",
+  "lang": "es",
+  "start_url": "fichas.html",
+  "scope": "fichas.html",
+  "display": "standalone",
+  "background_color": "#fff8ef",
+  "theme_color": "#d9822b",
+  "icons": [
+    {
+      "src": "iconos/fichas-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/fichas-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/fichas-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

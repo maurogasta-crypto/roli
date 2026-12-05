@@ -25,6 +25,11 @@
   code { font-family: ui-monospace, monospace; background:#0b0e12; border:1px solid var(--linea); border-radius:6px; padding:.05rem .35rem; }
   .sello { color:var(--gris); font:.75rem ui-monospace, monospace; text-align:center; margin-top:1.5rem; }
 </style>
+<link rel="manifest" href="manifest-roli.json">
+<link rel="icon" href="iconos/roli-192.png">
+<link rel="apple-touch-icon" href="iconos/roli-apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="instalar.js" defer></script>
 </head>
 <body>
 <!--
@@ -36,7 +41,7 @@
   con un logueo común con mail y contraseña… una estructura similar a las otras
   páginas»). Sin build, sin npm. La base es `roli-467a4`; el único contacto con el
   SDK es firebase-init.js; la lógica sin DOM está en registro.js (node pruebas-sitio.mjs).
-  Sellos: roli-1 · init-2 · registro-2 · acceso-2.
+  Sellos: roli-2 (5-dic-2026: instalable, manifest-roli.json) · init-3 · registro-2 · acceso-3.
 -->
 <main>
   <p style="margin:.2rem 0"><a href="index.html" style="color:var(--gris)">← Escuela en casa</a></p>
@@ -50,7 +55,7 @@ import * as I from "./firebase-init.js";
 import * as R from "./registro.js";
 import * as A from "./acceso.js";
 
-const SELLO = "roli-1";
+const SELLO = "roli-2";
 const $ = (id) => document.getElementById(id);
 const v = $("v");
 $("sello").textContent = [SELLO, I.VERSION, R.VERSION, A.VERSION].join(" · ");

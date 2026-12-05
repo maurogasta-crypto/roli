@@ -60,8 +60,16 @@ t("las reglas: UID sólo como marcadores, deny por defecto, nadie edita, y ningu
   assert.ok(!/uid == "[A-Za-z0-9]{20,}"/.test(reglas), "un UID real en las reglas");
   assert.ok(!/if true/.test(reglas), "hay una regla abierta"); assert.ok(!/match \/\{document=\*\*\}/.test(reglas));
   for (const c of ["calibraciones", "notas"]) assert.ok(new RegExp("match /" + c + "/\\{id\\}[\\s\\S]*?allow update: if false").test(reglas), c + " se puede editar");
-  for (const c of ["jugadores", "partidas"]) { const b = reglas.match(new RegExp("match /" + c + "/\\{id\\} \\{([\\s\\S]*?)\\n    \\}"))[1]; assert.ok(/allow update:[\s\S]*resource\.data\.uid == request\.auth\.uid/.test(b), c + ": cualquiera la edita"); assert.ok(/request\.resource\.data\.uid == resource\.data\.uid/.test(b), c + ": cambia de dueño"); assert.ok(/allow delete: if esMauro/.test(b), c + ": borra otro"); }
+  for (const c of ["jugadores", "partidas"]) { const b = reglas.match(new RegExp("match /" + c + "/\\{id\\} \\{([\\s\\S]*?)\\n    \\}"))[1]; assert.ok(/allow update:[\s\S]*resource\.data\.uid == request\.auth\.uid/.test(b), c + ": cualquiera la edita"); assert.ok(/request\.resource\.data\.uid == resource\.data\.uid/.test(b), c + ": cambia de dueño"); assert.ok(/allow delete: if admin\(\);/.test(b), c + ": borra otro (sólo un administrador, v5)"); }
   assert.ok(/match \/_historial[\s\S]*allow update, delete: if false/.test(reglas));
+  // v5: más de un administrador, pero la ficha de Mauro la toca sólo él; nadie más borra
+  const us = reglas.match(/match \/usuarios\/\{uid\} \{([\s\S]*?)\n    \}/)[1];
+  assert.ok(/allow create, update: if admin\(\) && \(esMauro\(\) \|\| uid != "TU-UID-ACA"\)/.test(us) && /allow delete: if admin\(\) && \(esMauro\(\) \|\| uid != "TU-UID-ACA"\)/.test(us), "usuarios: un admin no toca la ficha de Mauro");
+  assert.ok(/function admin\(\)\s*\{ return esMauro\(\) \|\| \(activo\(\) && rol\(\) == 'admin'\); \}/.test(reglas), "admin() = Mauro o ficha activa con rol admin");
+  assert.ok(!/allow delete: if (?!admin\(\))/.test(reglas.replace(/allow delete: if false/g, "").replace(/(match \/asignadas\/\{id\}[\s\S]*?)allow delete: if adulto\(\);/, "$1")), "sólo un administrador borra (salvo «quitar» una asignada del cronograma, que es de los adultos)");
+  // v5: el agente completa sus fichas en revisión, sin aprobarlas
+  const fi = reglas.match(/match \/fichas\/\{id\} \{([\s\S]*?)\n    \}/)[1];
+  assert.ok(/allow update: if esAgente\(\) && resource\.data\.uid == request\.auth\.uid\s*&& resource\.data\.estado in \['borrador', 'revision'\] && request\.resource\.data\.estado == resource\.data\.estado/.test(fi) && !/affectedKeys\(\)\.hasOnly\([^)]*'estado'/.test(fi), "fichas: el agente completa las suyas sin cambiarles el estado");
 });
 t("el SDK sólo se toca en firebase-init.js, diferido, y es el proyecto roli-467a4", () => {
   assert.ok(!/from\s+["']https:\/\/www\.gstatic/.test(html) && !/gstatic/.test(html), "roli.html toca gstatic");
@@ -173,6 +181,15 @@ if (fs.existsSync(BODEGA)) {
   ok_(sub(E.docPrograma({ documento: lb("PROGRAMA.md") }, who), "programa") && lb("PROGRAMA.md").length < E.DOCUMENTO_MAX, "bodega: el programa entra en un documento");
   if (fs.existsSync(new URL("misiones.json", BODEGA))) { const ms = JSON.parse(lb("misiones.json")).misiones;
     ok_(ms.length === 10 && ms.every((m) => sub(E.docMision(m, who), "misiones") && E.docMision(m, who).comandos.length > 0 && /^[\w-]{3,60}$/.test(m.id)), "bodega: las 10 misiones de Roli va a la escuela arman documentos válidos (comandos sin tildes)"); }
+  // Todas las fichas de la bodega (iniciales, la del lunes…) se pueden aprobar, y sus comandos de Roli son palabras del firmware
+  const ino = fs.readFileSync(new URL("./firmware/roli_programa.ino", import.meta.url), "utf8");
+  const palabras = new Set([...ino.matchAll(/strcmp\((?:pal|w|l), "([a-z]+)"\)/g), ...ino.matchAll(/strncmp\(l, "([a-z]+) ", \d\)/g)].map((m) => m[1]));   // «di <texto>» va por strncmp
+  const errados = ["adelnte"];   // «Detective de errores»: el error está a propósito
+  const malDicho = (c) => { const w = c.split(/\s+/)[0]; return !palabras.has(w) && !errados.includes(w); };   // «0,5» vale: procesarLinea cambia la coma por punto
+  const todas = fs.readdirSync(BODEGA).filter((f) => /^fichas.*\.json$/.test(f)).flatMap((f) => { const r = E.leerImportacion(lb(f), { codigos: objs.map((o) => o.codigo) }); return r.fichas.map((x) => ({ f, ...x })); });
+  ok_(todas.length >= 9 && todas.every((x) => x.ok && !E.faltaParaAprobar(x.ficha).length), "bodega: las " + todas.length + " fichas están completas (objetivo, clave, fuente o aviso, dos edades)");
+  const malos = [...todas.flatMap((x) => x.ficha.roli.comandos), ...(fs.existsSync(new URL("misiones.json", BODEGA)) ? JSON.parse(lb("misiones.json")).misiones.flatMap((m) => m.comandos) : [])].filter(malDicho);
+  ok_(palabras.has("adelante") && palabras.has("di") && /if \(\*q == ','\) \*q = '\.';/.test(ino) && !malos.length, "bodega: los comandos de Roli de las fichas y misiones existen en el firmware" + (malos.length ? ": " + malos.join(" · ") : ""));
 } else console.log("  · (sin la bodega al lado: no se valida la copia privada de los contenidos)");
 const f0 = imp.fichas[0].ficha;
 ok_(sub(E.docFicha(f0, who), "fichas"), "docFicha ⊆ campos de la regla");
@@ -249,4 +266,15 @@ ok_(carpeta.includes("MAT7-1") && !carpeta.includes("<b>X</b>") && carpeta.inclu
 
 // Documentación
 for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
+// Las cuatro apps instalables (5-dic-2026): manifest, íconos, el botón y un solo service worker que no toca lo público
+{ const sw = leerR("sw.js"), shell = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
+  for (const a of ["padres", "fichas", "roli", "jugar"]) {
+    const m = JSON.parse(leerR("manifest-" + a + ".json")), h = leerR(a + ".html");
+    ok_(m.start_url === a + ".html" && m.display === "standalone" && m.name && m.short_name && m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable") && m.icons.every((i) => fs.existsSync(new URL(i.src, import.meta.url))), "app " + a + ": manifest completo y sus íconos existen");
+    ok_(h.includes('href="manifest-' + a + '.json"') && h.includes('src="instalar.js"') && fs.existsSync(new URL("iconos/" + a + ".svg", import.meta.url)) && new RegExp('theme-color" content="' + m.theme_color + '"').test(h), "app " + a + ": la página lleva su manifest, el botón, su color y el SVG fuente");
+  }
+  ok_(shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "todo lo de SHELL existe");
+  ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
+  ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
+  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

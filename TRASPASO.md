@@ -2,6 +2,24 @@
 
 **Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
 
+## 0 quinquies · Florencia admin, fichas completas, la del lunes y apps instalables (5-dic-2026)
+
+Mauro: «Agrega a [la mamá] como madre de [los chicos], con todos los privilegios de administrador. Haz un ejemplo de las primeras
+fichas de trabajo para el lunes… Revisa que las fichas de los niños están completas y agrega en el panel los links a las páginas
+instalables de cada interfaz».
+- **Más de un administrador (reglas v5, todavía sin publicar)**: `admin()` = Mauro o ficha activa con rol admin; da accesos y
+  borra, pero la ficha de Mauro la toca sólo él. Padres → Accesos ofrece el rol admin; la puerta tiene «Crear mi cuenta». El agente
+  NO escribe `usuarios/`: la ficha de la mamá la crea Mauro cuando ella le pase su código (pendiente `roli:E6` en el panel).
+- **Las 8 fichas iniciales estaban incompletas** (sin objetivos ni clave; dos sin línea): no se podían aprobar. Completas en la
+  bodega; entran a la base con `cargar-contenido.mjs --aplicar --completar` cuando esté la v5 (el agente completa SUS fichas en
+  revisión que nadie tocó). Los comandos `di …` y `derecha 0,5` están bien: el firmware tiene `di` y cambia la coma por punto.
+- **La ficha del lunes** (`lunes-semillas`, en `bodega/escuela/fichas-lunes.json`) ya está en la base, en revisión: una sola por día
+  (`asignadas` es fecha_chico), con la rutina del lunes (asamblea, Matemática con Roli, Ciencias Naturales).
+- **Apps instalables**: Padres, Mi ficha, Roli, A jugar (manifest + `sw.js` + `instalar.js`); Chromium las da por instalables sin
+  errores. En el panel, `sitio.guias` de `proyectos/roli` las lista con «📲».
+- Los chicos (`ninos/`) están completos (cómo se los llama, edad, activos); los intereses están vacíos (opcional). **Todavía no
+  tienen cuenta**: sin una ficha `nino` no entran a «Mi ficha» (pendiente `roli:E2`).
+
 ## 0 quater · «Roli va a la escuela» pasa a la base: reglas v5 (5-dic-2026)
 
 Mauro: «pasá roli_escuela.html también a la base». Las 10 misiones salieron del HTML público a `misiones.json` de la bodega

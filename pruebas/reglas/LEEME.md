@@ -1,7 +1,7 @@
 # Las reglas contra el emulador
 
 `emulador.mjs` prueba `firestore.rules` (v5) caso por caso contra el **emulador** de Firestore: quién lee y quién escribe
-cada colección de la escuela y de Roli (54 casos, 5-dic-2026, reglas v5). No toca la base real.
+cada colección de la escuela y de Roli (62 casos, 5-dic-2026, reglas v5). No toca la base real.
 
 ```
 cd pruebas/reglas

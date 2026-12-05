@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    firebase-init.js — EL ÚNICO CONTACTO CON EL SDK DE FIREBASE.
-   Sello: init-2 (5-dic-2026: suma where, getDocs y writeBatch para la escuela; init-1 el 14-nov)
+   Sello: init-3 (5-dic-2026: suma createUserWithEmailAndPassword para «Crear mi cuenta»; init-2 el mismo día: where, getDocs y writeBatch para la escuela; init-1 el 14-nov)
 
    Ninguna otra página importa nada de gstatic.com (PROTOCOLO-DESARROLLO § 2,
    repo `maurogasta-crypto/datos`).
@@ -20,7 +20,7 @@
    Firebase puede correr antes de esa espera.
    ═══════════════════════════════════════════════════════════════════════ */
 
-export const VERSION = "init-2";
+export const VERSION = "init-3";
 const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 
 export const firebaseConfig = {
@@ -33,7 +33,7 @@ export const firebaseConfig = {
 };
 
 export let app, auth, db;
-export let onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail;
+export let onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword;
 export let doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch;
 export let cargado = null;
 
@@ -56,7 +56,7 @@ export function cargarFirebase() {
     }
     app = mA.getApps().length ? mA.getApp() : mA.initializeApp(firebaseConfig);
     auth = mU.getAuth(app);
-    ({ onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } = mU);
+    ({ onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword } = mU);
     db = mF.getFirestore(app);
     ({ doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch } = mF);
     cargado = true;

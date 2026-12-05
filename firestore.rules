@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
 // (proyecto `roli-467a4`). Versión v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
-// `orden`— y el agente siembra las que faltan; v4 el mismo día: el programa completo vive en la base, el agente puede
+// `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
+// privilegios de administrador»—; y el agente puede completar SUS fichas mientras siguen en revisión; v4 el mismo día: el programa completo vive en la base, el agente puede
 // sembrar lo que falta sin pisar nada, y las fotos tienen tope de 120.000 caracteres; v3 el mismo día; v2 y v1 el 14-nov-2026).
 // Se prueba con `node pruebas-sitio.mjs` y, publicada, con `node pruebas-reglas-vivas.mjs`.
 //
@@ -16,10 +17,12 @@
 // (calibraciones, jugadores, partidas, notas) queda como estaba en v2; la escuela
 // suma sus colecciones; la ficha de cada persona es UNA, `usuarios/{uid}`.
 //
-// QUIÉN ES QUIÉN (`usuarios/{uid}`, la escribe SÓLO Mauro: tener cuenta no es tener permiso)
-//   · Mauro (marcador TU-UID-ACA): todo; el único que da permisos y borra.
-//   · adulto (o admin): ficha activa → la escuela entera (lee, escribe, aprueba,
-//     programa, evalúa) y Roli. No da permisos ni borra.
+// QUIÉN ES QUIÉN (`usuarios/{uid}`, la escriben SÓLO los administradores: tener cuenta no es tener permiso)
+//   · Mauro (marcador TU-UID-ACA): todo, siempre (aunque su ficha falte); su ficha la escribe sólo él.
+//   · admin (ficha activa con rol admin, desde la v5; la mamá de los chicos): lo mismo que Mauro —da
+//     permisos y borra—, salvo tocar la ficha de Mauro.
+//   · adulto: ficha activa → la escuela entera (lee, escribe, aprueba, programa, evalúa) y Roli.
+//     No da permisos ni borra.
 //   · colaborador: ficha activa → sólo Roli (como en v2). No ve nada de la escuela.
 //   · nino (con `kidId`): ficha activa → sólo SU ficha del día y SUS trabajos; crea
 //     trabajos y fotos a su nombre. No ve lo de Roli que tiene nombres (jugadores,
@@ -27,7 +30,8 @@
 //   · agente (Claude, marcador UID-DEL-AGENTE): lee todo. En Roli crea lo mismo que
 //     una persona con ficha (v2). En la escuela sólo PROPONE fichas (borrador o
 //     revisión) y SIEMBRA el programa, los objetivos y las misiones que todavía no existen (crear,
-//     nunca cambiar: lo que editan los padres no lo pisa). No aprueba, no programa,
+//     nunca cambiar: lo que editan los padres no lo pisa). Desde la v5 puede COMPLETAR una ficha
+//     suya mientras sigue en borrador o revisión (sin aprobarla ni sacarla de ahí). No aprueba, no programa,
 //     no evalúa ni crea trabajos.
 //
 // LOS CONTENIDOS VIVEN SÓLO ACÁ (Mauro, 5-dic-2026): el programa completo
@@ -42,7 +46,7 @@
 // NADA SE EDITA, SE CORRIGE: `calibraciones`, `notas`, `trabajos`, `fotos`,
 // `evaluaciones`, `cambios`, `fichasVersiones`, `carpetas` y `_historial` se crean
 // y se leen. Una corrección es un registro nuevo (con `reemplaza` en la escuela).
-// Sólo Mauro borra.
+// Sólo los administradores borran.
 //
 // Todo lo demás: cerrado (deny por defecto, sin comodín).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,6 +67,7 @@ service cloud.firestore {
     function mio()      { return request.resource.data.uid == request.auth.uid; }
     // La escuela:
     function adulto()   { return esMauro() || (activo() && rol() in ['admin', 'adulto']); }
+    function admin()    { return esMauro() || (activo() && rol() == 'admin'); }   // v5: más de un administrador
     function lee()      { return adulto() || esAgente(); }
     function esNino()   { return activo() && rol() == 'nino'
                             && ficha().get('kidId', '') is string && ficha().get('kidId', '') != ''; }
@@ -74,12 +79,12 @@ service cloud.firestore {
     match /usuarios/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || lee());
       allow list: if lee();
-      allow create, update: if esMauro()
+      allow create, update: if admin() && (esMauro() || uid != "TU-UID-ACA")
         && request.resource.data.keys().hasOnly(['activo', 'rol', 'nombre', 'kidId'])
         && request.resource.data.activo is bool
         && request.resource.data.rol in ['admin', 'adulto', 'colaborador', 'nino']
         && (request.resource.data.rol != 'nino' || (request.resource.data.kidId is string && request.resource.data.kidId.size() > 0));
-      allow delete: if esMauro();
+      allow delete: if admin() && (esMauro() || uid != "TU-UID-ACA");
     }
 
     // ══ ROLI (como en v2) ═══════════════════════════════════════════════════
@@ -90,7 +95,7 @@ service cloud.firestore {
         && request.resource.data.valores is map
         && request.resource.data.creado is number;
       allow update: if false;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // Quienes juegan: nombre, edad y una nota. Es información de personas (a veces de chicos):
@@ -101,11 +106,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nombre', 'edad', 'nota', 'activo', 'uid', 'por', 'creado'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 20
         && request.resource.data.creado is number;
-      allow update: if equipo() && (esMauro() || resource.data.uid == request.auth.uid)
+      allow update: if equipo() && (admin() || resource.data.uid == request.auth.uid)
         && request.resource.data.uid == resource.data.uid && request.resource.data.creado == resource.data.creado
         && request.resource.data.keys().hasOnly(['nombre', 'edad', 'nota', 'activo', 'uid', 'por', 'creado'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 20;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // Una partida se crea al empezar a jugar y se va completando ronda por ronda (por quien la empezó).
@@ -116,11 +121,11 @@ service cloud.firestore {
         && request.resource.data.equipo is list
         && request.resource.data.equipo.size() <= 8
         && request.resource.data.creado is number;
-      allow update: if equipo() && (esMauro() || resource.data.uid == request.auth.uid)
+      allow update: if equipo() && (admin() || resource.data.uid == request.auth.uid)
         && request.resource.data.uid == resource.data.uid && request.resource.data.creado == resource.data.creado
         && request.resource.data.keys().hasOnly(['juego', 'equipo', 'jugadores', 'estrellas', 'meta', 'medidas', 'nota', 'uid', 'por', 'creado', 'estado', 'actual', 'rondas', 'hechos', 'fin'])
         && request.resource.data.equipo is list && request.resource.data.equipo.size() <= 8;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     match /notas/{id} {
@@ -130,7 +135,7 @@ service cloud.firestore {
         && request.resource.data.titulo is string
         && request.resource.data.creado is number;
       allow update: if false;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // ══ LA ESCUELA EN CASA (desde el 5-dic-2026) ════════════════════════════
@@ -141,14 +146,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['alias', 'edad', 'intereses', 'activo', 'uid', 'actualizado'])
         && request.resource.data.alias is string && request.resource.data.alias.size() > 0 && request.resource.data.alias.size() <= 30
         && request.resource.data.edad in [7, 10];
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // Hora de la ficha, puntos, modalidades. La pantalla del chico las necesita; no tienen nada sensible.
     match /config/{id} {
       allow read: if lee() || activo();
       allow create, update: if adulto();
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // ── El programa (sólo adultos; el agente lee) ───────────────────────────
@@ -160,7 +165,7 @@ service cloud.firestore {
       allow update: if adulto()
         && request.resource.data.keys().hasOnly(['orientacion', 'documento', 'lineas', 'version', 'uid', 'por', 'actualizado'])
         && (!('documento' in request.resource.data) || (request.resource.data.documento is string && request.resource.data.documento.size() <= 200000));
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
     // Cada versión del documento del programa, entera, tal como quedó: no se edita ni se borra.
     match /programaVersiones/{id} {
@@ -177,21 +182,21 @@ service cloud.firestore {
         && request.resource.data.codigo == codigo
         && request.resource.data.edad in [7, 10]
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 200;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
     match /proyectos/{id} {
       allow read: if lee();
       allow create, update: if adulto()
         && request.resource.data.keys().hasOnly(['titulo', 'estado', 'objetivos', 'edades', 'duracion', 'roli', 'nota', 'uid', 'actualizado'])
         && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
     match /decisiones/{id} {
       allow read: if lee();
       allow create, update: if adulto()
         && request.resource.data.keys().hasOnly(['pregunta', 'opciones', 'elegida', 'uid', 'actualizado'])
         && request.resource.data.opciones is list && request.resource.data.opciones.size() <= 6;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
     // Historial de cambios del programa (qué se cambió y cómo era antes): nunca se edita ni se borra.
     match /cambios/{id} {
@@ -225,7 +230,16 @@ service cloud.firestore {
         && request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 3
         && request.resource.data.estado in ['borrador', 'revision', 'aprobada', 'archivada']
         && request.resource.data.version is number;
-      allow delete: if esMauro();
+      // v5: el agente COMPLETA una ficha suya (objetivos, clave, línea, comandos de Roli) mientras sigue en borrador
+      // o revisión; no la aprueba ni la saca de ahí, y no toca la de nadie más.
+      allow update: if esAgente() && resource.data.uid == request.auth.uid
+        && resource.data.estado in ['borrador', 'revision'] && request.resource.data.estado == resource.data.estado
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo', 'linea', 'objetivos', 'q7', 'q10', 'img', 'roli', 'clave', 'fuentes', 'aviso', 'orden', 'actualizado'])
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
+        && request.resource.data.q7 is list && request.resource.data.q7.size() <= 8
+        && request.resource.data.q10 is list && request.resource.data.q10.size() <= 8
+        && request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 3;
+      allow delete: if admin();
     }
     // Cada versión de una ficha, tal como se usó: inmutable (el enunciado guardado de un trabajo sale de acá).
     match /fichasVersiones/{id} {
@@ -262,7 +276,7 @@ service cloud.firestore {
         && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6
         && (!('miniatura' in request.resource.data) || (request.resource.data.miniatura is string && request.resource.data.miniatura.size() <= 30000));
       allow update: if false;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // Fotos reducidas EN EL APARATO (hasta 1.000 px, JPEG, ~90 KB) como documento, para que el GiB gratuito alcance
@@ -275,7 +289,7 @@ service cloud.firestore {
         && request.resource.data.tipo == 'image/jpeg'
         && request.resource.data.datos is string && request.resource.data.datos.size() <= 120000;
       allow update: if false;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // El objetivo (con su texto, guardado acá aunque el programa cambie) y el nivel de logro 0 a 3.
@@ -286,7 +300,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['trabajoId', 'kidId', 'objetivos', 'comentario', 'reemplaza', 'uid', 'por', 'creado'])
         && request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 3;
       allow update: if false;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // ── Roli, una parte chica del programa ──────────────────────────────────
@@ -299,7 +313,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['titulo', 'area', 'referencia', 'materiales', 'comandos', 'q7', 'q10', 'nota', 'orden', 'activa', 'uid', 'actualizado'])
         && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
         && request.resource.data.comandos is list && request.resource.data.comandos.size() <= 30;
-      allow delete: if esMauro();
+      allow delete: if admin();
     }
 
     // Registro de cada carpeta generada para el orientador (qué incluyó y cuándo). Sin enlaces ni claves.
