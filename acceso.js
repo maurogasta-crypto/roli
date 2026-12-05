@@ -1,15 +1,22 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   acceso.js — la puerta del sitio de Roli: login, «sin ficha» y arranque.
-   Sello: acceso-1 (14-nov-2026). Lo usan index.html y jugar.html: la puerta no
-   se duplica (PROTOCOLO-DESARROLLO § 3). Toca Firebase SÓLO por firebase-init.js.
+   acceso.js — LA PUERTA de toda la plataforma: login, «sin ficha» y arranque.
+   Sello: acceso-2 (5-dic-2026: una sola puerta para la escuela y para Roli;
+   acceso-1 el 14-nov-2026). La usan roli.html, jugar.html, padres.html y
+   fichas.html: la puerta no se duplica (PROTOCOLO-DESARROLLO § 3). Toca
+   Firebase SÓLO por firebase-init.js.
 
    Tener cuenta no es tener permiso: se entra con una ficha `usuarios/{uid}` con
-   `activo: true`, que escribe sólo Mauro (firestore.rules).
+   `activo: true`, que escribe sólo Mauro (firestore.rules). El ROL de la ficha
+   decide qué parte se abre:
+     · admin (Mauro) y adulto → la escuela entera y Roli
+     · colaborador            → sólo Roli (registro y juego)
+     · nino (con kidId)       → sólo su ficha del día
    ═══════════════════════════════════════════════════════════════════════ */
 import * as I from "./firebase-init.js";
 import { esc, puedeEntrar } from "./registro.js";
 
-export const VERSION = "acceso-1";
+export const VERSION = "acceso-2";
+export { esc };
 const DATOS = "https://maurogasta-crypto.github.io/datos/";
 let _errores = null;
 import(DATOS + "errores.js").then((m) => { _errores = m; }).catch(() => {});
@@ -22,6 +29,14 @@ export const explicar = (e) => (_errores ? _errores.explicar(e, PROPIAS) : (PROP
 
 /** Muestra un aviso arriba de `v` que se va solo. */
 export function aviso(v, t, tipo = "mal") { const d = document.createElement("div"); d.className = "msj " + tipo; d.textContent = t; v.prepend(d); setTimeout(() => d.remove(), 7000); }
+/** Escribe un aviso fijo en un elemento que ya existe (lo usan las pantallas de la escuela). */
+export const avisoEn = (el, msg, tipo = "ok") => { if (!el) return; el.textContent = msg; el.className = "aviso " + tipo; el.hidden = !msg; };
+
+/** Quién entró: { user, persona } (persona = la ficha de `usuarios/`). Lo leen padres.js y fichas.js. */
+export const ctx = { user: null, persona: null };
+export const rolDe = () => (ctx.persona && ctx.persona.rol) || "";
+export const esAdulto = () => ["admin", "adulto"].includes(rolDe());
+export const salir = () => I.signOut(I.auth);
 
 /** Pone la puerta en `v` y llama a `listo({ user, ficha })` cuando hay una ficha activa.
  *  `alSalir()` se llama cuando se cierra la sesión (para soltar escuchas). */
@@ -29,11 +44,11 @@ export async function abrir(v, listo, alSalir = () => {}) {
   const $ = (id) => v.querySelector("#" + id);
   let user = null;
   const login = (msj) => {
-    alSalir();
-    v.innerHTML = '<div class="tarj"><h2>Entrar</h2><form id="f"><label for="m">Mail</label><input id="m" type="email" autocomplete="username" required>'
+    alSalir(); ctx.user = null; ctx.persona = null; v.hidden = false;
+    v.innerHTML = '<div class="tarj login"><h2>Entrar</h2><form id="f"><label for="m">Mail</label><input id="m" type="email" autocomplete="username" required>'
       + '<label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password" required>'
-      + '<button class="p" type="submit">Entrar</button><button type="button" id="olvide">Olvidé la contraseña</button></form>'
-      + (msj ? '<div class="msj mal">' + esc(msj) + "</div>" : "") + "</div>";
+      + '<button class="p pri" type="submit">Entrar</button><button type="button" id="olvide">Olvidé la contraseña</button></form>'
+      + (msj ? '<div class="msj aviso mal">' + esc(msj) + "</div>" : "") + "</div>";
     $("f").onsubmit = async (ev) => { ev.preventDefault(); try { await I.signInWithEmailAndPassword(I.auth, $("m").value.trim(), $("c").value); } catch (e) { login(explicar(e)); } };
     $("olvide").onclick = async () => {
       const m = $("m").value.trim(); if (!m) return aviso(v, "Escribí tu mail arriba y volvé a tocar.");
@@ -41,9 +56,9 @@ export async function abrir(v, listo, alSalir = () => {}) {
     };
   };
   const sinFicha = () => {
-    alSalir();
-    v.innerHTML = '<div class="tarj"><h2>Tu cuenta todavía no tiene permiso</h2><p>Entraste como <b>' + esc(user.email) + '</b>. Tener cuenta no alcanza: Mauro tiene que activar tu ficha. Pasale este código:</p>'
-      + '<p><code>' + esc(user.uid) + '</code></p><p class="gris">(Si sos Mauro, podés crear tu ficha de administrador acá abajo.)</p>'
+    alSalir(); v.hidden = false;
+    v.innerHTML = '<div class="tarj login"><h2>Tu cuenta todavía no tiene permiso</h2><p>Entraste como <b>' + esc(user.email) + '</b>. Tener cuenta no alcanza: Mauro tiene que activar tu ficha. Pasale este código:</p>'
+      + '<p><code>' + esc(user.uid) + '</code></p><p class="gris mut">(Si sos Mauro, podés crear tu ficha de administrador acá abajo.)</p>'
       + '<button id="mia">Crear mi ficha de administrador</button><button id="salir">Salir</button></div>';
     $("salir").onclick = () => I.signOut(I.auth);
     $("mia").onclick = async () => { try { await I.setDoc(I.doc(I.db, "usuarios", user.uid), { activo: true, rol: "admin", nombre: "Mauro" }); await cargar(); } catch (e) { aviso(v, explicar(e)); } };
@@ -51,8 +66,8 @@ export async function abrir(v, listo, alSalir = () => {}) {
   const cargar = async () => {
     let ficha = null;
     try { const s = await I.getDoc(I.doc(I.db, "usuarios", user.uid)); ficha = s.exists() ? s.data() : null; } catch (e) { ficha = null; }
-    if (puedeEntrar(ficha)) listo({ user, ficha }); else sinFicha();
+    if (puedeEntrar(ficha)) { ctx.user = user; ctx.persona = ficha; listo({ user, ficha }); } else sinFicha();
   };
-  try { await I.cargarFirebase(); } catch (e) { v.innerHTML = '<div class="msj mal">' + esc(explicar(e)) + "</div>"; return; }
+  try { await I.cargarFirebase(); } catch (e) { v.innerHTML = '<div class="msj aviso mal">' + esc(explicar(e)) + "</div>"; return; }
   I.onAuthStateChanged(I.auth, (u) => { user = u; if (!u) login(); else cargar(); });
 }

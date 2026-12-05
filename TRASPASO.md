@@ -1,3 +1,41 @@
+# Escuela en casa (con Roli) — traspaso (5-dic-2026)
+
+**Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
+
+## 0 · La plataforma (5-dic-2026)
+
+Mauro mandó el proyecto «escuela» (un zip con el sitio de los padres, la ficha del día de los chicos y el programa) y pidió
+incluir a Roli como una parte de él, **dejándole su lugar**, y adecuar el sitio a la nueva plataforma. Se decidió:
+
+- **Repositorio**: este (`roli`). La escuela no tiene repo propio: entró acá. Nombre provisional «Escuela en casa»; si Mauro elige otro,
+  cambian los títulos (y, si quiere, el nombre del repo: Pages cambiaría de dirección y la consola también).
+- **Base**: `roli-467a4`, la de Roli, en lugar de un proyecto Firebase nuevo (el zip traía `PEGAR-` en la configuración). Una base, una
+  puerta (`acceso.js`, acceso-2), una ficha por persona (`usuarios/`, que ya existía; la escuela traía `personas/` y se fusionó).
+- **Roli conserva su lugar**: el registro pasó de `index.html` a `roli.html` (la dirección vieja `#calibraciones` redirige y la consola
+  abre `roli.html`), `jugar.html`, las misiones, el firmware y la consola siguen igual. Lo de Roli en la base (calibraciones, jugadores,
+  partidas, notas) se lee y se escribe igual que en v2; la única diferencia es que un chico (rol nino) no lo ve.
+- **Reglas v3** (`firestore.rules`): la v2 de Roli + las colecciones de la escuela + `usuarios/` con roles `admin`, `adulto`,
+  `colaborador` y `nino`. **Probadas contra el emulador** (`pruebas/reglas/`, 39/39). **Sin publicar**: `pruebas-reglas-vivas.mjs` da
+  13/15 hasta que Mauro las publique (las dos lecturas de la escuela dan 403).
+- Banco del sitio: 143/143 (`node pruebas-sitio.mjs`); firmware: `bash pruebas/correr.sh`, todo bien. Las cinco páginas abren sin
+  errores en Chromium (sin entrar: la prueba con cuenta queda para cuando las reglas estén publicadas).
+
+### Falta (Mauro)
+1. **Publicar `firestore.rules` (v3)** en la consola de `roli-467a4` (panel → Sitios → Roli → «Copiar para publicar»). Hasta entonces la
+   escuela entra pero la base le dice que no a todo lo suyo; lo de Roli sigue andando.
+2. Confirmar el nombre de la plataforma.
+3. Crear las cuentas (el otro adulto, una por chico) y darles acceso desde padres → «Chicos y accesos».
+4. Crear en Casa de Puntos la tarea «📘 Ficha del día» (2 puntos) y, si quiere el enlace, `config/general.casaPuntosUrl`.
+
+### Falta (código / verificación)
+- Probar la escuela con cuentas reales en un navegador (entrar como adulto y como chico, programar, entregar con foto, evaluar).
+- La foto desde la APK de Timón o un WebView: confirmar que abre la cámara.
+- Copiar la consola de Roli a registrar trabajos tipo «roli» directo en la base; abrir Casa de Puntos al entregar.
+- Fotos como `bytes` en vez de base64; varias fichas por chico por día; gráficos de evolución.
+- Equivalencias UY/BR/AR y citas legales de `docs/PROGRAMA.md`: sin verificar.
+
+---
+
 # Roli — traspaso (9-nov-2026)
 
 Para quien retome Roli desde otra sesión, en particular **la que ya está en el panel** (`maurogasta-crypto/datos`), que tiene las credenciales del agente. Idioma con Mauro: castellano rioplatense.

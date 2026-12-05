@@ -1,0 +1,269 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   educacion.js — la lógica del programa educativo, SIN DOM NI RED.
+   Sello: educacion-2 (5-dic-2026: `docUsuario`, la ficha de persona común con Roli). Se prueba con `node pruebas-sitio.mjs`.
+
+   Qué hace: arma los documentos con EXACTAMENTE los campos que dejan las
+   reglas (`firestore.rules`), valida las fichas que se importan o se editan,
+   proyecta la ficha de un día para un chico (sin objetivo ni clave), calcula
+   los niveles de logro y arma la carpeta para el orientador.
+
+   Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
+   ═══════════════════════════════════════════════════════════════════════ */
+export const VERSION = "educacion-2";
+
+export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
+export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
+export const ESTADOS_FICHA = { borrador: "Borrador", revision: "En revisión", aprobada: "Aprobada", archivada: "Archivada" };
+export const ESTADOS_PROYECTO = ["Idea", "En diseño", "Aprobado", "En curso", "Terminado"];
+export const NIVELES = ["Sin evidencia", "En exploración", "Con ayuda", "Por sí solo"];
+export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea" };
+
+/* Los códigos de objetivo de PROGRAMA.md § 8: [código, edad, texto]. Se cargan a la base con un botón. */
+export const OBJETIVOS = [
+  ["LEN7-1", 7, "Lectura fluida y comprensión global"], ["LEN7-2", 7, "Escritura legible de oraciones y textos cortos"], ["LEN7-3", 7, "Vocabulario cotidiano ES–PT"],
+  ["MAT7-1", 7, "Números hasta 1.000"], ["MAT7-2", 7, "Problemas de suma, resta y reparto"], ["MAT7-3", 7, "Figuras, medidas (cm/m) y reloj"],
+  ["MAT7-4", 7, "Patrones y secuencias"], ["MAT7-5", 7, "Número escondido en sentencias simples"], ["NAT7-1", 7, "Registro de observaciones"],
+  ["SOC7-1", 7, "Entorno, familia y diversidad cultural"], ["DEM7-1", 7, "Asamblea, turnos y acuerdos"],
+  ["LEN10-1", 10, "Análisis de textos, ideas principales e intención"], ["LEN10-2", 10, "Resúmenes, informes y opinión en ES y PT"],
+  ["MAT10-1", 10, "Cuatro operaciones, múltiplos y divisores"], ["MAT10-2", 10, "Fracciones, decimales y porcentajes básicos"],
+  ["MAT10-3", 10, "Perímetro, área, ángulos, tablas y gráficos"], ["MAT10-4", 10, "Ecuaciones de uno y dos pasos con verificación"],
+  ["NAT10-1", 10, "Ecosistemas, materia, fuerzas, energía y cuerpo"], ["SOC10-1", 10, "Geografía de UY, BR y AR"],
+  ["SOC10-2", 10, "Procesos históricos del Cono Sur"], ["PRO10-1", 10, "Proyecto de investigación autónomo"], ["DEM10-1", 10, "Argumentar con evidencia y resolver conflictos"],
+];
+export const lineaDe = (codigo) => String(codigo || "").slice(0, 3);
+export const RE_CODIGO = /^[A-Z]{3}\d{1,2}-\d{1,2}$/;
+
+export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const limpiar = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+const txt = (x, max) => String(x == null ? "" : x).trim().slice(0, max);
+
+/* ── Fechas (siempre «AAAA-MM-DD»; la cuenta es en UTC para que no dependa de la zona) ─────────── */
+const P = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Date.UTC(y, m - 1, d); };
+const F = (ms) => new Date(ms).toISOString().slice(0, 10);
+const p2 = (n) => String(n).padStart(2, "0");
+export const hoyISO = (d = new Date()) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+export const esFecha = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && F(P(s)) === s;
+export const sumarDias = (iso, n) => F(P(iso) + n * 864e5);
+export const diaSemana = (iso) => new Date(P(iso)).getUTCDay();
+export const lunesDe = (iso) => { const d = diaSemana(iso); return sumarDias(iso, d === 0 ? -6 : 1 - d); };
+export const semana = (iso) => [0, 1, 2, 3, 4].map((i) => sumarDias(lunesDe(iso), i));
+export const etiquetaDia = (iso) => ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][diaSemana(iso)] + " " + Number(String(iso).slice(8));
+export const diasHabiles = (desde, hasta) => { const out = []; for (let d = desde; d <= hasta; d = sumarDias(d, 1)) if (diaSemana(d) % 6 !== 0) out.push(d); return out; };
+export const idAsignada = (fecha, kidId) => fecha + "_" + kidId;
+export const fechaDeMs = (ms) => hoyISO(new Date(ms));
+
+/* ── El dibujo de una ficha: SVG saneado con lista de etiquetas y atributos permitidos ─────────── */
+const SVG_TAGS = new Set(["svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text"]);
+const SVG_ATTRS = new Set(["viewBox", "xmlns", "role", "aria-label", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "fill", "stroke", "stroke-width", "stroke-linejoin", "stroke-linecap", "stroke-dasharray", "transform", "font-size", "font-family", "font-weight", "text-anchor", "opacity"]);
+/** Devuelve el SVG limpio, o "" si no hay un <svg> usable. Sin scripts, estilos, imágenes, enlaces ni eventos. */
+export function sanearSvg(src) {
+  const s = String(src || "");
+  if (!/<svg[\s>]/i.test(s)) return "";
+  let out = "", pila = [], i = 0;
+  const re = /<\/?([a-zA-Z][\w:-]*)((?:\s+[^<>]*?)?)\s*(\/?)>/g;
+  let m, ultimo = 0;
+  while ((m = re.exec(s))) {
+    const texto = s.slice(ultimo, m.index); ultimo = re.lastIndex;
+    if (texto.trim() && pila[pila.length - 1] === "text") out += esc(texto);
+    const cierre = m[0][1] === "/", tag = m[1].toLowerCase();
+    if (!SVG_TAGS.has(tag)) continue;
+    if (cierre) { if (pila[pila.length - 1] === tag) { out += "</" + tag + ">"; pila.pop(); } continue; }
+    let attrs = "";
+    for (const a of m[2].matchAll(/([a-zA-Z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      const n = a[1] === "viewbox" ? "viewBox" : a[1], v = a[2] != null ? a[2] : a[3];
+      if (!SVG_ATTRS.has(n) || /javascript:|url\(|data:|[<>]|&#|expression\(/i.test(v)) continue;
+      attrs += " " + n + '="' + esc(v) + '"';
+    }
+    if (tag === "svg" && !pila.length) attrs = attrs.replace(/ xmlns="[^"]*"/, "") + ' xmlns="http://www.w3.org/2000/svg"';
+    if (m[3] === "/") out += "<" + tag + attrs + "/>"; else { out += "<" + tag + attrs + ">"; pila.push(tag); }
+  }
+  while (pila.length) out += "</" + pila.pop() + ">";
+  return /^<svg[\s>]/.test(out) ? out.slice(0, 20000) : "";
+}
+
+/* ── Validar una ficha (al importarla desde Claude o al editarla) ──────────────────────────────── */
+const lista = (x, max, largo, nombre, errores) => {
+  if (x == null || x === "") return [];
+  if (!Array.isArray(x)) { errores.push(nombre + " tiene que ser una lista."); return []; }
+  if (x.length > max) errores.push(nombre + ": máximo " + max + " renglones.");
+  return x.slice(0, max).map((r, i) => { const t = String(r == null ? "" : r).trim(); if (t.length > largo) errores.push(nombre + " " + (i + 1) + ": pasa de " + largo + " letras."); return t.slice(0, largo); }).filter(Boolean);
+};
+/** ctx: { codigos: Set|Array de objetivos que existen (opcional), nombres: [alias de los chicos], importar: true si viene de afuera }.
+ *  Devuelve { ok, errores, avisos, ficha } y nunca tira. */
+export function validarFicha(o, ctx = {}) {
+  const errores = [], avisos = [];
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, errores: ["La ficha tiene que ser un objeto."], avisos, ficha: null };
+  const titulo = txt(o.titulo, 100); if (!titulo) errores.push("Falta el título.");
+  if (String(o.titulo || "").trim().length > 100) errores.push("El título pasa de 100 letras.");
+  const area = String(o.area || ""); if (!AREAS[area]) errores.push("El área tiene que ser mat, cie, len o vid.");
+  const objetivos = lista(o.objetivos, 3, 20, "objetivos", errores);
+  const codigos = ctx.codigos ? new Set(ctx.codigos) : null;
+  for (const c of objetivos) { if (!RE_CODIGO.test(c)) errores.push("«" + c + "» no parece un código de objetivo (ej. MAT7-2)."); else if (codigos && codigos.size && !codigos.has(c)) errores.push("El objetivo «" + c + "» no existe en el programa."); }
+  const q7 = lista(o.q7, 8, 400, "q7", errores), q10 = lista(o.q10, 8, 400, "q10", errores);
+  if (!q7.length) errores.push("Faltan los ejercicios de 7 años (q7)."); if (!q10.length) errores.push("Faltan los ejercicios de 10 años (q10).");
+  const r = o.roli && typeof o.roli === "object" ? o.roli : {};
+  const comandos = lista(r.comandos, 30, 80, "roli.comandos", errores);
+  for (const c of comandos) if (/[^\x20-\x7E]/.test(c)) errores.push("El comando «" + c + "» tiene tildes o signos raros: en la consola de Roli van sin tildes.");
+  const roli = { mision: txt(r.mision, 100), comandos, nota: txt(r.nota, 300) };
+  const clave = txt(o.clave, 2000), aviso = txt(o.aviso, 200);
+  let fuentes = lista((o.fuentes || []).map ? (o.fuentes || []).map((f) => (f && typeof f === "object" ? [f.titulo, f.url, f.fecha].filter(Boolean).join(" · ") : f)) : o.fuentes, 6, 300, "fuentes", errores);
+  const img = o.img ? sanearSvg(o.img) : ""; if (o.img && !img) errores.push("El dibujo no es un SVG válido (sólo se aceptan formas, líneas y texto).");
+  const estado = ctx.importar ? (["borrador", "revision"].includes(o.estado) ? o.estado : "revision") : (ESTADOS_FICHA[o.estado] ? o.estado : "borrador");
+  const prohibidos = (ctx.nombres || []).map((n) => String(n).trim()).filter((n) => n.length >= 3);
+  const todo = [titulo, ...q7, ...q10, clave, roli.nota, aviso, ...fuentes].join(" \n ").toLowerCase();
+  for (const n of prohibidos) if (new RegExp("(^|[^a-záéíóúñ])" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-záéíóúñ])").test(todo)) errores.push("El texto menciona el nombre «" + n + "»: las fichas no llevan nombres de los chicos.");
+  if (!fuentes.length && !aviso) avisos.push("Sin fuentes ni aviso de «elaboración propia».");
+  const linea = LINEAS[o.linea] ? o.linea : "";
+  const ficha = { titulo, area, linea, objetivos, q7, q10, img, roli, clave, fuentes, aviso, estado, version: Number.isFinite(Number(o.version)) && Number(o.version) >= 1 ? Math.floor(Number(o.version)) : 1, orden: Number.isFinite(Number(o.orden)) ? Number(o.orden) : 0 };
+  return { ok: !errores.length, errores, avisos, ficha };
+}
+
+/** Lo que falta para aprobar una ficha (lista de pendientes; vacía = se puede aprobar). */
+export function faltaParaAprobar(f) {
+  const falta = [];
+  if (!f.objetivos || !f.objetivos.length) falta.push("elegir al menos un objetivo");
+  if (!f.clave) falta.push("escribir la clave de respuestas");
+  if (!(f.fuentes && f.fuentes.length) && !f.aviso) falta.push("poner la fuente o el aviso de elaboración propia");
+  if (!f.q7 || !f.q7.length || !f.q10 || !f.q10.length) falta.push("ejercicios para las dos edades");
+  return falta;
+}
+
+/** Entiende lo que pega la persona: el formato `edu-ficha-1`, una lista o una sola ficha. */
+export function leerImportacion(texto, ctx = {}) {
+  let o; try { o = JSON.parse(String(texto || "").replace(/^﻿/, "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { return { ok: false, errores: ["No es un JSON válido: " + e.message], fichas: [] }; }
+  const lista = Array.isArray(o) ? o : Array.isArray(o && o.fichas) ? o.fichas : o && typeof o === "object" ? [o] : [];
+  if (!lista.length) return { ok: false, errores: ["No encontré ninguna ficha."], fichas: [] };
+  const fichas = lista.map((x, i) => ({ n: i + 1, ...validarFicha(x, { ...ctx, importar: true }) }));
+  return { ok: fichas.every((f) => f.ok), errores: [], fichas };
+}
+
+/* ── Los documentos, con exactamente los campos de las reglas ──────────────────────────────────── */
+export const docFicha = (f, { uid, nombre }, ahora = Date.now(), previo = null) => ({
+  titulo: f.titulo, area: f.area, linea: f.linea || "", objetivos: f.objetivos || [], q7: f.q7, q10: f.q10, img: f.img || "", roli: f.roli || { mision: "", comandos: [], nota: "" },
+  clave: f.clave || "", fuentes: f.fuentes || [], aviso: f.aviso || "", estado: f.estado, version: f.version, orden: f.orden || 0,
+  uid: previo ? previo.uid : uid, por: previo ? previo.por : txt(nombre, 40), creado: previo ? previo.creado : ahora, actualizado: ahora,
+});
+export const docFichaVersion = (id, f, { uid, nombre }, ahora = Date.now()) => ({ fichaId: id, version: f.version, contenido: { titulo: f.titulo, area: f.area, linea: f.linea || "", objetivos: f.objetivos || [], q7: f.q7, q10: f.q10, img: f.img || "", roli: f.roli, clave: f.clave || "", fuentes: f.fuentes || [], aviso: f.aviso || "" }, uid, por: txt(nombre, 40), creado: ahora });
+
+/** La ficha de un día para un chico: la edad decide los ejercicios; NO lleva objetivos ni clave. */
+export function proyectarAsignada(f, nino, fecha, puntos, { uid, nombre }, ahora = Date.now()) {
+  if (!esFecha(fecha)) throw new Error("La fecha no es válida.");
+  if (!nino || !nino.kidId) throw new Error("Falta elegir al chico.");
+  const items = Number(nino.edad) === 7 ? f.q7 : f.q10;
+  if (!items || !items.length) throw new Error("La ficha no tiene ejercicios para " + nino.edad + " años.");
+  return { kidId: nino.kidId, fecha, fichaId: f.id, fichaVersion: f.version, titulo: f.titulo, area: f.area, items: items.slice(0, 8), img: sanearSvg(f.img), roli: { mision: (f.roli && f.roli.mision) || "", comandos: (f.roli && f.roli.comandos) || [], nota: (f.roli && f.roli.nota) || "" }, puntos: Number(puntos) || 0, uid, por: txt(nombre, 40), creado: ahora };
+}
+
+export const docNino = ({ alias, edad, intereses, activo = true }, { uid }, ahora = Date.now()) => {
+  const a = txt(alias, 30); if (!a) throw new Error("Falta cómo se lo llama."); if (![7, 10].includes(Number(edad))) throw new Error("La edad del programa es 7 o 10.");
+  return { alias: a, edad: Number(edad), intereses: (intereses || []).map((x) => txt(x, 30)).filter(Boolean).slice(0, 8), activo: !!activo, uid, actualizado: ahora };
+};
+export const docObjetivo = ({ codigo, texto, equivalencias, activo = true }, { uid }, ahora = Date.now()) => {
+  if (!RE_CODIGO.test(codigo)) throw new Error("El código tiene que ser como MAT7-2."); const t = txt(texto, 200); if (!t) throw new Error("Falta el texto del objetivo.");
+  const e = equivalencias || {};
+  return { codigo, linea: lineaDe(codigo), edad: /\d+/.exec(codigo)[0] === "7" ? 7 : 10, texto: t, equivalencias: { uy: txt(e.uy, 200), br: txt(e.br, 200), ar: txt(e.ar, 200) }, activo: !!activo, uid, actualizado: ahora };
+};
+export const docProyecto = ({ titulo, estado, objetivos, edades, duracion, roli, nota }, { uid }, ahora = Date.now()) => {
+  const t = txt(titulo, 100); if (!t) throw new Error("Falta el título del proyecto.");
+  return { titulo: t, estado: ESTADOS_PROYECTO.includes(estado) ? estado : "Idea", objetivos: String(objetivos || "").split(/[,\s]+/).filter((c) => RE_CODIGO.test(c)).slice(0, 8), edades: txt(edades, 20), duracion: txt(duracion, 80), roli: txt(roli, 200), nota: txt(nota, 1000), uid, actualizado: ahora };
+};
+export const docDecision = ({ pregunta, opciones, elegida }, { uid }, ahora = Date.now()) => {
+  const q = txt(pregunta, 200); if (!q) throw new Error("Falta la pregunta.");
+  const o = (Array.isArray(opciones) ? opciones : String(opciones || "").split("\n")).map((x) => txt(x, 120)).filter(Boolean).slice(0, 6);
+  return { pregunta: q, opciones: o, elegida: o.includes(elegida) ? elegida : "", uid, actualizado: ahora };
+};
+export const docPrograma = ({ orientacion, lineas, version }, { uid, nombre }, ahora = Date.now()) => ({ orientacion: txt(orientacion, 2000), lineas: lineas || LINEAS, version: Number(version) || 1, uid, por: txt(nombre, 40), actualizado: ahora });
+export const docCambio = (tipo, detalle, antes, { uid, nombre }, ahora = Date.now()) => ({ tipo: txt(tipo, 40), detalle: txt(detalle, 300), antes: txt(antes, 2000), uid, por: txt(nombre, 40), creado: ahora });
+export const docMision = ({ titulo, area, materiales, comandos, q7, q10, nota, activa = true }, { uid }, ahora = Date.now()) => {
+  const t = txt(titulo, 100); if (!t) throw new Error("Falta el título de la misión.");
+  const L = (x, n, l) => (Array.isArray(x) ? x : String(x || "").split("\n")).map((r) => txt(r, l)).filter(Boolean).slice(0, n);
+  return { titulo: t, area: AREAS[area] ? area : "mat", materiales: txt(materiales, 200), comandos: L(comandos, 30, 80), q7: L(q7, 4, 300), q10: L(q10, 4, 300), nota: txt(nota, 300), activa: !!activa, uid, actualizado: ahora };
+};
+
+/** La ficha de una persona (`usuarios/{uid}`, común a la escuela y a Roli). La escribe sólo Mauro.
+ *  admin y adulto: la escuela y Roli · colaborador: sólo Roli · nino: sólo su ficha del día (con kidId). */
+export const ROLES = { admin: "Administrador", adulto: "Adulto", colaborador: "Colaborador (sólo Roli)", nino: "Chico" };
+export const docUsuario = ({ activo, rol, nombre, kidId }) => {
+  if (!ROLES[rol]) throw new Error("El rol tiene que ser admin, adulto, colaborador o nino.");
+  const d = { activo: activo === true, rol, nombre: txt(nombre, 40) || rol };
+  if (rol === "nino") { if (!kidId) throw new Error("Un chico necesita su código (kidId)."); d.kidId = txt(kidId, 60); }
+  return d;
+};
+
+/** Lo que crea el chico al terminar. `asignada` trae su id. Sin undefined: Firestore no los acepta. */
+export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respuesta, fotos = [], miniatura, autoeval, minutos, reemplaza }, { uid, nombre }, ahora = Date.now()) {
+  const a = asignada || {};
+  if (!a.kidId) throw new Error("Falta de quién es el trabajo.");
+  const r = respuesta && typeof respuesta === "object" ? respuesta : { texto: String(respuesta || "") };
+  const resp = limpiar({ texto: txt(r.texto, 4000), roli: r.roli && typeof r.roli === "object" ? limpiar({ prediccion: txt(r.roli.prediccion, 300), programa: (r.roli.programa || []).map((x) => txt(x, 80)).slice(0, 30), lecturas: (r.roli.lecturas || []).map((x) => txt(x, 40)).slice(0, 20), error: txt(r.roli.error, 100), ecuacion: txt(r.roli.ecuacion, 200) }) : undefined });
+  const m = Number(minutos), e = Number(autoeval);
+  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, 4), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, uid, por: txt(nombre, 40), creado: ahora });
+}
+export const docFoto = ({ kidId, trabajoId, datos }, { uid, nombre }, ahora = Date.now()) => {
+  if (!/^data:image\/jpeg;base64,/.test(datos || "")) throw new Error("La foto tiene que ser un JPEG."); if (datos.length > 800000) throw new Error("La foto es demasiado grande.");
+  return { kidId, trabajoId, tipo: "image/jpeg", datos, uid, por: txt(nombre, 40), creado: ahora };
+};
+/** El objetivo de cada logro se guarda CON SU TEXTO: si el programa cambia, el registro no. */
+export function docEvaluacion({ trabajoId, kidId, objetivos, comentario, reemplaza }, { uid, nombre }, ahora = Date.now()) {
+  const os = (objetivos || []).slice(0, 3).map((o) => { const l = Number(o.logro); if (![0, 1, 2, 3].includes(l)) throw new Error("El nivel de logro va de 0 a 3."); if (!RE_CODIGO.test(o.codigo)) throw new Error("Código de objetivo inválido."); return { codigo: o.codigo, texto: txt(o.texto, 200), logro: l }; });
+  if (!os.length) throw new Error("Falta al menos un objetivo con su nivel.");
+  return limpiar({ trabajoId, kidId, objetivos: os, comentario: txt(comentario, 1000), reemplaza: reemplaza || undefined, uid, por: txt(nombre, 40), creado: ahora });
+}
+export const docCarpeta = ({ kidId, incluye, formato, desde, hasta }, { uid, nombre }, ahora = Date.now()) => ({ kidId, incluye: incluye || [], formato: txt(formato, 10), desde, hasta, uid, por: txt(nombre, 40), creado: ahora });
+
+/* ── Evolución: nivel de logro por objetivo ────────────────────────────────────────────────────── */
+/** `evals`: evaluaciones con `id`. Una corrección (`reemplaza`) anula a la que reemplaza.
+ *  Regla del programa: para marcar nivel 3 hacen falta DOS muestras en fechas distintas; con una sola queda en 2. */
+export function nivelesPorObjetivo(evals) {
+  const reemp = new Set(evals.map((e) => e.reemplaza).filter(Boolean));
+  const out = {};
+  for (const e of evals.filter((x) => !reemp.has(x.id)).sort((a, b) => a.creado - b.creado))
+    for (const o of e.objetivos || []) (((out[e.kidId] ||= {})[o.codigo] ||= { muestras: [] }).muestras.push({ logro: o.logro, dia: fechaDeMs(e.creado), ms: e.creado }));
+  for (const k of Object.keys(out)) for (const c of Object.keys(out[k])) {
+    const m = out[k][c].muestras, ultimo = m[m.length - 1].logro, dias3 = new Set(m.filter((x) => x.logro === 3).map((x) => x.dia)).size;
+    let seguidos2 = 0; for (let i = m.length - 1; i >= 0 && m[i].logro === 2; i--) seguidos2++;
+    Object.assign(out[k][c], { nivel: ultimo === 3 && dias3 < 2 ? 2 : ultimo, pendiente3: ultimo === 3 && dias3 < 2, ultima: m[m.length - 1].dia, ms: m[m.length - 1].ms, seguidos2 });
+  }
+  return out;
+}
+/** Avisos para los adultos (PROGRAMA.md § 11): sin muestras en 4 semanas, o tres veces seguidas en nivel 2. */
+export function avisosEvolucion(nivelesDelChico, codigosDeSuEdad, ahoraMs = Date.now()) {
+  const av = [];
+  for (const c of codigosDeSuEdad) {
+    const n = nivelesDelChico && nivelesDelChico[c];
+    if (!n) av.push({ codigo: c, tipo: "sin-evidencia", texto: "Sin ninguna muestra todavía." });
+    else { if (ahoraMs - n.ms > 28 * 864e5) av.push({ codigo: c, tipo: "sin-muestras", texto: "Sin muestras hace más de 4 semanas." }); if (n.seguidos2 >= 3) av.push({ codigo: c, tipo: "repite-2", texto: "Tres veces seguidas en nivel 2: conviene otra variante con más apoyo concreto." }); }
+  }
+  return av;
+}
+/** Días con ficha hecha sobre días hábiles posibles del período. */
+export function regularidad(trabajos, kidId, desde, hasta) {
+  const posibles = diasHabiles(desde, hasta), hechos = new Set(trabajos.filter((t) => t.kidId === kidId && t.tipo === "ficha" && t.fecha >= desde && t.fecha <= hasta).map((t) => t.fecha));
+  return { hechos: hechos.size, posibles: posibles.length };
+}
+
+/* ── La carpeta para el orientador (PROGRAMA.md § 12): un solo HTML imprimible ─────────────────── */
+export function armarCarpeta({ nino, desde, hasta, trabajos, evaluaciones, objetivos, observaciones = "", proximos = "", fecha = hoyISO() }) {
+  const mios = trabajos.filter((t) => t.kidId === nino.kidId && t.fecha >= desde && t.fecha <= hasta).sort((a, b) => a.creado - b.creado);
+  const niveles = (nivelesPorObjetivo(evaluaciones.filter((e) => e.kidId === nino.kidId))[nino.kidId]) || {};
+  const objs = objetivos.filter((o) => o.edad === Number(nino.edad) && o.activo !== false).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+  const reg = regularidad(mios, nino.kidId, desde, hasta), porTipo = {};
+  for (const t of mios) porTipo[t.tipo] = (porTipo[t.tipo] || 0) + 1;
+  const porLinea = {}; for (const [c, n] of Object.entries(niveles)) { const l = lineaDe(c); porLinea[l] = (porLinea[l] || 0) + n.muestras.length; }
+  const estado = (o) => { const n = niveles[o.codigo]; return !n ? "sin" : n.nivel >= 3 ? "logrado" : "proceso"; };
+  const grupo = (e) => objs.filter((o) => estado(o) === e);
+  const fila = (o) => "<tr><td><b>" + esc(o.codigo) + "</b></td><td>" + esc(o.texto) + "</td><td>" + esc(NIVELES[(niveles[o.codigo] || {}).nivel || 0]) + "</td><td>" + esc([o.equivalencias && o.equivalencias.uy && "UY: " + o.equivalencias.uy, o.equivalencias && o.equivalencias.br && "BR: " + o.equivalencias.br, o.equivalencias && o.equivalencias.ar && "AR: " + o.equivalencias.ar].filter(Boolean).join(" · ") || "por completar") + "</td></tr>";
+  const tabla = (l) => l.length ? "<table><tr><th>Código</th><th>Objetivo</th><th>Nivel</th><th>Equivalencias</th></tr>" + l.map(fila).join("") + "</table>" : "<p>—</p>";
+  const destacadas = mios.filter((t) => t.miniatura).slice(-5).reverse();
+  const comentarios = evaluaciones.filter((e) => e.kidId === nino.kidId && e.comentario && mios.some((t) => t.id === e.trabajoId));
+  const asambleas = mios.filter((t) => t.tipo === "asamblea").length;
+  return '<article class="carpeta"><h1>Resumen de trayectoria — ' + esc(nino.alias) + "</h1>"
+    + "<h2>1. Datos y período</h2><p>Edad del programa: " + esc(nino.edad) + " años · Período: " + esc(desde) + " a " + esc(hasta) + " · Generado el " + esc(fecha) + "</p>"
+    + "<h2>2. Panorama y regularidad</h2><p>Fichas: " + (porTipo.ficha || 0) + " · Actividades con Roli: " + (porTipo.roli || 0) + " · Proyectos: " + (porTipo.proyecto || 0) + " · Asambleas: " + (porTipo.asamblea || 0) + "</p><p>Regularidad: " + reg.hechos + " días con ficha sobre " + reg.posibles + " días hábiles posibles.</p><p>Muestras evaluadas por línea: " + (Object.entries(porLinea).map(([l, n]) => esc(l) + " " + n).join(" · ") || "—") + "</p>"
+    + "<h2>3. Objetivos</h2><h3>Logrados</h3>" + tabla(grupo("logrado")) + "<h3>En proceso</h3>" + tabla(grupo("proceso")) + "<h3>Sin evidencia</h3>" + tabla(grupo("sin"))
+    + "<h2>4. Muestras destacadas</h2>" + (destacadas.length ? destacadas.map((t) => '<figure><img alt="Foto del trabajo" src="' + esc(t.miniatura) + '"><figcaption>' + esc(t.fecha) + " · " + esc(t.titulo) + "</figcaption></figure>").join("") : "<p>Sin fotos en el período.</p>")
+    + "<h2>5. Evolución</h2><p>" + (Object.entries(niveles).filter(([, n]) => n.muestras.length > 1).map(([c, n]) => esc(c) + ": " + n.muestras.map((m) => esc(m.dia) + " nivel " + m.logro).join(" → ")).join("<br>") || "Todavía no hay objetivos con dos o más muestras.") + "</p>"
+    + "<h2>6. Observaciones</h2><p>" + (esc(observaciones) || "—") + "</p>" + (comentarios.length ? "<ul>" + comentarios.map((e) => "<li>" + esc(e.comentario) + "</li>").join("") + "</ul>" : "")
+    + "<h2>7. Próximos pasos</h2><p>" + (esc(proximos) || "—") + "</p>"
+    + "<h2>8. Bilingüismo y vida democrática</h2><p>Asambleas registradas: " + asambleas + ". Objetivos LEN (bilingüismo) y DEM (asamblea) en las tablas de arriba.</p></article>";
+}

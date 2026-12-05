@@ -1,9 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
    firebase-init.js — EL ÚNICO CONTACTO CON EL SDK DE FIREBASE.
-   Sello: init-1 (14-nov-2026)
+   Sello: init-2 (5-dic-2026: suma where, getDocs y writeBatch para la escuela; init-1 el 14-nov)
 
    Ninguna otra página importa nada de gstatic.com (PROTOCOLO-DESARROLLO § 2,
    repo `maurogasta-crypto/datos`).
+
+   UNA BASE PARA TODA LA PLATAFORMA: la escuela en casa (padres.html, fichas.html)
+   y Roli (roli.html, jugar.html) usan el mismo proyecto `roli-467a4` y la misma
+   ficha `usuarios/{uid}` (5-dic-2026).
 
    LA CONFIGURACIÓN NO ES UN SECRETO: identifica el proyecto `roli-467a4` ante
    la API web y no da un solo permiso. Lo que da o niega acceso son las reglas
@@ -16,7 +20,7 @@
    Firebase puede correr antes de esa espera.
    ═══════════════════════════════════════════════════════════════════════ */
 
-export const VERSION = "init-1";
+export const VERSION = "init-2";
 const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 
 export const firebaseConfig = {
@@ -30,7 +34,7 @@ export const firebaseConfig = {
 
 export let app, auth, db;
 export let onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail;
-export let doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot;
+export let doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch;
 export let cargado = null;
 
 let _promesa = null;
@@ -54,7 +58,7 @@ export function cargarFirebase() {
     auth = mU.getAuth(app);
     ({ onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } = mU);
     db = mF.getFirestore(app);
-    ({ doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot } = mF);
+    ({ doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch } = mF);
     cargado = true;
   })();
   return _promesa;

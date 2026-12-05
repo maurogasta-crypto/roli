@@ -1,4 +1,4 @@
-// pruebas-reglas-vivas.mjs — (14-nov-2026) comprueba contra la base REAL lo que las reglas publicadas tienen que negar, y lo que dejan leer. No deja documentos.
+// pruebas-reglas-vivas.mjs — (14-nov-2026; casos de la escuela, reglas v3, el 5-dic-2026) comprueba contra la base REAL lo que las reglas publicadas tienen que negar, y lo que dejan leer. No deja documentos.
 // Necesita FB_PANEL_MAIL y FB_PANEL_CLAVE (o los que use el agente) en el entorno:  node pruebas-reglas-vivas.mjs
 // Prueba contra la base REAL de Roli lo que las reglas publicadas tienen que NEGAR (no deja documentos) y lo que dejan leer.
 const K = "AIzaSyBJHfPcCoYZkm7As--nMxeVieqFEKduAMk", P = "roli-467a4";
@@ -19,7 +19,14 @@ const casos = [
   ["una colección inventada está cerrada", () => llamar("GET", "/coleccion-inventada", idToken), 403],
   ["el agente LEE partidas", () => llamar("GET", "/partidas", idToken), 200],
   ["el agente LEE jugadores", () => llamar("GET", "/jugadores", idToken), 200],
-  ["el agente LEE usuarios (las fichas sólo dicen rol y nombre)", () => llamar("GET", "/usuarios", idToken), 200],
+  ["el agente LEE usuarios (las fichas sólo dicen rol, nombre y kidId)", () => llamar("GET", "/usuarios", idToken), 200],
+  // ── la escuela (reglas v3): mientras v3 no esté publicada, las lecturas dan 403 y fallan, a propósito ──
+  ["v3 publicada: el agente LEE fichas", () => llamar("GET", "/fichas", idToken), 200],
+  ["v3 publicada: el agente LEE trabajos", () => llamar("GET", "/trabajos", idToken), 200],
+  ["sin sesión NO lee asignadas", () => llamar("GET", "/asignadas", null), 403],
+  ["el agente NO crea un trabajo", () => llamar("POST", "/trabajos", idToken, { kidId: S("k"), fecha: S("2026-12-05"), tipo: S("ficha"), fotos: { arrayValue: {} }, uid: S(localId), por: S("x"), creado: N(1) }), 403],
+  ["el agente NO crea una ficha aprobada", () => llamar("POST", "/fichas", idToken, { titulo: S("x"), q7: { arrayValue: {} }, q10: { arrayValue: {} }, objetivos: { arrayValue: {} }, estado: S("aprobada"), version: N(1), uid: S(localId), por: S("x"), creado: N(1) }), 403],
+  ["el agente NO programa una ficha del día", () => llamar("PATCH", "/asignadas/2026-12-05_k", idToken, { kidId: S("k"), fecha: S("2026-12-05"), items: { arrayValue: {} }, puntos: N(2), uid: S(localId), creado: N(1) }), 403],
 ];
 let mal = 0;
 for (const [n, f, esperado] of casos) { const s = await f(); const ok = s === esperado; if (!ok) mal++; console.log((ok ? "  ✓ " : "  ✖ ") + n + " → " + s + (ok ? "" : " (esperaba " + esperado + ")")); }

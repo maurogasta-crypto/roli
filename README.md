@@ -1,3 +1,32 @@
+# Escuela en casa, con Roli
+
+**Desde el 5-dic-2026 este repositorio es la plataforma «Escuela en casa»** (nombre provisional): el programa de educación en casa de los chicos, con **Roli** —el robot— como una parte de él, que conserva su lugar. Sitio estático (sin build ni `npm`), publicado en GitHub Pages; base Firebase `roli-467a4` para toda la plataforma.
+
+| Página | Para qué |
+|---|---|
+| `index.html` | La entrada: la ficha del día, los padres y Roli (estática; `#calibraciones` redirige al registro de Roli) |
+| `padres.html` + `padres.js` | Panel de los padres: Inicio, Cronograma, Fichas, Importar, Revisión, Evolución, Programa, Roli (misiones), Chicos y accesos (**los permisos de toda la plataforma**), Carpeta del orientador, Historial |
+| `fichas.html` + `fichas.js` | La ficha del día del chico (sin objetivo ni clave), con foto y entrega; los adultos la ven en vista previa |
+| `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
+| `roli_misiones.html` · `roli_escuela.html` | Las misiones y «Roli va a la escuela», estáticas |
+| `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
+| `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |
+| `firestore.rules` | Reglas v3 de `roli-467a4` (plantilla con `TU-UID-ACA` y `UID-DEL-AGENTE`) |
+| `docs/PROGRAMA.md` | El programa pedagógico (objetivos, registro, evolución, puente con Roli) |
+
+**Quién ve qué** (una ficha `usuarios/{uid}` por persona, la escribe sólo Mauro): **admin** (Mauro) y **adulto** → la escuela y Roli · **colaborador** → sólo Roli · **nino** → sólo su ficha del día y sus trabajos; no ve objetivos, claves, evaluaciones ni los nombres de `jugadores`/`partidas` · **agente** (Claude) → lee todo y, en la escuela, sólo *propone* fichas.
+
+**Nada sensible vive en este repositorio** (es público): fichas, objetivos, claves, trabajos, fotos, evaluaciones, jugadores y partidas están en Firestore. Acá hay código, reglas con marcadores y una semilla de 8 fichas de ejemplo sin datos de nadie.
+
+### Puesta en marcha de la escuela (una sola vez)
+1. **Publicar las reglas v3** (`firestore.rules`): panel → Sitios → Roli → «Copiar para publicar» (pone los UID) → consola de Firebase de `roli-467a4` → Firestore → Reglas. Después, `node pruebas-reglas-vivas.mjs`.
+2. Entrar a `padres.html` con la cuenta de Mauro (la ficha admin ya existe). «Chicos y accesos»: cargar a los chicos (cómo se los llama y la edad, 7 o 10) y dar acceso a cada cuenta (adulto, colaborador o nino con su chico).
+3. Programa → «Cargar los 22 objetivos»; Importar → «Cargar las 8 fichas iniciales». Revisar cada ficha (objetivo, clave, fuente), **aprobarla** y programarla en el Cronograma.
+
+Pendiente de verificar: las equivalencias con UY/BR/AR y las citas legales o curriculares de `docs/PROGRAMA.md` (ninguna contrastada con las fuentes oficiales).
+
+---
+
 # Roli
 
 Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para aprender a programar con palabras. Se maneja desde una laptop Lubuntu por Bluetooth (BLE).
@@ -56,8 +85,8 @@ Estado, cableado, parámetros calibrados, pendientes y el plan para dar de alta 
 - `pruebas/`: Arduino simulado (g++) para verificar los niveles 1 a 6 y los mapas de pines. Ver `pruebas/LEEME.md`.
 - `docs/fuente/`: fuentes de los PDFs, para regenerarlos. Ver `docs/fuente/LEEME.md`.
 
-## El registro privado (`index.html`) y el juego (`jugar.html`), desde el 14-nov-2026
+## El registro privado (`roli.html`) y el juego (`jugar.html`), desde el 14-nov-2026
 
-Un sitio con login (mail y contraseña) para guardar lo que no puede ser público: las calibraciones (`calibrar exportar`), las partidas con los nombres del equipo y las notas del desarrollo. Base `roli-467a4`; reglas en `firestore.rules` (plantilla, UID como marcadores). Tener cuenta no es tener permiso: Mauro activa cada ficha en la pestaña «Personas». Banco: `node pruebas-sitio.mjs`.
+Un sitio con login (mail y contraseña) para guardar lo que no puede ser público: las calibraciones (`calibrar exportar`), las partidas con los nombres del equipo y las notas del desarrollo. Base `roli-467a4`; reglas en `firestore.rules` (plantilla, UID como marcadores). Tener cuenta no es tener permiso: desde el 5-dic-2026 Mauro activa cada ficha en la escuela → «Chicos y accesos» (rol **colaborador** para quien sólo usa Roli). Hasta el 5-dic el registro era `index.html`; la consola abre `roli.html#calibraciones`, y la dirección vieja redirige. Banco: `node pruebas-sitio.mjs`.
 
 `jugar.html` es «A jugar con Roli»: preparar (el adulto), elegir el juego y quiénes juegan, y el tablero ronda por ronda. Los nombres, las edades y las partidas se guardan en la base (`jugadores`, `partidas`), no en el aparato. Reglas v2. En «¿Quiénes juegan?», el ✏️ de cada persona sirve para corregir nombre, edad y nota, o sacarla de la lista (queda con `activo: false`, no se borra; se la vuelve a sumar desde el Registro → Jugadores). Sólo puede quien la cargó o Mauro.

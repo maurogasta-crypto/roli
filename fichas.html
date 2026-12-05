@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ficha del día</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="top"><h1>📘 Ficha del día</h1><span class="mut" id="quien"></span><a class="btn" id="aPadres" href="padres.html" hidden>Padres</a><button id="salir" hidden>Salir</button></header>
+<div id="puerta"></div>
+<main id="app" class="kid" hidden></main>
+<script type="module">
+import { abrir } from "./acceso.js";
+import { iniciar } from "./fichas.js";
+const puerta = document.getElementById("puerta");
+abrir(puerta, () => { puerta.hidden = true; iniciar(); }, () => { document.getElementById("app").hidden = true; });
+</script>
+</body>
+</html>

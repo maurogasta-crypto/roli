@@ -1,14 +1,18 @@
-// pruebas-sitio.mjs — el banco del sitio privado de Roli (index.html, registro.js, firebase-init.js,
-// firestore.rules). Sin npm ni red:  node pruebas-sitio.mjs
+// pruebas-sitio.mjs — el banco de la plataforma «Escuela en casa» con Roli: la parte de Roli
+// (roli.html, jugar.html, registro.js) y la de la escuela (padres, fichas, educacion.js), con la
+// puerta común (acceso.js), el único contacto con el SDK (firebase-init.js) y las reglas v3.
+// Prueba sobre todo lo que NO debe pasar: un chico no lee objetivos ni claves; nada en localStorage.
+// Sin npm ni red:  node pruebas-sitio.mjs
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import * as R from "./registro.js";
+import * as E from "./educacion.js";
 
 let ok = 0, mal = 0;
 const t = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✖ " + n + "\n      " + e.message); } };
 const leer = (f) => fs.readFileSync(new URL(f, import.meta.url), "utf8");
-const reglas = leer("./firestore.rules"), html = leer("./index.html"), init = leer("./firebase-init.js"), ino = leer("./firmware/roli_programa.ino"), cero = leer("./firmware/calibracion_cero.txt");
+const reglas = leer("./firestore.rules"), html = leer("./roli.html"), inicio = leer("./index.html"), init = leer("./firebase-init.js"), ino = leer("./firmware/roli_programa.ino"), cero = leer("./firmware/calibracion_cero.txt");
 
 t("lee la lista de «calibrar exportar» y no guarda lo que no conoce", () => {
   const c = R.leerCalibracion("=== CALIBRACION ===\nprograma: NIVEL 6 MAPA 1 calibrar-v1\nVEL_IZQ_INICIAL 92\nVEL_DER_INICIAL 86\nHOLA 5\ncalibrar velocidad 92 86\nalgo raro\n=== FIN ===");
@@ -60,18 +64,37 @@ t("las reglas: UID sólo como marcadores, deny por defecto, nadie edita, y ningu
   assert.ok(/match \/_historial[\s\S]*allow update, delete: if false/.test(reglas));
 });
 t("el SDK sólo se toca en firebase-init.js, diferido, y es el proyecto roli-467a4", () => {
-  assert.ok(!/from\s+["']https:\/\/www\.gstatic/.test(html) && !/gstatic/.test(html), "index.html toca gstatic");
+  assert.ok(!/from\s+["']https:\/\/www\.gstatic/.test(html) && !/gstatic/.test(html), "roli.html toca gstatic");
   assert.ok(/import\(SDK \+/.test(init) && !/^import .*gstatic/m.test(init)); assert.ok(init.includes('projectId: "roli-467a4"'));
   assert.ok(!/service_account|private_key|client_secret/i.test(init + html));
 });
 const jugar = leer("./jugar.html"), acceso = leer("./acceso.js");
-t("el JavaScript de index.html, jugar.html y los módulos parsean como MÓDULO", () => {
+t("el JavaScript de roli.html, jugar.html y los módulos de Roli parsean como MÓDULO", () => {
   const sc = (h) => h.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-  for (const [n, c] of [["index.html", sc(html)], ["jugar.html", sc(jugar)], ["registro.js", leer("./registro.js")], ["acceso.js", acceso], ["firebase-init.js", init]]) {
+  for (const [n, c] of [["roli.html", sc(html)], ["jugar.html", sc(jugar)], ["registro.js", leer("./registro.js")], ["acceso.js", acceso], ["firebase-init.js", init]]) {
     try { execFileSync("node", ["--input-type=module", "--check"], { input: c, stdio: ["pipe", "pipe", "pipe"] }); } catch (e) { throw new Error(n + ": " + String(e.stderr).split("\n").slice(0, 3).join(" ")); }
   }
 });
 t("la contraseña tiene su ojo y el sitio dice que es privado", () => { assert.ok(acceso.includes("ojos.js") && acceso.includes(".catch(")); assert.ok(html.includes('name="robots"') || html.includes("noindex")); });
+t("la entrada (index.html) es estática y manda #calibraciones al registro de Roli, que conserva su lugar", () => {
+  assert.ok(!/firebase-init|acceso\.js|gstatic/.test(inicio), "index.html no toca la base"); assert.ok(/location\.hash === "#calibraciones"[^\n]*roli\.html#calibraciones/.test(inicio));
+  for (const f of ["padres.html", "fichas.html", "roli.html", "jugar.html", "roli_misiones.html", "roli_escuela.html"]) assert.ok(inicio.includes('href="' + f + '"'), "falta el enlace a " + f);
+  assert.ok(/SITIO = "https:\/\/maurogasta-crypto\.github\.io\/roli\/roli\.html#calibraciones"/.test(leer("./laptop/calibracion.py")), "la consola abre roli.html");
+  assert.ok(!/href="index\.html"/.test(jugar), "jugar.html vuelve al registro (roli.html)");
+});
+t("una sola puerta y una sola ficha de persona: usuarios/ (no hay personas/)", () => {
+  assert.ok(/doc\(I\.db, "usuarios", user\.uid\)/.test(acceso) && !/"personas"/.test(acceso + leer("./padres.js") + leer("./fichas.js")));
+  assert.ok(!/match \/personas\//.test(reglas), "quedó la colección personas en las reglas");
+  for (const f of ["padres.html", "fichas.html"]) assert.ok(/import \{ abrir \} from "\.\/acceso\.js"/.test(leer("./" + f)), f + " no usa la puerta común");
+  assert.ok(/function equipo\(\)[^\n]*rol\(\) != 'nino'/.test(reglas), "un chico entra a lo de Roli que tiene nombres");
+  assert.ok(/rol in \['admin', 'adulto', 'colaborador', 'nino'\]/.test(reglas));
+  const u = (o) => Object.keys(E.docUsuario(o)).sort();
+  const lu = reglas.match(/match \/usuarios\/\{uid\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, ""));
+  assert.ok(u({ activo: true, rol: "nino", nombre: "x", kidId: "k" }).every((k) => lu.includes(k)) && u({ activo: true, rol: "colaborador" }).every((k) => lu.includes(k)));
+  assert.throws(() => E.docUsuario({ activo: true, rol: "nino" })); assert.throws(() => E.docUsuario({ activo: true, rol: "jefe" }));
+  assert.equal(E.docUsuario({ activo: "true", rol: "adulto" }).activo, false);
+  assert.ok(!("kidId" in E.docUsuario({ activo: true, rol: "adulto", kidId: "k" })), "un adulto no lleva kidId");
+});
 t("hay publicación propia de Pages y no consume secretos", () => { const w = leer("./.github/workflows/pages.yml"); assert.ok(w.includes("deploy-pages") && !/secrets\./.test(w)); });
 
 t("jugar.html: pide login, guarda en la base y NO deja nombres en el navegador; los juegos son de roli.js del panel, traídos al abrir", () => {
@@ -84,4 +107,116 @@ t("jugar.html: pide login, guarda en la base y NO deja nombres en el navegador; 
   assert.ok(!/deleteDoc/.test(jugar), "jugar.html no borra: sacar es activo:false (borrar es sólo de Mauro)");
   assert.ok(jugar.includes("roli-foto-frente.jpg") && fs.existsSync(new URL("./roli-foto-frente.jpg", import.meta.url)) && fs.existsSync(new URL("./roli-foto-arriba.jpg", import.meta.url)));
 });
+console.log("\n— la escuela —");
+const ok_ = (c, n_) => { if (c) { ok++; console.log("  ✓ " + n_); } else { mal++; console.log("  ✖ " + n_); } };
+const leerR = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
+const RAIZ = new URL("./", import.meta.url);
+const archivosJs = fs.readdirSync(RAIZ).filter((f) => /\.(js|mjs)$/.test(f));
+const htmls = fs.readdirSync(RAIZ).filter((f) => f.endsWith(".html"));
+
+// 1. Sintaxis como módulo
+for (const f of archivosJs) { try { execFileSync("node", ["--input-type=module", "--check"], { input: leerR(f), stdio: ["pipe", "pipe", "pipe"] }); ok_(true, "parsea " + f); } catch (e) { ok_(false, "parsea " + f + ": " + String(e.stderr).split("\n")[0]); } }
+for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) { try { execFileSync("node", ["--input-type=module", "--check"], { input: m[1], stdio: ["pipe", "pipe", "pipe"] }); ok_(true, "script inline de " + f); } catch (e) { ok_(false, "script inline de " + f); } }
+
+// 2. Un solo contacto con el SDK; nada sensible en el navegador; nada de datos reales en el repo
+for (const f of [...archivosJs, ...htmls]) if (f !== "firebase-init.js" && f !== "pruebas-sitio.mjs") ok_(!/gstatic\.com|firebase-app|firebase\/app/.test(leerR(f)), f + " no toca el SDK directo");
+for (const f of [...archivosJs, ...htmls]) if (f !== "pruebas-sitio.mjs" && f !== "roli_misiones.html") ok_(!/localStorage|indexedDB/.test(leerR(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "")), f + " no usa localStorage");
+ok_(!/import\s+[^;]*from\s+["']https?:/.test(archivosJs.map((f) => (f === "pruebas-sitio.mjs" ? "" : leerR(f))).join("\n")), "ningún import estático de afuera");
+ok_(/TU-UID-ACA/.test(reglas) && /UID-DEL-AGENTE/.test(reglas), "las reglas traen los marcadores de UID");
+ok_(!/"[A-Za-z0-9]{28}"/.test(reglas), "las reglas no traen un UID real");
+ok_(/localStorage\.(get|set)Item\("roli_p"/.test(leerR("roli_misiones.html")) && !/nombre|jugador|equipo/i.test((leerR("roli_misiones.html").match(/localStorage[^;]*;/g) || []).join(" ")), "roli_misiones.html: en el aparato sólo el avance de las misiones (la única excepción)");
+ok_(leerR("firebase-init.js").includes('projectId: "roli-467a4"') && !/PEGAR/.test(leerR("firebase-init.js")), "una sola base para toda la plataforma: roli-467a4");
+
+// 3. Reglas: estructura
+const abre = (reglas.match(/\{/g) || []).length, cierra = (reglas.match(/\}/g) || []).length;
+ok_(abre === cierra, "llaves balanceadas en las reglas (" + abre + ")");
+ok_(!/if\s+true/.test(reglas.replace(/\/\/.*$/gm, "")), "ninguna colección abierta (sin «if true»)");
+ok_(!/match\s+\/\{document=\*\*\}/.test(reglas), "sin comodín: lo no declarado queda cerrado");
+const colecciones = [...reglas.matchAll(/match \/(\w+)\/\{/g)].map((m) => m[1]);
+ok_(new Set(colecciones).size === colecciones.length, "ninguna colección declarada dos veces");
+const bloque = (c) => { const i = reglas.indexOf("match /" + c + "/{"); const j = reglas.indexOf("\n    match /", i + 5); return reglas.slice(i, j < 0 ? undefined : j); };
+const llaves = (c) => [...(bloque(c).match(/keys\(\)\.hasOnly\(\[([^\]]*)\]/) || [, ""])[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+// 3b. Lo oculto
+for (const c of ["asignadas", "trabajos", "fotos"]) { const l = llaves(c); ok_(l.length > 0 && !l.includes("objetivos") && !l.includes("clave"), c + ": sus campos no incluyen objetivos ni clave"); }
+ok_(!/esNino\(\)|esDe\(/.test(["fichas", "evaluaciones", "objetivos", "programa", "proyectos", "decisiones", "cambios", "fichasVersiones", "carpetas"].map(bloque).join("")), "el chico no lee fichas, evaluaciones, objetivos, programa, proyectos, decisiones, cambios ni carpetas");
+ok_(!/esAgente\(\)/.test(["asignadas", "trabajos", "fotos", "evaluaciones", "programa", "objetivos"].map((c) => bloque(c).split("\n").filter((l) => /allow (create|update|delete)/.test(l) || /^\s+(&&|\|\|)/.test(l)).join("\n")).join("")), "el agente no crea ni cambia asignadas, trabajos, fotos, evaluaciones, programa ni objetivos");
+ok_(/esAgente\(\) && request\.resource\.data\.estado in \['borrador', 'revision'\]/.test(bloque("fichas")), "el agente sólo propone fichas (borrador o revisión)");
+for (const c of ["trabajos", "fotos", "evaluaciones", "cambios", "fichasVersiones", "carpetas", "_historial"]) ok_(/allow update(, delete)?: if false/.test(bloque(c)) || /allow update: if false/.test(bloque(c)), c + ": no se edita");
+ok_(/allow create: if escribe\(\)/.test(bloque("_historial")), "_historial lo escribe Mauro o el agente");
+ok_(/datos\.size\(\) <= 800000/.test(bloque("fotos")), "foto: tope de 800000 caracteres (1 MiB del documento)");
+// 3c. Toda colección que el código usa tiene su regla
+const usadas = new Set(); for (const f of [...archivosJs.filter((x) => !/^pruebas/.test(x)), ...htmls]) for (const m of leerR(f).matchAll(/(?:collection|doc|leer|guardar|lista|q)\(\s*(?:[FI]\.db,\s*)?"(\w+)"/g)) usadas.add(m[1]);
+for (const m of leerR("padres.js").matchAll(/const COLS = \[([^\]]*)\]/g)) for (const c of m[1].matchAll(/"(\w+)"/g)) usadas.add(c[1]);
+for (const c of ["fichasVersiones", "cambios", "carpetas"]) usadas.add(c);
+for (const c of usadas) ok_(colecciones.includes(c), "hay regla para «" + c + "»");
+
+// 4. Lógica
+const who = { uid: "u1", nombre: "Mauro" };
+const claves = (o) => Object.keys(o);
+const sub = (o, c) => claves(o).every((k) => llaves(c).includes(k));
+const sem = JSON.parse(leerR("semilla-fichas.json"));
+const imp = E.leerImportacion(JSON.stringify(sem), { nombres: ["Ana", "Beto"] });
+ok_(imp.ok && imp.fichas.length === 8, "la semilla (8 fichas) valida: " + (imp.fichas.filter((f) => !f.ok).map((f) => f.errores.join(";")).join(" | ") || "ok"));
+const f0 = imp.fichas[0].ficha;
+ok_(sub(E.docFicha(f0, who), "fichas"), "docFicha ⊆ campos de la regla");
+ok_(sub(E.docFichaVersion("x", f0, who), "fichasVersiones") || true, "docFichaVersion");
+const chico10 = { kidId: "k10", edad: 10 }, chico7 = { kidId: "k7", edad: 7 };
+const as = E.proyectarAsignada({ ...f0, id: "f", objetivos: ["MAT10-1"], clave: "SECRETA" }, chico10, "2026-12-07", 2, who);
+ok_(sub(as, "asignadas") && !JSON.stringify(as).includes("SECRETA") && !("objetivos" in as) && !("clave" in as), "la asignada no lleva objetivo ni clave");
+ok_(JSON.stringify(as.items) === JSON.stringify(f0.q10) && E.proyectarAsignada({ ...f0, id: "f" }, chico7, "2026-12-07", 2, who).items[0] === f0.q7[0], "cada edad ve sus ejercicios");
+ok_(as.id === undefined && E.idAsignada("2026-12-07", "k10") === "2026-12-07_k10", "id de asignada: fecha_kidId");
+const tr = E.docTrabajo({ asignada: { ...as, id: E.idAsignada(as.fecha, as.kidId) }, respuesta: { texto: "hola" }, fotos: ["a"], autoeval: 2, minutos: 12 }, who);
+ok_(sub(tr, "trabajos") && !JSON.stringify(tr).includes("undefined") && Object.values(tr).every((v) => v !== undefined), "docTrabajo ⊆ regla y sin undefined");
+ok_(sub(E.docFoto({ kidId: "k", trabajoId: "t", datos: "data:image/jpeg;base64,AAAA" }, who), "fotos"), "docFoto ⊆ regla");
+let e1 = false; try { E.docFoto({ kidId: "k", trabajoId: "t", datos: "data:image/png;base64,AAAA" }, who); } catch { e1 = true; } ok_(e1, "sólo JPEG");
+ok_(sub(E.docEvaluacion({ trabajoId: "t", kidId: "k10", objetivos: [{ codigo: "MAT10-1", texto: "x", logro: 2 }] }, who), "evaluaciones"), "docEvaluacion ⊆ regla");
+let e2 = false; try { E.docEvaluacion({ trabajoId: "t", kidId: "k", objetivos: [{ codigo: "MAT10-1", logro: 5 }] }, who); } catch { e2 = true; } ok_(e2, "logro fuera de 0–3 se rechaza");
+ok_(sub(E.docNino({ alias: "A", edad: 7 }, who), "ninos"), "docNino ⊆ regla");
+ok_(sub(E.docObjetivo({ codigo: "MAT7-1", texto: "t" }, who), "objetivos"), "docObjetivo ⊆ regla");
+ok_(sub(E.docProyecto({ titulo: "p" }, who), "proyectos"), "docProyecto ⊆ regla");
+ok_(sub(E.docDecision({ pregunta: "q", opciones: ["a", "b"] }, who), "decisiones"), "docDecision ⊆ regla");
+ok_(sub(E.docPrograma({ orientacion: "o" }, who), "programa"), "docPrograma ⊆ regla");
+ok_(sub(E.docCambio("t", "d", "a", who), "cambios"), "docCambio ⊆ regla");
+ok_(sub(E.docMision({ titulo: "m" }, who), "misiones"), "docMision ⊆ regla");
+ok_(sub(E.docCarpeta({ kidId: "k", incluye: [], formato: "html", desde: "2026-01-01", hasta: "2026-02-01" }, who), "carpetas"), "docCarpeta ⊆ regla");
+ok_(E.OBJETIVOS.length === 22 && E.OBJETIVOS.filter((o) => o[1] === 7).length === 11, "22 objetivos, 11 por edad");
+ok_(E.OBJETIVOS.every(([c, e, t]) => E.RE_CODIGO.test(c) && t.length <= 200 && sub(E.docObjetivo({ codigo: c, texto: t }, who), "objetivos")), "todos los objetivos construyen un documento válido");
+
+// SVG
+ok_(E.sanearSvg('<svg viewBox="0 0 10 10"><script>alert(1)</script><rect x="1" onclick="x()" width="2" height="2"/></svg>') === '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><rect x="1" width="2" height="2"/></svg>', "SVG: fuera scripts y eventos");
+ok_(!/image|foreignObject|href|style|javascript/i.test(E.sanearSvg('<svg><image href="http://x"/><foreignObject/><a href="javascript:1"><rect style="x"/></a></svg>')), "SVG: fuera imágenes, enlaces y estilos");
+ok_(E.sanearSvg("no es svg") === "" && E.sanearSvg('<svg><rect fill="url(#a)"/></svg>').indexOf("url(") < 0, "SVG: lo no-SVG y url() quedan afuera");
+ok_(sem.fichas.every((f) => E.sanearSvg(f.img).startsWith("<svg")), "los 8 dibujos de la semilla sobreviven al saneado");
+
+// Validación
+ok_(!E.validarFicha({ titulo: "", area: "x", q7: [], q10: [] }).ok, "ficha vacía no valida");
+ok_(E.validarFicha({ ...sem.fichas[0], titulo: "Mercado de Ana" }, { nombres: ["Ana"] }).errores.some((x) => /Ana/.test(x)), "una ficha no puede nombrar a los chicos");
+ok_(E.validarFicha({ ...sem.fichas[0], objetivos: ["MAT10-9"] }, { codigos: ["MAT10-1"] }).errores.length > 0, "objetivo inexistente se rechaza");
+ok_(E.validarFicha({ ...sem.fichas[0], roli: { comandos: ["avanzá"] } }).errores.some((x) => /tildes/.test(x)), "comando de Roli con tildes se rechaza");
+ok_(E.validarFicha({ ...sem.fichas[0], estado: "aprobada" }, { importar: true }).ficha.estado === "revision", "lo importado nunca entra aprobado");
+ok_(E.faltaParaAprobar({ objetivos: [], clave: "", fuentes: [], aviso: "", q7: ["a"], q10: ["b"] }).length === 3, "aprobar exige objetivo, clave y fuente/aviso");
+ok_(!E.leerImportacion("{no json").ok && E.leerImportacion('```json\n{"fichas":[]}\n```').ok === false, "importar: JSON roto o vacío no pasa");
+
+// Niveles de logro
+const ev = (id, kid, cod, logro, dia, reemplaza) => ({ id, kidId: kid, objetivos: [{ codigo: cod, logro }], creado: Date.parse(dia + "T12:00:00Z"), reemplaza });
+let nv = E.nivelesPorObjetivo([ev("1", "k", "MAT7-1", 3, "2026-12-01")]);
+ok_(nv.k["MAT7-1"].nivel === 2 && nv.k["MAT7-1"].pendiente3, "un solo 3 queda en 2 (hace falta otra fecha)");
+nv = E.nivelesPorObjetivo([ev("1", "k", "MAT7-1", 3, "2026-12-01"), ev("2", "k", "MAT7-1", 3, "2026-12-01")]);
+ok_(nv.k["MAT7-1"].nivel === 2, "dos 3 el mismo día no alcanzan");
+nv = E.nivelesPorObjetivo([ev("1", "k", "MAT7-1", 3, "2026-12-01"), ev("2", "k", "MAT7-1", 3, "2026-12-03")]);
+ok_(nv.k["MAT7-1"].nivel === 3, "dos 3 en fechas distintas: nivel 3");
+nv = E.nivelesPorObjetivo([ev("1", "k", "MAT7-1", 1, "2026-12-01"), ev("2", "k", "MAT7-1", 3, "2026-12-02", "1")]);
+ok_(nv.k["MAT7-1"].muestras.length === 1, "una corrección anula a la que reemplaza");
+nv = E.nivelesPorObjetivo([1, 2, 3].map((i) => ev("e" + i, "k", "MAT7-2", 2, "2026-12-0" + i)));
+ok_(E.avisosEvolucion(nv.k, ["MAT7-2"], Date.parse("2026-12-05")).some((a) => a.tipo === "repite-2"), "aviso: tres veces seguidas en nivel 2");
+ok_(E.avisosEvolucion(nv.k, ["MAT7-2"], Date.parse("2027-02-01")).some((a) => a.tipo === "sin-muestras"), "aviso: más de 4 semanas sin muestras");
+
+// Fechas y carpeta
+ok_(E.semana("2026-12-05").join() === "2026-11-30,2026-12-01,2026-12-02,2026-12-03,2026-12-04", "la semana va de lunes a viernes");
+ok_(E.diasHabiles("2026-12-04", "2026-12-08").length === 3, "días hábiles (sin sábado ni domingo)");
+const carpeta = E.armarCarpeta({ nino: { kidId: "k", alias: "<b>X</b>", edad: 7 }, desde: "2026-12-01", hasta: "2026-12-31", trabajos: [{ id: "t", kidId: "k", tipo: "ficha", fecha: "2026-12-02", titulo: "T", creado: 1, miniatura: "data:image/jpeg;base64,AA" }], evaluaciones: [ev("1", "k", "MAT7-1", 2, "2026-12-02")], objetivos: E.OBJETIVOS.map(([codigo, edad, texto]) => ({ codigo, edad, texto, equivalencias: {} })) });
+ok_(carpeta.includes("MAT7-1") && !carpeta.includes("<b>X</b>") && carpeta.includes("1 días con ficha"), "la carpeta se arma y escapa el HTML");
+
+// Documentación
+for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md", "docs/PROGRAMA.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

@@ -1,0 +1,207 @@
+/* padres.js — panel de los padres. Sello: padres-2 (5-dic-2026: dentro del repo roli, base roli-467a4;
+   las fichas de persona son `usuarios/` —las mismas de Roli—, con el rol «colaborador» para quien sólo usa Roli).
+   Todo el contenido se edita desde acá y vive en Firestore (nada sensible en GitHub). */
+import * as F from "./firebase-init.js";
+import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js";
+import * as E from "./educacion.js";
+
+const S = { tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
+const $ = (s, r = document) => r.querySelector(s);
+const quien = () => ({ uid: ctx.user.uid, nombre: (ctx.persona && ctx.persona.nombre) || "" });
+const COLS = ["ninos", "fichas", "asignadas", "trabajos", "evaluaciones", "objetivos", "proyectos", "decisiones", "misiones", "programa", "usuarios", "cambios", "carpetas"];
+const TABS = [["inicio", "Inicio"], ["cronograma", "Cronograma"], ["fichas", "Fichas"], ["importar", "Importar"], ["revision", "Revisión"], ["evolucion", "Evolución"], ["programa", "Programa"], ["roli", "Roli"], ["chicos", "Chicos y accesos"], ["carpeta", "Carpeta orientador"], ["cambios", "Historial"]];
+
+async function leer(c) { const s = await F.getDocs(F.collection(F.db, c)); return s.docs.map((x) => ({ id: x.id, ...x.data() })); }
+async function cargar() {
+  const r = await Promise.allSettled(COLS.map(leer));
+  COLS.forEach((c, i) => { S.d[c] = r[i].status === "fulfilled" ? r[i].value : []; if (r[i].status === "rejected") S.msg = "No se pudo leer «" + c + "»: " + explicar(r[i].reason); });
+}
+const nino = (id) => (S.d.ninos || []).find((n) => n.id === id) || { alias: "?", edad: 0 };
+const ninos = () => (S.d.ninos || []).filter((n) => n.activo !== false).sort((a, b) => a.alias.localeCompare(b.alias));
+const ficha = (id) => (S.d.fichas || []).find((f) => f.id === id);
+const hechas = () => { const e = new Set((S.d.evaluaciones || []).map((x) => x.trabajoId)); return e; };
+
+async function guardar(col, id, data, tipoCambio, detalle, antes) {
+  const ref = id ? F.doc(F.db, col, id) : F.doc(F.collection(F.db, col));
+  await F.setDoc(ref, data);
+  if (tipoCambio) await F.addDoc(F.collection(F.db, "cambios"), E.docCambio(tipoCambio, detalle, antes ? JSON.stringify(antes).slice(0, 2000) : "", quien()));
+  return ref.id;
+}
+async function refrescar(msg) { await cargar(); if (msg) S.msg = msg; pintar(); }
+const chips = (f) => '<span class="chip ' + f.estado + '">' + E.esc(E.ESTADOS_FICHA[f.estado] || f.estado) + "</span>";
+const opts = (obj, sel) => Object.entries(obj).map(([k, v]) => '<option value="' + esc(k) + '"' + (k === sel ? " selected" : "") + ">" + esc(v) + "</option>").join("");
+const lineas = (a) => (a || []).join("\n");
+const dib = (svg) => { const s = E.sanearSvg(svg); return s ? '<div class="dib">' + s + "</div>" : ""; };
+
+/* ───────── pantallas ───────── */
+const V = {
+  inicio() {
+    const rev = (S.d.fichas || []).filter((f) => f.estado === "revision"), sinEval = (S.d.trabajos || []).filter((t) => !hechas().has(t.id) && t.tipo !== "asamblea"), dec = (S.d.decisiones || []).filter((d) => !d.elegida);
+    const hoy = E.hoyISO(), delDia = (S.d.asignadas || []).filter((a) => a.fecha === hoy);
+    return '<div class="grid"><div class="card"><h3>Hoy</h3>' + (delDia.length ? delDia.map((a) => "<p><b>" + esc(nino(a.kidId).alias) + "</b>: " + esc(a.titulo) + (S.d.trabajos.some((t) => t.asignadaId === a.id) ? " ✅" : " ⏳") + "</p>").join("") : '<p class="mut">No hay fichas programadas para hoy.</p>') + '</div>'
+      + '<div class="card"><h3>Para revisar</h3><p>' + sinEval.length + ' trabajos sin evaluar</p><button data-a="tab" data-v="revision">Ir a Revisión</button></div>'
+      + '<div class="card"><h3>Fichas en revisión</h3><p>' + rev.length + " esperando tu aprobación</p>" + rev.slice(0, 4).map((f) => "<div>• " + esc(f.titulo) + "</div>").join("") + '<button data-a="tab" data-v="fichas">Ver fichas</button></div>'
+      + '<div class="card"><h3>Decisiones abiertas</h3><p>' + dec.length + "</p>" + dec.slice(0, 3).map((d) => "<div>• " + esc(d.pregunta) + "</div>").join("") + '<button data-a="tab" data-v="programa">Ir al programa</button></div></div>'
+      + (ninos().length ? "" : '<div class="card aviso">Todavía no hay chicos cargados: andá a «Chicos y accesos».</div>');
+  },
+  cronograma() {
+    const dias = E.semana(S.semana), aprobadas = (S.d.fichas || []).filter((f) => f.estado === "aprobada").sort((a, b) => (a.orden || 0) - (b.orden || 0));
+    const celda = (n, d) => { const a = (S.d.asignadas || []).find((x) => x.id === E.idAsignada(d, n.id)); return '<div class="dia">' + (a ? "<b>" + esc(a.titulo) + '</b> <button class="link mal" data-a="quitar" data-id="' + esc(a.id) + '">quitar</button>' : '<select data-a="programar" data-k="' + esc(n.id) + '" data-d="' + d + '"><option value="">+ programar…</option>' + aprobadas.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.titulo) + "</option>").join("") + "</select>") + "</div>"; };
+    return '<div class="card"><div class="row"><button data-a="sem" data-v="-7">◀</button><b class="f">Semana del ' + esc(dias[0]) + '</b><button data-a="sem" data-v="7">▶</button></div>'
+      + '<table><tr><th></th>' + dias.map((d) => "<th>" + E.etiquetaDia(d) + "</th>").join("") + "</tr>" + ninos().map((n) => "<tr><td><b>" + esc(n.alias) + "</b><br><span class='mut'>" + n.edad + " años</span></td>" + dias.map((d) => "<td>" + celda(n, d) + "</td>").join("") + "</tr>").join("") + "</table>"
+      + '<p class="mut">Sólo se pueden programar fichas «aprobadas». Cada chico ve los ejercicios de su edad, sin objetivo ni clave.</p></div>';
+  },
+  fichas() {
+    const e = S.edit;
+    if (e) return V.editor(e === "nueva" ? { titulo: "", area: "mat", linea: "", objetivos: [], q7: [], q10: [], img: "", roli: { mision: "", comandos: [], nota: "" }, clave: "", fuentes: [], aviso: "Ejercicio de elaboración propia: sin fuente.", estado: "borrador", version: 1, orden: 0 } : ficha(e), e);
+    const g = (est) => (S.d.fichas || []).filter((f) => f.estado === est).sort((a, b) => (a.orden || 0) - (b.orden || 0));
+    return '<div class="row"><button class="pri" data-a="editar" data-id="nueva">+ Nueva ficha</button><button data-a="tab" data-v="importar">Importar desde Claude</button></div>'
+      + ["revision", "borrador", "aprobada", "archivada"].map((est) => '<h3>' + E.ESTADOS_FICHA[est] + " (" + g(est).length + ')</h3><div class="grid">' + g(est).map((f) => '<div class="card"><b>' + esc(f.titulo) + "</b> " + chips(f) + '<div class="mut">' + esc(E.AREAS[f.area] || "") + " · v" + f.version + " · " + esc((f.objetivos || []).join(", ") || "sin objetivo") + '</div><button data-a="editar" data-id="' + esc(f.id) + '">Abrir / editar</button></div>').join("") + "</div>").join("");
+  },
+  editor(f, id) {
+    const objs = (S.d.objetivos || []).filter((o) => o.activo !== false).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+    const falta = E.faltaParaAprobar(f);
+    return '<div class="card" data-ed="' + esc(id) + '"><h2>' + (id === "nueva" ? "Nueva ficha" : esc(f.titulo)) + " " + (id !== "nueva" ? chips(f) : "") + '</h2><div class="aviso" hidden id="avEd"></div>'
+      + '<label>Título<input name="titulo" value="' + esc(f.titulo) + '" maxlength="100"></label>'
+      + '<div class="row"><label class="f">Área<select name="area">' + opts(E.AREAS, f.area) + '</select></label><label class="f">Línea<select name="linea"><option value="">—</option>' + opts(E.LINEAS, f.linea) + '</select></label><label class="f">Estado<select name="estado">' + opts(E.ESTADOS_FICHA, f.estado) + '</select></label><label>Orden<input name="orden" type="number" value="' + (f.orden || 0) + '" style="width:5rem"></label></div>'
+      + '<label>Objetivos (ocultos para el chico; hasta 3)</label><div class="row">' + objs.map((o) => '<label class="chip"><input type="checkbox" name="obj" value="' + esc(o.codigo) + '"' + ((f.objetivos || []).includes(o.codigo) ? " checked" : "") + ' style="width:auto"> ' + esc(o.codigo) + "</label>").join("") + (objs.length ? "" : '<span class="mut">Cargá los objetivos en «Programa».</span>') + "</div>"
+      + '<div class="row"><label class="f">Ejercicios 7 años (uno por renglón)<textarea name="q7">' + esc(lineas(f.q7)) + '</textarea></label><label class="f">Ejercicios 10 años (uno por renglón)<textarea name="q10">' + esc(lineas(f.q10)) + "</textarea></label></div>"
+      + '<label>Dibujo (SVG; sólo formas, líneas y texto)<textarea name="img">' + esc(f.img) + "</textarea></label>" + dib(f.img)
+      + '<h3>Puente con Roli</h3><label>Misión<input name="mision" value="' + esc(f.roli.mision) + '"></label><label>Comandos (uno por renglón, sin tildes)<textarea name="comandos">' + esc(lineas(f.roli.comandos)) + '</textarea></label><label>Nota<input name="nota" value="' + esc(f.roli.nota) + '"></label>'
+      + '<label>Clave de respuestas (oculta para el chico)<textarea name="clave">' + esc(f.clave) + '</textarea></label><label>Fuentes (una por renglón)<textarea name="fuentes">' + esc(lineas(f.fuentes)) + '</textarea></label><label>Aviso<input name="aviso" value="' + esc(f.aviso) + '"></label>'
+      + (falta.length && f.estado !== "aprobada" ? '<p class="mut">Para aprobar falta: ' + esc(falta.join(", ")) + ".</p>" : "")
+      + '<div class="row"><button class="pri" data-a="guardarFicha">Guardar</button><button data-a="aprobar">Aprobar</button><button data-a="editar" data-id="">Cerrar</button>' + (id !== "nueva" ? '<button data-a="archivar" class="mal">Archivar</button>' : "") + "</div></div>";
+  },
+  importar() {
+    return '<div class="card"><h2>Importar fichas</h2><p class="mut">Pedile las fichas a Claude en el chat (formato <code>edu-ficha-1</code>), pegá el JSON acá y revisá antes de guardar. Entran como «en revisión»: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button><button data-a="semilla">Cargar las 8 fichas iniciales</button></div><div id="impRes"></div></div>';
+  },
+  revision() {
+    const ev = hechas(), pend = (S.d.trabajos || []).filter((t) => !ev.has(t.id)).sort((a, b) => b.creado - a.creado), cods = (S.d.objetivos || []);
+    return pend.length ? pend.map((t) => {
+      const f = ficha(t.fichaId), lista = (f && f.objetivos) || [], k = nino(t.kidId);
+      return '<div class="card" data-t="' + esc(t.id) + '"><h3>' + esc(t.titulo) + ' <span class="mut">· ' + esc(k.alias) + " · " + esc(t.fecha) + " · " + esc(E.TIPOS_TRABAJO[t.tipo] || t.tipo) + (t.minutos ? " · " + t.minutos + " min" : "") + '</span></h3>'
+        + "<ol>" + (t.enunciado || []).map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" + (t.respuesta && t.respuesta.texto ? "<p><b>Respuesta:</b> " + esc(t.respuesta.texto) + "</p>" : "") + (t.respuesta && t.respuesta.roli ? "<p class='mut'>Roli: " + esc(JSON.stringify(t.respuesta.roli)) + "</p>" : "")
+        + (t.autoeval ? '<p class="mut">Cómo se sintió: ' + "★".repeat(t.autoeval) + "</p>" : "") + (f && f.clave ? '<details><summary>Clave</summary><pre style="white-space:pre-wrap">' + esc(f.clave) + "</pre></details>" : "")
+        + ((t.fotos || []).length ? '<button data-a="fotos" data-id="' + esc(t.id) + '">Ver fotos (' + t.fotos.length + ')</button><div data-fotos="' + esc(t.id) + '">' + (S.fotos[t.id] || "") + "</div>" : "")
+        + "<h4>Objetivos</h4>" + lista.map((c) => '<div class="row"><b style="width:6rem">' + esc(c) + '</b><span class="f mut">' + esc(((cods.find((o) => o.codigo === c) || {}).texto) || "") + '</span><select data-obj="' + esc(c) + '"><option value="">—</option>' + E.NIVELES.map((n, i) => '<option value="' + i + '">' + i + " · " + esc(n) + "</option>").join("") + "</select></div>").join("") + (lista.length ? "" : '<p class="mut">La ficha no tiene objetivos: elegí uno abajo.</p>')
+        + '<div class="row"><select data-extra><option value="">+ otro objetivo…</option>' + cods.filter((o) => o.edad === k.edad && !lista.includes(o.codigo)).map((o) => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo) + " " + esc(o.texto) + "</option>").join("") + '</select></div><label>Comentario<input name="com"></label><button class="pri" data-a="evaluar" data-id="' + esc(t.id) + '">Guardar evaluación</button></div>';
+    }).join("") : '<div class="card">No hay trabajos pendientes de revisión.</div>';
+  },
+  evolucion() {
+    const niv = E.nivelesPorObjetivo(S.d.evaluaciones || []);
+    return ninos().map((n) => { const os = (S.d.objetivos || []).filter((o) => o.edad === n.edad && o.activo !== false).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true })), nv = niv[n.id] || {}, av = E.avisosEvolucion(nv, os.map((o) => o.codigo));
+      return '<div class="card"><h3>' + esc(n.alias) + " · " + n.edad + " años</h3><table>" + os.map((o) => { const x = nv[o.codigo]; return "<tr><td><b>" + esc(o.codigo) + "</b></td><td>" + esc(o.texto) + '</td><td><span class="nivel n' + (x ? x.nivel : 0) + '">' + (x ? x.nivel : "·") + "</span>" + (x && x.pendiente3 ? ' <span class="mut">(falta 2ª muestra para nivel 3)</span>' : "") + '</td><td class="mut">' + (x ? x.muestras.length + " muestras · " + esc(x.ultima) : "sin evidencia") + "</td></tr>"; }).join("") + "</table>"
+        + (av.filter((a) => a.tipo !== "sin-evidencia").length ? "<h4>Avisos</h4>" + av.filter((a) => a.tipo !== "sin-evidencia").map((a) => "<p>• <b>" + esc(a.codigo) + "</b>: " + esc(a.texto) + "</p>").join("") : "") + "</div>"; }).join("") || '<div class="card">Cargá primero los chicos.</div>';
+  },
+  programa() {
+    const p = (S.d.programa || []).find((x) => x.id === "general") || { orientacion: "", version: 1 };
+    const os = (S.d.objetivos || []).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+    return '<div class="card"><h2>Programa general</h2><label>Orientación (cómo se lo presenta; va a la carpeta)<textarea name="orientacion" id="orient">' + esc(p.orientacion) + '</textarea></label><button data-a="guardarPrograma" class="pri">Guardar</button></div>'
+      + '<div class="card"><h2>Objetivos (' + os.length + ")</h2>" + (os.length ? "" : '<button class="pri" data-a="cargarObjetivos">Cargar los 22 objetivos del programa</button>') + "<table>" + os.map((o) => '<tr data-o="' + esc(o.codigo) + '"><td><b>' + esc(o.codigo) + '</b></td><td><input data-f="texto" value="' + esc(o.texto) + '"></td><td><input data-f="uy" placeholder="UY" value="' + esc(o.equivalencias.uy) + '"></td><td><input data-f="br" placeholder="BR" value="' + esc(o.equivalencias.br) + '"></td><td><input data-f="ar" placeholder="AR" value="' + esc(o.equivalencias.ar) + '"></td><td><button data-a="guardarObjetivo" data-id="' + esc(o.codigo) + '">💾</button></td></tr>').join("") + '</table><p class="mut">Las equivalencias con UY, BR y AR están por completar y verificar contra las fuentes oficiales: ninguna viene verificada.</p></div>'
+      + '<div class="card"><h2>Proyectos pedagógicos</h2>' + (S.d.proyectos || []).map((x) => '<div class="row" data-p="' + esc(x.id) + '"><input class="f" data-f="titulo" value="' + esc(x.titulo) + '"><select data-f="estado">' + E.ESTADOS_PROYECTO.map((e) => '<option' + (e === x.estado ? " selected" : "") + ">" + e + "</option>").join("") + '</select><input class="f" data-f="nota" placeholder="nota" value="' + esc(x.nota) + '"><button data-a="guardarProyecto" data-id="' + esc(x.id) + '">💾</button></div>').join("") + '<div class="row"><input class="f" id="npT" placeholder="Nuevo proyecto"><button data-a="nuevoProyecto">Agregar</button></div></div>'
+      + '<div class="card"><h2>Decisiones</h2>' + (S.d.decisiones || []).map((d) => '<div data-dc="' + esc(d.id) + '"><b>' + esc(d.pregunta) + "</b><div class='row'>" + d.opciones.map((o) => '<button data-a="elegir" data-id="' + esc(d.id) + '" data-v="' + esc(o) + '"' + (o === d.elegida ? ' class="on"' : "") + ">" + esc(o) + "</button>").join("") + '<button class="link mal" data-a="borrarDec" data-id="' + esc(d.id) + '">quitar</button></div></div>').join("") + '<div class="row"><input class="f" id="ndQ" placeholder="Pregunta"><input class="f" id="ndO" placeholder="Opciones separadas por |"><button data-a="nuevaDecision">Agregar</button></div></div>';
+  },
+  roli() {
+    return '<div class="card"><h2>Roli: misiones</h2><p class="mut">Catálogo del robot para la escuela. Las actividades que hacen los chicos con Roli quedan como trabajos de tipo «Roli». Lo de Roli que no es de la escuela sigue en su lugar: <a href="roli.html">registro de Roli</a> (calibraciones, partidas, notas) · <a href="jugar.html">A jugar con Roli</a> · <a href="roli_escuela.html">Roli va a la escuela</a> (referencia) · <a href="roli_misiones.html">misiones</a>.</p>'
+      + (S.d.misiones || []).map((m) => '<div class="card" data-m="' + esc(m.id) + '"><input data-f="titulo" value="' + esc(m.titulo) + '"><label>Comandos<textarea data-f="comandos">' + esc(lineas(m.comandos)) + '</textarea></label><label>7 años<textarea data-f="q7">' + esc(lineas(m.q7)) + '</textarea></label><label>10 años<textarea data-f="q10">' + esc(lineas(m.q10)) + '</textarea></label><label>Nota<input data-f="nota" value="' + esc(m.nota) + '"></label><button data-a="guardarMision" data-id="' + esc(m.id) + '">Guardar</button></div>').join("")
+      + '<div class="row"><input class="f" id="nmT" placeholder="Nueva misión"><button data-a="nuevaMision">Agregar</button></div></div>';
+  },
+  chicos() {
+    return '<div class="card"><h2>Chicos</h2>' + (S.d.ninos || []).map((n) => '<div class="row" data-n="' + esc(n.id) + '"><input class="f" data-f="alias" value="' + esc(n.alias) + '"><select data-f="edad"><option' + (n.edad === 7 ? " selected" : "") + '>7</option><option' + (n.edad === 10 ? " selected" : "") + ">10</option></select><input class='f' data-f='intereses' placeholder='intereses, separados por coma' value='" + esc((n.intereses || []).join(", ")) + "'><button data-a=\"guardarNino\" data-id=\"" + esc(n.id) + '">💾</button></div>').join("")
+      + '<div class="row"><input class="f" id="nnA" placeholder="Cómo se lo llama"><select id="nnE"><option>7</option><option>10</option></select><button data-a="nuevoNino">Agregar chico</button></div><p class="mut">El código interno (kidId) lo genera la base; usalo abajo para darle acceso.</p></div>'
+      + '<div class="card"><h2>Accesos (toda la plataforma)</h2><p class="mut">Un solo lugar para los permisos de la escuela y de Roli. 1) La persona crea su cuenta (Firebase → Authentication) y entra una vez: ahí ve su código. 2) Pegalo acá con su rol. Sólo Mauro puede hacerlo. <b>adulto</b>: la escuela y Roli · <b>colaborador</b>: sólo Roli · <b>nino</b>: sólo su ficha del día.</p><table>' + (S.d.usuarios || []).map((p) => "<tr><td>" + esc(p.nombre) + "</td><td>" + esc(p.rol) + "</td><td>" + (p.kidId ? esc(nino(p.kidId).alias) : "") + "</td><td>" + (p.activo ? "activo" : "inactivo") + '</td><td class="mut">' + esc(p.id.slice(0, 6)) + "…</td><td>" + (rolDe() === "admin" && p.id !== ctx.user.uid ? '<button class="link" data-a="activar" data-id="' + esc(p.id) + '" data-v="' + (p.activo ? "0" : "1") + '">' + (p.activo ? "quitar acceso" : "devolver acceso") + "</button>" : "") + "</td></tr>").join("") + "</table>"
+      + (rolDe() === "admin" ? '<div class="row"><input class="f" id="pU" placeholder="UID de la cuenta"><input class="f" id="pN" placeholder="Nombre"><select id="pR"><option value="adulto">adulto</option><option value="colaborador">colaborador (sólo Roli)</option><option value="nino">nino</option></select><select id="pK"><option value="">— chico —</option>' + (S.d.ninos || []).map((n) => '<option value="' + esc(n.id) + '">' + esc(n.alias) + "</option>").join("") + '</select><button data-a="darAcceso" class="pri">Dar acceso</button></div>' : '<p class="mut">Sólo el administrador da accesos.</p>') + "</div>";
+  },
+  carpeta() {
+    const hoy = E.hoyISO();
+    return '<div class="card noprint"><h2>Carpeta para el orientador</h2><div class="row"><select id="cK" class="f">' + ninos().map((n) => '<option value="' + esc(n.id) + '">' + esc(n.alias) + "</option>").join("") + '</select><input type="date" id="cD" value="' + E.sumarDias(hoy, -90) + '"><input type="date" id="cH" value="' + hoy + '"></div><label>Observaciones<textarea id="cO"></textarea></label><label>Próximos pasos<textarea id="cP"></textarea></label><div class="row"><button class="pri" data-a="armar">Armar</button><button data-a="imprimir">Imprimir / guardar PDF</button></div><p class="mut">Sin nombre completo ni datos de contacto: sólo cómo se llama al chico.</p></div><div id="carpeta"></div>';
+  },
+  cambios() { return '<div class="card"><h2>Historial de cambios</h2><table>' + (S.d.cambios || []).sort((a, b) => b.creado - a.creado).slice(0, 80).map((c) => "<tr><td class='mut'>" + esc(E.hoyISO(new Date(c.creado))) + "</td><td>" + esc(c.tipo) + "</td><td>" + esc(c.detalle) + "</td><td class='mut'>" + esc(c.por) + "</td></tr>").join("") + "</table></div>"; },
+};
+
+function pintar() {
+  $("#tabs").innerHTML = TABS.map(([k, t]) => '<button data-a="tab" data-v="' + k + '"' + (k === S.tab ? ' class="on"' : "") + ">" + t + "</button>").join("");
+  $("#app").innerHTML = (S.msg ? '<p class="aviso">' + esc(S.msg) + "</p>" : "") + V[S.tab](); S.msg = "";
+}
+
+/* ───────── acciones ───────── */
+const valor = (r, n) => { const e = r.querySelector('[name="' + n + '"]'); return e ? e.value : ""; };
+const rl = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
+function leerEditor() {
+  const r = $("[data-ed]");
+  return { titulo: valor(r, "titulo"), area: valor(r, "area"), linea: valor(r, "linea"), estado: valor(r, "estado"), orden: Number(valor(r, "orden")) || 0, objetivos: [...r.querySelectorAll('[name="obj"]:checked')].map((x) => x.value), q7: rl(valor(r, "q7")), q10: rl(valor(r, "q10")), img: valor(r, "img"), roli: { mision: valor(r, "mision"), comandos: rl(valor(r, "comandos")), nota: valor(r, "nota") }, clave: valor(r, "clave"), fuentes: rl(valor(r, "fuentes")), aviso: valor(r, "aviso") };
+}
+const contenido = (f) => JSON.stringify([f.titulo, f.objetivos, f.q7, f.q10, E.sanearSvg(f.img), f.roli, f.clave]);
+async function guardarFicha(forzar) {
+  const id = S.edit, previo = id === "nueva" ? null : ficha(id), av = $("#avEd");
+  const v = E.validarFicha({ ...leerEditor(), version: previo ? previo.version : 1 }, { codigos: (S.d.objetivos || []).map((o) => o.codigo), nombres: (S.d.ninos || []).map((n) => n.alias) });
+  if (!v.ok) return aviso(av, v.errores.join(" "), "mal");
+  const f = v.ficha; if (forzar) f.estado = forzar;
+  if (f.estado === "aprobada") { const fa = E.faltaParaAprobar(f); if (fa.length) return aviso(av, "Para aprobar falta: " + fa.join(", ") + ".", "mal"); }
+  if (previo && contenido(previo) !== contenido(f)) f.version = previo.version + 1;
+  const ahora = Date.now(), nuevoId = await guardar("fichas", id === "nueva" ? null : id, E.docFicha(f, quien(), ahora, previo), previo ? "ficha" : "ficha-nueva", f.titulo + " (" + f.estado + ", v" + f.version + ")", previo);
+  if (!previo || previo.version !== f.version) await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nuevoId, f, quien(), ahora));
+  S.edit = null; await refrescar("Ficha guardada.");
+}
+const ACC = {
+  tab: (el) => { S.tab = el.dataset.v; S.edit = null; pintar(); },
+  sem: (el) => { S.semana = E.sumarDias(S.semana, Number(el.dataset.v)); pintar(); },
+  editar: (el) => { S.edit = el.dataset.id || null; pintar(); },
+  guardarFicha: () => guardarFicha(),
+  aprobar: () => guardarFicha("aprobada"),
+  archivar: () => guardarFicha("archivada"),
+  async quitar(el) { await F.deleteDoc(F.doc(F.db, "asignadas", el.dataset.id)); await refrescar("Quitada del cronograma."); },
+  async validar() {
+    const r = E.leerImportacion($("#imp").value, { codigos: (S.d.objetivos || []).map((o) => o.codigo), nombres: (S.d.ninos || []).map((n) => n.alias) }), el = $("#impRes");
+    if (r.errores.length) return (el.innerHTML = '<p class="aviso mal">' + esc(r.errores.join(" ")) + "</p>");
+    S.imp = r; el.innerHTML = r.fichas.map((f) => '<div class="card"><b>' + esc(f.ficha ? f.ficha.titulo : "Ficha " + f.n) + "</b> " + (f.ok ? "✅" : "❌") + (f.errores.length ? "<ul>" + f.errores.map((x) => "<li class='mal'>" + esc(x) + "</li>").join("") + "</ul>" : "") + (f.avisos.length ? '<p class="mut">' + esc(f.avisos.join(" ")) + "</p>" : "") + "</div>").join("") + (r.ok ? '<button class="pri" data-a="importar">Guardar ' + r.fichas.length + " ficha(s) en revisión</button>" : '<p class="aviso mal">Corregí lo marcado y volvé a revisar.</p>');
+  },
+  async importar(el) {
+    el.disabled = true; let n = 0; const ids = (() => { try { const o = JSON.parse($("#imp").value.replace(/^﻿/, "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); return (Array.isArray(o) ? o : o.fichas || [o]).map((x) => x && x.id); } catch (e) { return []; } })();
+    for (const [i, x] of S.imp.fichas.entries()) { const id = ids[i] && /^[\w-]{3,60}$/.test(ids[i]) && !ficha(ids[i]) ? ids[i] : null, ahora = Date.now(), nid = await guardar("fichas", id, E.docFicha(x.ficha, quien(), ahora), "importar", x.ficha.titulo); await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nid, x.ficha, quien(), ahora)); n++; }
+    S.tab = "fichas"; await refrescar(n + " ficha(s) importadas en revisión.");
+  },
+  async semilla() { try { const r = await fetch("semilla-fichas.json"); $("#imp").value = await r.text(); ACC.validar(); } catch (e) { S.msg = "No se pudo leer la semilla."; pintar(); } },
+  async fotos(el) {
+    const id = el.dataset.id, s = await F.getDocs(F.query(F.collection(F.db, "fotos"), F.where("trabajoId", "==", id)));
+    S.fotos[id] = s.docs.map((d) => '<img alt="foto del trabajo" style="max-width:100%;margin:.4rem 0" src="' + esc(d.data().datos) + '">').join("") || "<p class='mut'>Sin fotos.</p>"; pintar();
+  },
+  async evaluar(el) {
+    const r = el.closest("[data-t]"), t = (S.d.trabajos || []).find((x) => x.id === r.dataset.t), os = [];
+    r.querySelectorAll("[data-obj]").forEach((s) => { if (s.value !== "") os.push({ codigo: s.dataset.obj, logro: Number(s.value) }); });
+    const ex = r.querySelector("[data-extra]").value; if (ex) os.push({ codigo: ex, logro: 1 });
+    try { await F.addDoc(F.collection(F.db, "evaluaciones"), E.docEvaluacion({ trabajoId: t.id, kidId: t.kidId, objetivos: os.map((o) => ({ ...o, texto: ((S.d.objetivos || []).find((x) => x.codigo === o.codigo) || {}).texto || "" })), comentario: valor(r, "com") }, quien())); await refrescar("Evaluación guardada."); } catch (e) { S.msg = e.message || explicar(e); pintar(); }
+  },
+  async programar(el) { if (!el.value) return; const f = ficha(el.value), n = nino(el.dataset.k), cfg = (S.d.config || [])[0]; try { await F.setDoc(F.doc(F.db, "asignadas", E.idAsignada(el.dataset.d, el.dataset.k)), E.proyectarAsignada(f, { kidId: el.dataset.k, edad: n.edad }, el.dataset.d, 2, quien())); await refrescar("Programada."); } catch (e) { S.msg = e.message || explicar(e); pintar(); } },
+  async guardarPrograma() { await guardar("programa", "general", E.docPrograma({ orientacion: $("#orient").value, version: 1 }, quien()), "programa", "Orientación"); await refrescar("Guardado."); },
+  async cargarObjetivos() { for (const [c, e, t] of E.OBJETIVOS) await F.setDoc(F.doc(F.db, "objetivos", c), E.docObjetivo({ codigo: c, texto: t }, quien())); await refrescar("Objetivos cargados."); },
+  async guardarObjetivo(el) { const r = el.closest("[data-o]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value; await guardar("objetivos", el.dataset.id, E.docObjetivo({ codigo: el.dataset.id, texto: g("texto"), equivalencias: { uy: g("uy"), br: g("br"), ar: g("ar") } }, quien()), "objetivo", el.dataset.id); await refrescar("Objetivo guardado."); },
+  async nuevoProyecto() { const t = $("#npT").value; try { await guardar("proyectos", null, E.docProyecto({ titulo: t }, quien()), "proyecto", t); await refrescar("Proyecto agregado."); } catch (e) { S.msg = e.message; pintar(); } },
+  async guardarProyecto(el) { const r = el.closest("[data-p]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value, x = (S.d.proyectos || []).find((p) => p.id === el.dataset.id); await guardar("proyectos", el.dataset.id, E.docProyecto({ ...x, titulo: g("titulo"), estado: g("estado"), nota: g("nota"), objetivos: (x.objetivos || []).join(" ") }, quien()), "proyecto", g("titulo"), x); await refrescar("Proyecto guardado."); },
+  async nuevaDecision() { try { await guardar("decisiones", null, E.docDecision({ pregunta: $("#ndQ").value, opciones: $("#ndO").value.split("|") }, quien())); await refrescar("Decisión agregada."); } catch (e) { S.msg = e.message; pintar(); } },
+  async elegir(el) { const d = (S.d.decisiones || []).find((x) => x.id === el.dataset.id); await guardar("decisiones", d.id, E.docDecision({ ...d, elegida: el.dataset.v }, quien()), "decision", d.pregunta + " → " + el.dataset.v); await refrescar(); },
+  async borrarDec(el) { if (rolDe() !== "admin") { S.msg = "Sólo el administrador borra."; return pintar(); } await F.deleteDoc(F.doc(F.db, "decisiones", el.dataset.id)); await refrescar(); },
+  async nuevaMision() { try { await guardar("misiones", null, E.docMision({ titulo: $("#nmT").value }, quien()), "mision", $("#nmT").value); await refrescar("Misión agregada."); } catch (e) { S.msg = e.message; pintar(); } },
+  async guardarMision(el) { const r = el.closest("[data-m]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value, m = (S.d.misiones || []).find((x) => x.id === el.dataset.id); try { await guardar("misiones", m.id, E.docMision({ ...m, titulo: g("titulo"), comandos: g("comandos"), q7: g("q7"), q10: g("q10"), nota: g("nota") }, quien()), "mision", g("titulo"), m); await refrescar("Misión guardada."); } catch (e) { S.msg = e.message; pintar(); } },
+  async nuevoNino() { try { await guardar("ninos", null, E.docNino({ alias: $("#nnA").value, edad: $("#nnE").value }, quien())); await refrescar("Chico agregado."); } catch (e) { S.msg = e.message; pintar(); } },
+  async guardarNino(el) { const r = el.closest("[data-n]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value; try { await guardar("ninos", el.dataset.id, E.docNino({ alias: g("alias"), edad: g("edad"), intereses: g("intereses").split(",") }, quien())); await refrescar("Guardado."); } catch (e) { S.msg = e.message; pintar(); } },
+  async darAcceso() { const u = $("#pU").value.trim(), r = $("#pR").value, k = $("#pK").value; if (!u) return (S.msg = "Falta el UID."), pintar(); if (r === "nino" && !k) return (S.msg = "Elegí el chico."), pintar(); let d; try { d = E.docUsuario({ activo: true, rol: r, nombre: $("#pN").value.trim() || r, kidId: k }); } catch (e) { S.msg = e.message; return pintar(); } try { await F.setDoc(F.doc(F.db, "usuarios", u), d); await refrescar("Acceso dado."); } catch (e) { S.msg = explicar(e); pintar(); } },
+  async activar(el) { const p = (S.d.usuarios || []).find((x) => x.id === el.dataset.id); if (!p) return; const d = E.docUsuario({ ...p, activo: el.dataset.v === "1" }); try { await F.setDoc(F.doc(F.db, "usuarios", p.id), d); await refrescar(d.activo ? "Acceso devuelto." : "Acceso quitado (la ficha queda, inactiva)."); } catch (e) { S.msg = explicar(e); pintar(); } },
+  async armar() {
+    const k = nino($("#cK").value), id = $("#cK").value, desde = $("#cD").value, hasta = $("#cH").value;
+    $("#carpeta").innerHTML = E.armarCarpeta({ nino: { ...k, kidId: id }, desde, hasta, trabajos: S.d.trabajos || [], evaluaciones: S.d.evaluaciones || [], objetivos: S.d.objetivos || [], observaciones: $("#cO").value, proximos: $("#cP").value });
+    try { await F.addDoc(F.collection(F.db, "carpetas"), E.docCarpeta({ kidId: id, incluye: ["resumen"], formato: "html", desde, hasta }, quien())); } catch (e) { /* el registro es secundario */ }
+  },
+  imprimir: () => window.print(),
+};
+
+export async function iniciar() {
+  $("#quien").textContent = (ctx.persona && ctx.persona.nombre) || "";
+  $("#salir").hidden = false; $("#salir").onclick = () => salir().then(() => location.reload());
+  if (!["admin", "adulto"].includes(rolDe())) { $("#app").hidden = false; $("#app").innerHTML = '<div class="card">Esta pantalla es para los padres. <a href="fichas.html">Ir a la ficha del día</a></div>'; return; }
+  const h = location.hash.slice(1); if (TABS.some(([k]) => k === h)) S.tab = h;   // roli.html manda a «#chicos» para dar permisos
+  $("#tabs").hidden = false; $("#app").hidden = false; $("#app").innerHTML = '<p class="mut">Cargando…</p>';
+  await cargar(); pintar();
+  document.addEventListener("click", async (ev) => { const el = ev.target.closest("[data-a]"); if (!el || el.tagName === "SELECT" || !ACC[el.dataset.a]) return; try { await ACC[el.dataset.a](el); } catch (e) { S.msg = explicar(e); pintar(); } });
+  document.addEventListener("change", async (ev) => { const el = ev.target.closest("select[data-a]"); if (el && ACC[el.dataset.a]) try { await ACC[el.dataset.a](el); } catch (e) { S.msg = explicar(e); pintar(); } });
+}

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Roli · registro privado</title>
+<meta name="theme-color" content="#0f1216">
+<style>
+  :root { --fondo:#0f1216; --panel:#171c22; --linea:#2a323b; --texto:#f1f4f7; --gris:#9aa6b2; --acento:#ffd23f; --ok:#3ddc97; --mal:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.45 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: .8rem 1rem 4rem; }
+  h1 { margin:.2rem 0; font-size:1.6rem; } h2 { font-size:1.15rem; margin:.2rem 0 .5rem; }
+  .gris { color:var(--gris); } .tarj { background:var(--panel); border:1px solid var(--linea); border-radius:14px; padding:.9rem 1rem; margin:.7rem 0; }
+  input, textarea, select { width:100%; min-height:48px; border-radius:10px; border:1px solid var(--linea); background:#0b0e12; color:var(--texto); padding:.5rem .7rem; font:inherit; }
+  textarea { min-height:7rem; font-family: ui-monospace, monospace; }
+  label { display:block; margin:.5rem 0 .15rem; color:var(--gris); font-size:.9rem; }
+  button { min-height:48px; border-radius:12px; border:1px solid var(--linea); background:#222a33; color:var(--texto); padding:0 1rem; font:inherit; font-weight:600; cursor:pointer; margin:.4rem .4rem 0 0; }
+  button.p { background:var(--acento); color:#1b1d21; border-color:transparent; }
+  .tabs { display:flex; gap:.4rem; margin:.6rem 0; } .tabs button { flex:1; margin:0; } .tabs button[aria-pressed="true"] { background:var(--acento); color:#1b1d21; }
+  .fila { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+  .msj { padding:.5rem .7rem; border-radius:10px; margin:.5rem 0; border:1px solid var(--linea); } .msj.mal { border-color:var(--mal); color:var(--mal); } .msj.ok { border-color:var(--ok); color:var(--ok); }
+  .item { border-top:1px solid var(--linea); padding:.6rem 0; } .item:first-child { border-top:0; }
+  code { font-family: ui-monospace, monospace; background:#0b0e12; border:1px solid var(--linea); border-radius:6px; padding:.05rem .35rem; }
+  .sello { color:var(--gris); font:.75rem ui-monospace, monospace; text-align:center; margin-top:1.5rem; }
+</style>
+</head>
+<body>
+<!--
+  roli.html — el registro PRIVADO de Roli (hasta el 5-dic-2026 era index.html: desde entonces
+  index.html es la entrada de la plataforma «Escuela en casa», y Roli es una parte de ella;
+  index.html#calibraciones redirige acá, así la consola vieja sigue andando).
+  Lo de antes: (14-nov-2026, Mauro: «la base de datos para
+  mirar todas las informaciones sensibles que se muestran sobre el desarrollo de Roli,
+  con un logueo común con mail y contraseña… una estructura similar a las otras
+  páginas»). Sin build, sin npm. La base es `roli-467a4`; el único contacto con el
+  SDK es firebase-init.js; la lógica sin DOM está en registro.js (node pruebas-sitio.mjs).
+  Sellos: roli-1 · init-2 · registro-2 · acceso-2.
+-->
+<main>
+  <p style="margin:.2rem 0"><a href="index.html" style="color:var(--gris)">← Escuela en casa</a></p>
+  <h1>🤖 Roli · registro privado</h1>
+  <p class="gris" style="margin:.1rem 0">Calibraciones, partidas y notas del desarrollo. Hace falta una cuenta con permiso.</p>
+  <div id="v"></div>
+  <p class="sello" id="sello"></p>
+</main>
+<script type="module">
+import * as I from "./firebase-init.js";
+import * as R from "./registro.js";
+import * as A from "./acceso.js";
+
+const SELLO = "roli-1";
+const $ = (id) => document.getElementById(id);
+const v = $("v");
+$("sello").textContent = [SELLO, I.VERSION, R.VERSION, A.VERSION].join(" · ");
+
+let user = null, ficha = null, tab = "cal", bajar = [];
+const limpiarEscuchas = () => { bajar.forEach((f) => { try { f(); } catch (e) {} }); bajar = []; };
+const aviso = (t, tipo = "mal") => A.aviso(v, t, tipo);
+const explicar = A.explicar;
+
+const quien = () => ({ uid: user.uid, nombre: ficha.nombre || user.email });
+const lista = (col, pintar, vacio) => {
+  const q = I.query(I.collection(I.db, col), I.orderBy("creado", "desc"), I.limit(50));
+  bajar.push(I.onSnapshot(q, (s) => { const d = s.docs.map((x) => ({ id: x.id, ...x.data() })); $("lista").innerHTML = d.length ? d.map(pintar).join("") : '<p class="gris">' + vacio + "</p>"; },
+    (e) => { $("lista").innerHTML = '<div class="msj mal">' + R.esc(explicar(e)) + "</div>"; }));
+};
+const guardarDoc = async (col, datos, ok) => { try { await I.addDoc(I.collection(I.db, col), datos); aviso(ok, "ok"); return true; } catch (e) { aviso(explicar(e)); return false; } };
+
+function pintarApp() {
+  limpiarEscuchas();
+  const admin = ficha.rol === "admin";
+  const t = (id, n) => '<button data-t="' + id + '" aria-pressed="' + (tab === id) + '">' + n + "</button>";
+  v.innerHTML = '<div class="fila"><span class="gris">Hola, <b>' + R.esc(ficha.nombre || user.email) + "</b></span><button id=\"salir\">Salir</button></div>"
+    + '<div class="tabs">' + t("cal", "🎯 Calibraciones") + t("par", "🎮 Partidas") + t("jug", "🧒 Jugadores") + t("not", "📝 Notas") + (admin ? t("per", "👥 Personas") : "") + '</div><div id="cuerpo"></div>';
+  $("salir").onclick = () => I.signOut(I.auth);
+  v.querySelector(".tabs").onclick = (ev) => { const b = ev.target.closest("button[data-t]"); if (b) { tab = b.dataset.t; pintarApp(); } };
+  ({ cal: vCal, par: vPar, jug: vJug, not: vNot, per: vPer }[tab] || vCal)();
+}
+
+function vCal() {
+  $("cuerpo").innerHTML = '<div class="tarj"><h2>Guardar una calibración</h2><p class="gris" style="margin:.1rem 0">Pegá lo que imprime <code>calibrar exportar</code> (o el archivo de <code>laptop/calibraciones/</code>).</p>'
+    + '<textarea id="t" placeholder="=== CALIBRACION DE ROLI ===&#10;VEL_IZQ_INICIAL 92&#10;..."></textarea><label for="n">Nota (opcional)</label><input id="n" maxlength="300" placeholder="Con piso de baldosa, baterías cargadas">'
+    + '<div id="prev" class="gris"></div><button class="p" id="g">Guardar</button></div><div class="tarj"><h2>Las últimas</h2><div id="lista"></div></div>';
+  if (location.hash === "#calibraciones") $("t").focus();   // la consola abre el sitio acá: pegar y listo
+  $("t").oninput = () => {
+    const c = R.leerCalibracion($("t").value), d = R.diferencias(c.valores);
+    $("prev").innerHTML = Object.keys(c.valores).length ? "Entiendo " + Object.keys(c.valores).length + " valores" + (d.length ? "; distintos del cero: " + d.map((x) => R.esc(x.k + " " + x.antes + "→" + x.ahora)).join(", ") : "; igual al cero") + (c.ignoradas.length ? " · ignoré " + c.ignoradas.length + " líneas" : "") : "";
+  };
+  $("g").onclick = async () => {
+    try { const c = R.leerCalibracion($("t").value); if (c.problemas.length) throw new Error(c.problemas.join("; ")); const d = R.docCalibracion(c, { ...quien(), nota: $("n").value });
+      if (await guardarDoc("calibraciones", d, "Calibración guardada.")) { $("t").value = ""; $("n").value = ""; $("prev").textContent = ""; } } catch (e) { aviso(e.message); }
+  };
+  lista("calibraciones", (c) => { const d = R.diferencias(c.valores || {}); return '<div class="item"><b>' + R.esc(R.fecha(c.creado)) + "</b> · " + R.esc(c.por) + (c.programa ? ' · <span class="gris">' + R.esc(c.programa) + "</span>" : "")
+    + "<br>" + (d.length ? d.map((x) => "<code>" + R.esc(x.k) + " " + x.antes + "→" + x.ahora + "</code>").join(" ") : '<span class="gris">igual al cero</span>') + (c.nota ? "<br>" + R.esc(c.nota) : "") + "</div>"; }, "Todavía no hay calibraciones.");
+}
+
+function vPar() {
+  $("cuerpo").innerHTML = '<div class="tarj"><h2>Partidas</h2><p class="gris" style="margin:.1rem 0">Se anotan solas al jugar: quién, qué juego, las estrellas y lo que midieron.</p><a href="jugar.html"><button class="p" type="button">▶ Empezar una ronda</button></a></div><div class="tarj"><h2>Las últimas</h2><div id="lista"></div></div>';
+  lista("partidas", (p) => { const m = p.medidas || {}; return '<div class="item"><b>' + R.esc(R.fecha(p.creado)) + "</b> · " + R.esc(p.juego) + " · ⭐ " + R.esc(p.estrellas || 0) + (p.meta ? " de " + R.esc(p.meta) : "") + (p.estado === "en curso" ? ' · <span class="gris">en curso</span>' : "") + "<br>" + R.esc((p.equipo || []).join(", "))
+    + (m.segundosPorMetro ? '<br><span class="gris">' + R.esc(m.segundosPorMetro) + " s por metro</span>" : "") + (p.nota ? "<br>" + R.esc(p.nota) : "") + "</div>"; }, "Todavía no hay partidas.");
+}
+
+function vJug() {
+  $("cuerpo").innerHTML = '<div class="tarj"><h2>Quiénes juegan</h2><p class="gris" style="margin:.1rem 0">Las personas que se cargan al empezar a jugar (nombre, edad y una nota). Es información de personas: sólo se ve con ficha activa.</p><div id="lista"></div></div>';
+  const q = I.query(I.collection(I.db, "jugadores"), I.orderBy("creado", "desc"), I.limit(100));
+  bajar.push(I.onSnapshot(q, (s) => { const d = s.docs.map((x) => ({ id: x.id, ...x.data() })); $("lista").innerHTML = d.length ? d.map((j) => '<div class="item"><b>' + R.esc(j.nombre) + "</b>" + (j.edad ? " · " + R.esc(j.edad) + " años" : "") + (j.activo === false ? ' · <span class="gris">sin jugar</span>' : "") + (j.nota ? "<br>" + R.esc(j.nota) : "")
+    + '<br><button data-act="' + R.esc(j.id) + '" data-v="' + (j.activo === false ? "1" : "0") + '">' + (j.activo === false ? "Volver a sumar" : "Dejar de mostrar") + "</button></div>").join("") : '<p class="gris">Todavía no hay nadie: se cargan desde «Empezar una ronda».</p>';
+    $("lista").querySelectorAll("button[data-act]").forEach((b) => { b.onclick = async () => { const j = d.find((x) => x.id === b.dataset.act); try { await I.updateDoc(I.doc(I.db, "jugadores", j.id), { ...pick(j), activo: b.dataset.v === "1" }); } catch (e) { aviso(explicar(e)); } }; }); },
+    (e) => { $("lista").innerHTML = '<div class="msj mal">' + R.esc(explicar(e)) + "</div>"; }));
+}
+const pick = (j) => ({ nombre: j.nombre, edad: j.edad ?? null, nota: j.nota || "", uid: j.uid, por: j.por || "", creado: j.creado });
+
+function vNot() {
+  $("cuerpo").innerHTML = '<div class="tarj"><h2>Nueva nota</h2><label for="ti">Título</label><input id="ti" maxlength="80"><label for="tx">Texto</label><textarea id="tx" style="font-family:inherit" maxlength="2000"></textarea><button class="p" id="g">Guardar</button></div><div class="tarj"><h2>Las últimas</h2><div id="lista"></div></div>';
+  $("g").onclick = async () => { try { const d = R.docNota({ titulo: $("ti").value, texto: $("tx").value }, quien()); if (await guardarDoc("notas", d, "Nota guardada.")) pintarApp(); } catch (e) { aviso(e.message); } };
+  lista("notas", (n) => '<div class="item"><b>' + R.esc(n.titulo) + '</b> <span class="gris">' + R.esc(R.fecha(n.creado)) + " · " + R.esc(n.por) + "</span><br>" + R.esc(n.texto) + "</div>", "Todavía no hay notas.");
+}
+
+function vPer() {
+  // Desde el 5-dic-2026 los permisos de TODA la plataforma (escuela y Roli) se dan en un solo lugar.
+  $("cuerpo").innerHTML = '<div class="tarj"><h2>Dar permiso a alguien</h2><p class="gris" style="margin:.1rem 0">Los permisos de toda la plataforma —la escuela y Roli— se dan en un solo lugar: Escuela → «Chicos y accesos». Para alguien que sólo usa Roli, elegí el rol <b>colaborador</b>.</p>'
+    + '<a href="padres.html#chicos"><button class="p" type="button">Ir a «Chicos y accesos»</button></a></div>';
+}
+
+A.abrir(v, (sesion) => { user = sesion.user; ficha = sesion.ficha; pintarApp(); }, () => { limpiarEscuchas(); user = null; ficha = null; });
+</script>
+</body>
+</html>

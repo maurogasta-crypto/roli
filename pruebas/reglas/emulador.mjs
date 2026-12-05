@@ -1,0 +1,94 @@
+// pruebas/reglas/emulador.mjs — las reglas v3 (firestore.rules) contra el EMULADOR de Firestore, caso por caso.
+// Es lo que el banco estático (pruebas-sitio.mjs) no puede ver: que la base de verdad diga sí o no.
+// No toca la base real. Necesita Java y, una vez, `npm install` en esta carpeta (la excepción al «sin npm»
+// es esta carpeta de pruebas, como `pruebas/panel/` en datos; el sitio sigue sin npm). Correr:
+//   cd pruebas/reglas && npm install && npx firebase emulators:exec --only firestore --project demo-roli "node emulador.mjs"
+import fs from "node:fs";
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from "firebase/firestore";
+
+const MAURO = "uid-mauro", AGENTE = "uid-agente";
+const reglas = fs.readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8").replaceAll("TU-UID-ACA", MAURO).replaceAll("UID-DEL-AGENTE", AGENTE);
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080").split(":");
+const env = await initializeTestEnvironment({ projectId: "demo-roli", firestore: { rules: reglas, host, port: Number(port) } });
+
+// Las fichas de persona y algunos datos, cargados salteando las reglas
+await env.withSecurityRulesDisabled(async (c) => {
+  const d = c.firestore();
+  await setDoc(doc(d, "usuarios", MAURO), { activo: true, rol: "admin", nombre: "Mauro" });
+  await setDoc(doc(d, "usuarios", "adulto"), { activo: true, rol: "adulto", nombre: "A" });
+  await setDoc(doc(d, "usuarios", "colab"), { activo: true, rol: "colaborador", nombre: "C" });
+  await setDoc(doc(d, "usuarios", "chico7"), { activo: true, rol: "nino", nombre: "k7", kidId: "k7" });
+  await setDoc(doc(d, "usuarios", "chico10"), { activo: true, rol: "nino", nombre: "k10", kidId: "k10" });
+  await setDoc(doc(d, "usuarios", "baja"), { activo: false, rol: "adulto", nombre: "B" });
+  await setDoc(doc(d, "ninos", "k7"), { alias: "x", edad: 7, activo: true });
+  await setDoc(doc(d, "ninos", "k10"), { alias: "y", edad: 10, activo: true });
+  await setDoc(doc(d, "fichas", "f1"), { titulo: "t", clave: "SECRETA", objetivos: ["MAT7-1"], estado: "aprobada", uid: MAURO, creado: 1 });
+  await setDoc(doc(d, "objetivos", "MAT7-1"), { codigo: "MAT7-1", edad: 7, texto: "t" });
+  await setDoc(doc(d, "evaluaciones", "e1"), { kidId: "k7", trabajoId: "t1", objetivos: [] });
+  await setDoc(doc(d, "asignadas", "2026-12-07_k7"), { kidId: "k7", fecha: "2026-12-07", items: ["a"], puntos: 2 });
+  await setDoc(doc(d, "asignadas", "2026-12-07_k10"), { kidId: "k10", fecha: "2026-12-07", items: ["b"], puntos: 2 });
+  await setDoc(doc(d, "trabajos", "t1"), { kidId: "k7", fecha: "2026-12-07", tipo: "ficha", fotos: [], uid: "chico7", creado: 1 });
+  await setDoc(doc(d, "jugadores", "j1"), { nombre: "n", uid: "colab", creado: 1, activo: true, edad: 7, nota: "", por: "C" });
+  await setDoc(doc(d, "partidas", "p1"), { juego: "j", equipo: ["a", "b"], uid: "colab", creado: 1 });
+  await setDoc(doc(d, "config", "general"), { casaPuntosUrl: "" });
+  await setDoc(doc(d, "misiones", "m1"), { titulo: "m", comandos: [] });
+});
+const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
+const ficha = (uid, estado) => ({ titulo: "t", area: "mat", linea: "MAT", objetivos: [], q7: ["a"], q10: ["b"], img: "", roli: { mision: "", comandos: [], nota: "" }, clave: "", fuentes: [], aviso: "", estado, version: 1, orden: 0, uid, por: "x", creado: 1, actualizado: 1 });
+
+const casos = [
+  // ── la ficha de persona ──
+  ["sin sesión no lee nada", () => assertFails(getDoc(doc(db(null), "usuarios", MAURO)))],
+  ["cada uno lee su ficha", () => assertSucceeds(getDoc(doc(db("chico7"), "usuarios", "chico7")))],
+  ["un chico no lista las fichas", () => assertFails(getDocs(collection(db("chico7"), "usuarios")))],
+  ["un adulto lista las fichas (Chicos y accesos)", () => assertSucceeds(getDocs(collection(db("adulto"), "usuarios")))],
+  ["sólo Mauro da permisos", () => assertSucceeds(setDoc(doc(db(MAURO), "usuarios", "nuevo"), { activo: true, rol: "colaborador", nombre: "N" }))],
+  ["un adulto NO da permisos", () => assertFails(setDoc(doc(db("adulto"), "usuarios", "nuevo2"), { activo: true, rol: "adulto", nombre: "N" }))],
+  ["el agente NO da permisos", () => assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo3"), { activo: true, rol: "adulto", nombre: "N" }))],
+  ["un chico sin kidId no se puede crear", () => assertFails(setDoc(doc(db(MAURO), "usuarios", "nuevo4"), { activo: true, rol: "nino", nombre: "N" }))],
+  ["un rol inventado no entra", () => assertFails(setDoc(doc(db(MAURO), "usuarios", "nuevo5"), { activo: true, rol: "jefe", nombre: "N" }))],
+  // ── Roli: lo de v2 sigue igual para el equipo, y un chico no ve nombres ──
+  ["el colaborador lee partidas y jugadores (como en v2)", async () => { await assertSucceeds(getDocs(collection(db("colab"), "partidas"))); await assertSucceeds(getDocs(collection(db("colab"), "jugadores"))); }],
+  ["un adulto también usa Roli", () => assertSucceeds(getDocs(collection(db("adulto"), "partidas")))],
+  ["un chico NO lee jugadores ni partidas", async () => { await assertFails(getDocs(collection(db("chico7"), "jugadores"))); await assertFails(getDocs(collection(db("chico7"), "partidas"))); }],
+  ["una ficha inactiva no entra a Roli", () => assertFails(getDocs(collection(db("baja"), "partidas")))],
+  ["el colaborador guarda una calibración a su nombre", () => assertSucceeds(addDoc(collection(db("colab"), "calibraciones"), { valores: { KICK_VEL: 150 }, programa: "", nota: "", uid: "colab", por: "C", creado: 1 }))],
+  ["un chico NO guarda calibraciones", () => assertFails(addDoc(collection(db("chico7"), "calibraciones"), { valores: { KICK_VEL: 150 }, programa: "", nota: "", uid: "chico7", por: "k", creado: 1 }))],
+  // ── la escuela: lo oculto ──
+  ["el colaborador NO ve nada de la escuela", async () => { await assertFails(getDoc(doc(db("colab"), "fichas", "f1"))); await assertFails(getDocs(collection(db("colab"), "trabajos"))); await assertFails(getDoc(doc(db("colab"), "asignadas", "2026-12-07_k7"))); }],
+  ["un chico NO lee la ficha completa (objetivo y clave)", () => assertFails(getDoc(doc(db("chico7"), "fichas", "f1")))],
+  ["un chico NO lee objetivos ni evaluaciones", async () => { await assertFails(getDoc(doc(db("chico7"), "objetivos", "MAT7-1"))); await assertFails(getDoc(doc(db("chico7"), "evaluaciones", "e1"))); }],
+  ["un chico lee SU ficha del día", () => assertSucceeds(getDoc(doc(db("chico7"), "asignadas", "2026-12-07_k7")))],
+  ["un chico NO lee la del otro", () => assertFails(getDoc(doc(db("chico7"), "asignadas", "2026-12-07_k10")))],
+  ["un chico consulta lo suyo con where kidId (como fichas.js)", async () => { await assertSucceeds(getDocs(query(collection(db("chico7"), "asignadas"), where("kidId", "==", "k7")))); await assertSucceeds(getDocs(query(collection(db("chico7"), "trabajos"), where("kidId", "==", "k7")))); }],
+  ["un chico NO lista todas las asignadas", () => assertFails(getDocs(collection(db("chico7"), "asignadas")))],
+  ["un chico lee config, misiones y su propio niño", async () => { await assertSucceeds(getDoc(doc(db("chico7"), "config", "general"))); await assertSucceeds(getDoc(doc(db("chico7"), "misiones", "m1"))); await assertSucceeds(getDoc(doc(db("chico7"), "ninos", "k7"))); await assertFails(getDoc(doc(db("chico7"), "ninos", "k10"))); }],
+  // ── la escuela: lo que se crea ──
+  ["un chico entrega un trabajo a su nombre", () => assertSucceeds(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7")))],
+  ["un chico NO entrega a nombre del otro", () => assertFails(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k10")))],
+  ["un trabajo no se edita", () => assertFails(updateDoc(doc(db("adulto"), "trabajos", "t1"), { tipo: "roli" }))],
+  ["un trabajo con un campo de más no entra", () => assertFails(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { clave: "x" })))],
+  ["un chico sube una foto a su nombre", () => assertSucceeds(addDoc(collection(db("chico7"), "fotos"), { kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:image/jpeg;base64,AA", uid: "chico7", por: "k", creado: 1 }))],
+  ["un chico NO se evalúa", () => assertFails(addDoc(collection(db("chico7"), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [], comentario: "", uid: "chico7", por: "k", creado: 1 }))],
+  ["un adulto evalúa", () => assertSucceeds(addDoc(collection(db("adulto"), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [{ codigo: "MAT7-1", texto: "t", logro: 2 }], comentario: "", uid: "adulto", por: "A", creado: 1 }))],
+  ["un adulto programa una ficha del día", () => assertSucceeds(setDoc(doc(db("adulto"), "asignadas", "2026-12-08_k7"), { kidId: "k7", fecha: "2026-12-08", fichaId: "f1", fichaVersion: 1, titulo: "t", area: "mat", items: ["a"], img: "", roli: { mision: "", comandos: [], nota: "" }, puntos: 2, uid: "adulto", por: "A", creado: 1 }))],
+  ["una asignada no puede llevar la clave", () => assertFails(setDoc(doc(db("adulto"), "asignadas", "2026-12-09_k7"), { kidId: "k7", fecha: "2026-12-09", items: ["a"], puntos: 2, clave: "x", uid: "adulto", creado: 1 }))],
+  // ── el agente propone ──
+  ["el agente lee todo", async () => { await assertSucceeds(getDoc(doc(db(AGENTE), "fichas", "f1"))); await assertSucceeds(getDocs(collection(db(AGENTE), "trabajos"))); await assertSucceeds(getDocs(collection(db(AGENTE), "partidas"))); }],
+  ["el agente propone una ficha en revisión", () => assertSucceeds(addDoc(collection(db(AGENTE), "fichas"), ficha(AGENTE, "revision")))],
+  ["el agente NO crea una ficha aprobada", () => assertFails(addDoc(collection(db(AGENTE), "fichas"), ficha(AGENTE, "aprobada")))],
+  ["el agente NO programa, NO evalúa y NO crea trabajos", async () => {
+    await assertFails(setDoc(doc(db(AGENTE), "asignadas", "2026-12-10_k7"), { kidId: "k7", fecha: "2026-12-10", items: ["a"], puntos: 2, uid: AGENTE, creado: 1 }));
+    await assertFails(addDoc(collection(db(AGENTE), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [], comentario: "", uid: AGENTE, por: "C", creado: 1 }));
+    await assertFails(addDoc(collection(db(AGENTE), "trabajos"), trabajo(AGENTE, "k7"))); }],
+  ["el agente NO edita una ficha", () => assertFails(updateDoc(doc(db(AGENTE), "fichas", "f1"), { estado: "aprobada" }))],
+  // ── borrar ──
+  ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
+  ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],
+];
+let mal = 0;
+for (const [n, f] of casos) { try { await f(); console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✖ " + n + "\n      " + String(e.message).split("\n")[0]); } }
+console.log(`\n${casos.length - mal}/${casos.length} casos contra el emulador`);
+await env.cleanup(); process.exit(mal ? 1 : 0);
