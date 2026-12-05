@@ -2,7 +2,7 @@
 //
 // Mauro: «Todos los contenidos como el programa general de educación … tiene que estar publicado en la base y no en el html
 // público». El programa, los objetivos y las fichas iniciales no están en este repositorio (es público): están en el repo
-// privado `maurogasta-crypto/bodega`, carpeta `escuela/`. Esto los lleva a `roli-467a4` con el usuario del agente.
+// privado `maurogasta-crypto/bodega`, carpeta `escuela/` (programa, objetivos, fichas y, desde la v5, las misiones de Roli). Esto los lleva a `roli-467a4` con el usuario del agente.
 //
 // SÓLO CREA LO QUE FALTA (`currentDocument.exists=false`): nunca pisa lo que los padres ya editaron. Las reglas v4 dicen lo
 // mismo: el agente crea `programa/general` y `objetivos/` sólo si no existen, y las fichas entran EN REVISIÓN (las aprueban
@@ -25,6 +25,7 @@ const objetivos = JSON.parse(leer("objetivos.json")).objetivos;
 const imp = E.leerImportacion(leer("fichas-iniciales.json"), { codigos: objetivos.map((o) => o.codigo) });
 if (!imp.ok) { console.error("Las fichas no validan:\n" + imp.fichas.filter((f) => !f.ok).map((f) => "  " + f.n + ": " + f.errores.join(" ")).join("\n")); process.exit(1); }
 const ids = (JSON.parse(leer("fichas-iniciales.json")).fichas || []).map((f) => f.id);
+const misiones = fs.existsSync(path.join(desde, "misiones.json")) ? JSON.parse(leer("misiones.json")).misiones : [];   // desde el 5-dic-2026 (roli_escuela.html)
 
 const K = "AIzaSyBJHfPcCoYZkm7As--nMxeVieqFEKduAMk", P = "roli-467a4";
 const mail = process.env.FB_ROLI_MAIL || process.env.FB_AGENTE_MAIL || process.env.FB_PANEL_MAIL, clave = process.env.FB_ROLI_CLAVE || process.env.FB_AGENTE_CLAVE || process.env.FB_PANEL_CLAVE;
@@ -39,6 +40,7 @@ const quien = { uid, nombre: "Claude" }, ahora = Date.now();
 const docs = [
   ["programa", "general", E.docPrograma({ orientacion: "", documento, version: 1 }, quien, ahora)],
   ...objetivos.map((o) => ["objetivos", o.codigo, E.docObjetivo({ codigo: o.codigo, texto: o.texto }, quien, ahora)]),
+  ...misiones.map((m) => ["misiones", m.id, E.docMision(m, quien, ahora)]),
   ...imp.fichas.map((f, i) => ["fichas", ids[i] && /^[\w-]{3,60}$/.test(ids[i]) ? ids[i] : "inicial-" + (i + 1), E.docFicha({ ...f.ficha, estado: "revision" }, quien, ahora)]),
 ];
 
@@ -57,7 +59,7 @@ for (const [col, id, d] of docs) {
   const r = await fetch(`${base}/${col}/${encodeURIComponent(id)}?currentDocument.exists=false`, { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify({ fields: val(d).mapValue.fields }) });
   if (r.ok) { creados++; console.log("  ✓ " + col + "/" + id); }
   else { const e = await r.json().catch(() => ({})), m = (e.error && e.error.status) || r.status;
-    if (m === "FAILED_PRECONDITION" || m === "ALREADY_EXISTS") { estaban++; console.log("  · " + col + "/" + id + " ya estaba: no se toca"); } else { mal++; console.log("  ✖ " + col + "/" + id + " → " + m + (m === "PERMISSION_DENIED" ? " (¿están publicadas las reglas v4?)" : "")); } }
+    if (m === "FAILED_PRECONDITION" || m === "ALREADY_EXISTS") { estaban++; console.log("  · " + col + "/" + id + " ya estaba: no se toca"); } else { mal++; console.log("  ✖ " + col + "/" + id + " → " + m + (m === "PERMISSION_DENIED" ? " (¿están publicadas las reglas v5?)" : "")); } }
 }
 console.log(aplicar ? `\n${creados} creados, ${estaban} ya estaban, ${mal} con error` : `\n${docs.length} documentos. Para escribirlos: --aplicar`);
 process.exit(mal ? 1 : 0);

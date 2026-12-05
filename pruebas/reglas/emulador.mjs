@@ -38,6 +38,7 @@ const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedCo
 const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
 const ficha = (uid, estado) => ({ titulo: "t", area: "mat", linea: "MAT", objetivos: [], q7: ["a"], q10: ["b"], img: "", roli: { mision: "", comandos: [], nota: "" }, clave: "", fuentes: [], aviso: "", estado, version: 1, orden: 0, uid, por: "x", creado: 1, actualizado: 1 });
 
+const mision = (uid) => ({ titulo: "Medir", area: "mat", referencia: "MAT", materiales: "", comandos: ["adelante 1"], q7: ["a"], q10: ["b"], nota: "", orden: 1, activa: true, uid, actualizado: 1 });
 const casos = [
   // ── la ficha de persona ──
   ["sin sesión no lee nada", () => assertFails(getDoc(doc(db(null), "usuarios", MAURO)))],
@@ -97,6 +98,12 @@ const casos = [
     const f = (n) => ({ kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:image/jpeg;base64," + "A".repeat(n), uid: "chico7", por: "k", creado: 1 });
     await assertSucceeds(addDoc(collection(db("chico7"), "fotos"), f(100000))); await assertFails(addDoc(collection(db("chico7"), "fotos"), f(130000))); }],
   ["un trabajo lleva hasta 6 fotos, no 7", async () => { await assertSucceeds(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6"] }))); await assertFails(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6", "7"] }))); }],
+  // ── v5: las misiones de «Roli va a la escuela» viven en la base ──
+  ["el agente siembra una misión que falta (con referencia y orden)", () => assertSucceeds(setDoc(doc(db(AGENTE), "misiones", "nueva"), mision(AGENTE)))],
+  ["el agente NO pisa una misión que ya está", () => assertFails(setDoc(doc(db(AGENTE), "misiones", "m1"), mision(AGENTE)))],
+  ["un adulto edita una misión; un colaborador y un chico, no", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "misiones", "m1"), mision("adulto"))); await assertFails(setDoc(doc(db("colab"), "misiones", "m1"), mision("colab"))); await assertFails(setDoc(doc(db("chico7"), "misiones", "m1"), mision("chico7"))); }],
+  ["el colaborador lee las misiones; sin cuenta, no", async () => { await assertSucceeds(getDocs(collection(db("colab"), "misiones"))); await assertFails(getDocs(collection(db(null), "misiones"))); }],
+  ["una misión con un campo de más no entra", () => assertFails(setDoc(doc(db("adulto"), "misiones", "m2"), { ...mision("adulto"), clave: "x" }))],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

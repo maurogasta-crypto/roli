@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-3 (5-dic-2026: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
+   Sello: educacion-4 (5-dic-2026: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
+   educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
 
    Qué hace: arma los documentos con EXACTAMENTE los campos que dejan las
@@ -10,7 +11,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-3";
+export const VERSION = "educacion-4";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -203,10 +204,13 @@ export function mdAHtml(md) {
   return out.join("\n");
 }
 export const docCambio = (tipo, detalle, antes, { uid, nombre }, ahora = Date.now()) => ({ tipo: txt(tipo, 40), detalle: txt(detalle, 300), antes: txt(antes, 2000), uid, por: txt(nombre, 40), creado: ahora });
-export const docMision = ({ titulo, area, materiales, comandos, q7, q10, nota, activa = true }, { uid }, ahora = Date.now()) => {
+/** Una misión de Roli para la escuela (lo que antes estaba escrito en roli_escuela.html; desde el 5-dic-2026 vive sólo en la base).
+ *  `referencia`: de qué misión o guía de Roli sale («Misión 3.1 del nivel 3»). Los comandos van sin tildes, como en la consola. */
+export const docMision = ({ titulo, area, referencia, materiales, comandos, q7, q10, nota, orden, activa = true }, { uid }, ahora = Date.now()) => {
   const t = txt(titulo, 100); if (!t) throw new Error("Falta el título de la misión.");
   const L = (x, n, l) => (Array.isArray(x) ? x : String(x || "").split("\n")).map((r) => txt(r, l)).filter(Boolean).slice(0, n);
-  return { titulo: t, area: AREAS[area] ? area : "mat", materiales: txt(materiales, 200), comandos: L(comandos, 30, 80), q7: L(q7, 4, 300), q10: L(q10, 4, 300), nota: txt(nota, 300), activa: !!activa, uid, actualizado: ahora };
+  const cs = L(comandos, 30, 80); for (const c of cs) if (/[^\x20-\x7E]/.test(c)) throw new Error("El comando «" + c + "» tiene tildes o signos raros: en la consola de Roli van sin tildes.");
+  return { titulo: t, area: AREAS[area] ? area : "mat", referencia: txt(referencia, 100), materiales: txt(materiales, 200), comandos: cs, q7: L(q7, 4, 400), q10: L(q10, 4, 400), nota: txt(nota, 300), orden: Number.isFinite(Number(orden)) ? Number(orden) : 0, activa: activa !== false, uid, actualizado: ahora };
 };
 
 /** La ficha de una persona (`usuarios/{uid}`, común a la escuela y a Roli). La escribe sólo Mauro.

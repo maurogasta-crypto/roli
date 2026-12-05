@@ -171,6 +171,8 @@ if (fs.existsSync(BODEGA)) {
   ok_(objs.length === 22 && objs.every((o) => E.RE_CODIGO.test(o.codigo) && sub(E.docObjetivo(o, who), "objetivos")), "bodega: los 22 objetivos arman documentos válidos");
   ok_(fi.ok && fi.fichas.length === 8 && fi.fichas.every((f) => E.sanearSvg(f.ficha.img).startsWith("<svg")), "bodega: las 8 fichas iniciales validan y sus dibujos sobreviven");
   ok_(sub(E.docPrograma({ documento: lb("PROGRAMA.md") }, who), "programa") && lb("PROGRAMA.md").length < E.DOCUMENTO_MAX, "bodega: el programa entra en un documento");
+  if (fs.existsSync(new URL("misiones.json", BODEGA))) { const ms = JSON.parse(lb("misiones.json")).misiones;
+    ok_(ms.length === 10 && ms.every((m) => sub(E.docMision(m, who), "misiones") && E.docMision(m, who).comandos.length > 0 && /^[\w-]{3,60}$/.test(m.id)), "bodega: las 10 misiones de Roli va a la escuela arman documentos válidos (comandos sin tildes)"); }
 } else console.log("  · (sin la bodega al lado: no se valida la copia privada de los contenidos)");
 const f0 = imp.fichas[0].ficha;
 ok_(sub(E.docFicha(f0, who), "fichas"), "docFicha ⊆ campos de la regla");
@@ -193,6 +195,11 @@ ok_(sub(E.docDecision({ pregunta: "q", opciones: ["a", "b"] }, who), "decisiones
 ok_(sub(E.docPrograma({ orientacion: "o" }, who), "programa"), "docPrograma ⊆ regla");
 ok_(sub(E.docCambio("t", "d", "a", who), "cambios"), "docCambio ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m" }, who), "misiones"), "docMision ⊆ regla");
+ok_(sub(E.docMision({ titulo: "m", referencia: "r", orden: 3, materiales: "x" }, who), "misiones") && llaves("misiones").includes("referencia") && llaves("misiones").includes("orden"), "docMision lleva referencia y orden, y la regla v5 también");
+let eM = false; try { E.docMision({ titulo: "m", comandos: ["girar derecha 90", "adelante 1 más"] }, who); } catch { eM = true; } ok_(eM, "un comando con tilde se rechaza (la consola de Roli no las entiende)");
+{ const re = leerR("roli_escuela.html");
+  ok_(!/Medir a Roli|Cinta m[eé]trica|const M\s*=\s*\[/.test(re), "roli_escuela.html no trae las misiones: viven en la base (Mauro, 5-dic-2026)");
+  ok_(/from "\.\/acceso\.js"/.test(re) && /\.abrir\(/.test(re) && /collection\(I\.db, "misiones"\)/.test(re), "roli_escuela.html entra por la puerta común y lee misiones/ de la base"); }
 ok_(sub(E.docCarpeta({ kidId: "k", incluye: [], formato: "html", desde: "2026-01-01", hasta: "2026-02-01" }, who), "carpetas"), "docCarpeta ⊆ regla");
 // Lo que NO está en el sitio público: el programa, los objetivos, las fichas y sus claves (Mauro, 5-dic-2026)
 ok_(!fs.existsSync(new URL("./semilla-fichas.json", import.meta.url)) && !fs.existsSync(new URL("./docs/PROGRAMA.md", import.meta.url)), "el programa y las fichas iniciales no están en el repo público");

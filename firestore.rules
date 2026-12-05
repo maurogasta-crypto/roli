@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v4 (5-dic-2026: el programa completo vive en la base, el agente puede
+// (proyecto `roli-467a4`). Versión v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// `orden`— y el agente siembra las que faltan; v4 el mismo día: el programa completo vive en la base, el agente puede
 // sembrar lo que falta sin pisar nada, y las fotos tienen tope de 120.000 caracteres; v3 el mismo día; v2 y v1 el 14-nov-2026).
 // Se prueba con `node pruebas-sitio.mjs` y, publicada, con `node pruebas-reglas-vivas.mjs`.
 //
@@ -25,7 +26,7 @@
 //     partidas) ni objetivos, claves o evaluaciones.
 //   · agente (Claude, marcador UID-DEL-AGENTE): lee todo. En Roli crea lo mismo que
 //     una persona con ficha (v2). En la escuela sólo PROPONE fichas (borrador o
-//     revisión) y SIEMBRA el programa y los objetivos que todavía no existen (crear,
+//     revisión) y SIEMBRA el programa, los objetivos y las misiones que todavía no existen (crear,
 //     nunca cambiar: lo que editan los padres no lo pisa). No aprueba, no programa,
 //     no evalúa ni crea trabajos.
 //
@@ -289,12 +290,13 @@ service cloud.firestore {
     }
 
     // ── Roli, una parte chica del programa ──────────────────────────────────
-    // Catálogo de misiones del robot (título, materiales, comandos, preguntas por edad). Lo leen todos
-    // los que tienen ficha activa; lo editan los adultos.
+    // Catálogo de misiones del robot (título, referencia, materiales, comandos, preguntas por edad): lo que
+    // antes estaba escrito en roli_escuela.html. Lo leen todos los que tienen ficha activa (no trae objetivos
+    // ni claves); lo editan los adultos; el agente siembra las que faltan.
     match /misiones/{id} {
       allow read: if lee() || activo();
-      allow create, update: if adulto()
-        && request.resource.data.keys().hasOnly(['titulo', 'area', 'materiales', 'comandos', 'q7', 'q10', 'nota', 'activa', 'uid', 'actualizado'])
+      allow create, update: if (adulto() || (esAgente() && resource == null))
+        && request.resource.data.keys().hasOnly(['titulo', 'area', 'referencia', 'materiales', 'comandos', 'q7', 'q10', 'nota', 'orden', 'activa', 'uid', 'actualizado'])
         && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
         && request.resource.data.comandos is list && request.resource.data.comandos.size() <= 30;
       allow delete: if esMauro();

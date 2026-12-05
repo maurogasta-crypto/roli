@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Roli va a la escuela</title>
-<!-- Misiones de Roli unidas con los contenidos comunes de 2.º y 5.º grado (Argentina, Uruguay y Brasil).
-     Página estática: sin base, sin login, sin localStorage. Las palabras de consola van sin tildes.
-     Mismo estilo que roli_misiones.html. Si cambia una palabra del firmware, cambia acá. -->
+<!-- roli_escuela.html — Sello: roli-escuela-2 (5-dic-2026). Misiones de Roli unidas con los contenidos de 2.º y 5.º grado.
+     Hasta el 5-dic-2026 las misiones estaban escritas acá (página pública); desde entonces viven SÓLO en la base (`misiones`
+     de roli-467a4: Mauro, «pasá roli_escuela.html también a la base») y se editan en padres.html → Roli. Esta página entra con
+     la puerta común (acceso.js) y las lee; no trae ningún contenido. Sin localStorage. Las palabras de consola van sin tildes. -->
 <style>
 :root{--bg:#e9f0f7;--c:#fff;--t:#17233a;--m:#58657c;--l:#cfdae8;--code:#f2f6fb;--a7:#e0701f;--a10:#2b6fd6;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1624;--c:#192236;--t:#eaf0fb;--m:#9db0cc;--l:#2c3a55;--code:#0f1829;--a7:#ff9a55;--a10:#6da4ff;color-scheme:dark}}
@@ -37,6 +39,7 @@ main{max-width:1000px;margin:0 auto;padding:18px;display:grid;gap:18px}
 .all.ok{background:none}
 .nota{margin:10px 0 0;color:var(--m);font-size:.92rem}
 .vacio{padding:24px;text-align:center;color:var(--m)}
+.tarj{background:var(--c);border-radius:14px;padding:20px 24px;max-width:420px;margin:8vh auto}.tarj input{width:100%;font:inherit;padding:8px;margin:4px 0 10px;border:2px solid var(--l);border-radius:8px;background:var(--code);color:var(--t)}.tarj button{border:2px solid var(--l);background:var(--c);border-radius:10px;padding:6px 14px;font-weight:700;margin:4px 6px 0 0}.tarj button.p{background:var(--t);color:var(--bg)}.msj{padding:8px 12px;border-radius:8px;background:var(--code);margin:8px 0}.msj.mal{color:#c0392b}.msj.ok{color:#14894a}.gris{color:var(--m)}code{word-break:break-all}
 footer{max-width:1000px;margin:0 auto;padding:0 18px 28px;color:var(--m);font-size:.9rem}
 </style>
 </head>
@@ -44,94 +47,55 @@ footer{max-width:1000px;margin:0 auto;padding:0 18px 28px;color:var(--m);font-si
 <header>
   <h1>Roli va a la escuela</h1>
   <p>Cada misión de Roli practica algo que se ve en 2.º grado (7 años) y en 5.º grado (10 años), con una pregunta para cada edad. Se juega en equipo: los dos eligen la misma misión.</p>
-  <div class="bar">
+  <div class="bar" id="barra" hidden>
     <div class="grupo" id="edades" aria-label="Edad"></div>
     <div class="grupo" id="areas" aria-label="Área"></div>
   </div>
 </header>
-<main id="lista"></main>
-<footer>
-  Tocá una línea para copiarla, o «Copiar todas las líneas». En la consola se pega con Ctrl + Shift + V y Enter. Las palabras van sin tildes.<br>
-  Los contenidos son los comunes de los programas de Argentina (NAP), Uruguay (Programa de Educación Inicial y Primaria) y Brasil (BNCC). Cada escuela ajusta los detalles: el adulto puede cambiar los números de las preguntas. Un adulto cerca en las misiones del sensor.
+<div id="puerta"></div>
+<main id="lista" hidden></main>
+<footer id="pie" hidden>
+  Tocá una línea para copiarla, o «Copiar todas las líneas». En la consola se pega con Ctrl + Shift + V y Enter. Las palabras van sin tildes.
+  Las misiones las editan los adultos en «Padres → Roli». · <a href="index.html">Inicio</a> · <button class="all" id="salir" style="padding:2px 10px">Salir</button><br><span id="sello"></span>
 </footer>
-<script>
-const AREAS={t:["Todo","#17233a"],mat:["Matemática","#2b6fd6"],cie:["Ciencias","#1b9a55"],len:["Lengua","#d02f84"],vid:["Vida diaria","#e0701f"]};
-const EDADES={j:"Los dos juntos",7:"7 años (2.º)",10:"10 años (5.º)"};
-const M=[
-{a:"mat",t:"Medir a Roli",r:"Misión 3.1 del nivel 3",m:"Cinta métrica y cinta de papel para marcar la salida.",
- c:["adelante 1","adelante 2","adelante 3"],
- q7:"Medí con la cinta cuántos centímetros avanzó cada vez y anotalo. ¿Cuál fue la más larga? Ordená los tres números de menor a mayor.",
- q10:"Armá una tabla de tiempo y distancia. Si en 2 segundos avanzó cierta distancia, ¿cuánto avanza en 5 segundos? ¿Cuántos segundos hacen falta para 1 metro? Probalo y calculá el error."},
-{a:"mat",t:"El cuadrado de Roli",r:"Misiones 3.3, 4.2 y 6.2",m:"Cinta de papel y regla o escuadra.",
- c:["programa","adelante 2","derecha 0,5","adelante 2","derecha 0,5","adelante 2","derecha 0,5","adelante 2","derecha 0,5","fin","ejecutar"],
- q7:"¿Cuántos lados y cuántas esquinas tiene el recorrido? Marcalo con cinta en el piso y contá cuántas veces giró Roli.",
- q10:"Cada esquina es un ángulo recto (90 grados). Si cada lado mide lo que Roli avanzó en 2 segundos, ¿cuánto es el perímetro? ¿Y el área del cuadrado? Medilo con la cinta.",
- n:"Cambiá 0,5 por el tiempo que encontraron para el cuarto de vuelta (misión 3.2)."},
-{a:"mat",t:"Giros y vueltas",r:"Misión 6.1 del nivel 6",m:"Escuadra o cinta para ver cuánto giró.",
- c:["girar der 90","girar izq 90","girar der 180","girar der 360"],
- q7:"360 es una vuelta entera. ¿Cuántos cuartos de vuelta hacen una vuelta? ¿Cuál de los giros es media vuelta?",
- q10:"Compará cada giro con la escuadra y anotá el error en grados. ¿Cuántos grados son tres cuartos de vuelta? ¿Y dos giros de 45 grados?"},
-{a:"mat",t:"El reloj de Roli",r:"Misión 4.1 del nivel 4",m:"Reloj o cronómetro.",
- c:["programa","adelante 1","esperar 2","atras 1","esperar 2","fin","ejecutar 3"],
- q7:"Roli espera 2 segundos cada vez. ¿Cuánto es medio minuto? Contá con el reloj cuánto tarda y compará con lo que pensabas.",
- q10:"Calculá cuánto dura el programa con las 3 repeticiones, en segundos y en minutos. Cronometralo: ¿cuánto se diferencia de tu cálculo y por qué?"},
-{a:"vid",t:"El mercado de Roli",r:"Misión nueva, nivel 4",m:"Cinta en el piso, tres carteles con precios y billetes de papel.",
- c:["programa","adelante 2","esperar 1","atras 2","fin","ejecutar"],
- q7:"Pegá tres carteles: pan 30, leche 45, fruta 25. Roli va a un negocio y vuelve. Sumá lo que compran y calculá el vuelto de 100.",
- q10:"La leche tiene 20 % de descuento y hay que comprar para 4 personas. Calculá el total. Después, ¿qué ruta entre los tres negocios es más corta? Programala y comprobá con la cinta."},
-{a:"cie",t:"Roli ve con el eco",r:"Misión 5.1 del nivel 5",m:"Regla, un peluche y un libro.",
- c:["distancia","escanear"],
- q7:"Poné un objeto cerca y otro lejos. ¿Cuál mide menos? Los murciélagos también usan el eco para saber a qué distancia están las cosas.",
- q10:"Medí con la regla a 10, 20 y 30 cm y compará con lo que dice Roli. ¿Acierta igual con un peluche (blando) que con un libro (duro)? ¿Por qué creés que cambia?",
- n:"Un adulto cerca en esta etapa."},
-{a:"cie",t:"Como científicos",r:"Guía del nivel 3",m:"Piso liso, alfombra, cinta métrica y una hoja para la tabla.",
- c:["velocidad 90","adelante 2","velocidad 150","adelante 2","velocidad 220","adelante 2"],
- q7:"Probá en el piso liso y en la alfombra. ¿Dónde llega más lejos? Anotalo en una tabla de dos columnas.",
- q10:"Cambiá una sola cosa a la vez. Repetí cada prueba 3 veces, anotá todo y sacá el promedio. ¿Qué conclusión sacan y qué otra variable podrían probar?"},
-{a:"len",t:"La bitácora de Roli",r:"Bitácora, desde el nivel 1",m:"Cuaderno y lápiz.",
- c:["di hola amigos","di termine la mision"],
- q7:"Escribí tres oraciones sobre lo que hizo Roli hoy. Acordate de la mayúscula al empezar y del punto al final.",
- q10:"Escribí un texto instructivo: «Cómo lograr que Roli dé un cuadrado». Con título, materiales y pasos numerados que empiecen con un verbo, como «escribí» o «medí»."},
-{a:"len",t:"Detective de errores",r:"Misión 4.5 del nivel 4",m:"Cuaderno y la bitácora de la misión anterior.",
- c:["adelnte","programa","listar","borrar"],
- q7:"Roli no entiende las palabras mal escritas. Escribí «adelnte»: ¿qué responde? Encontrá la letra que falta y corregila.",
- q10:"Un compañero graba un programa con un error escondido. Usá listar, encontralo y escribí cómo lo corregiste. Después revisá la ortografía de tu propio texto."},
-{a:"vid",t:"La receta es un programa",r:"Misión 4.2 del nivel 4",m:"Una receta sencilla escrita en papel.",
- c:["programa","di mezclar","esperar 2","di hornear","esperar 2","di listo","fin","ejecutar 2"],
- q7:"Ordená los pasos de una receta sencilla, por ejemplo una chocolatada. Roli la «cocina» con di: ¿qué pasa si cambiás el orden?",
- q10:"La receta es para 4 personas y vienen 10: reescribí las cantidades. Repetir con ejecutar 2 es como multiplicar: ¿para cuántas personas alcanza?"}
-];
-let edad="j",area="t";
-const $=q=>document.querySelector(q);
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const quien=(k,tit,txt)=>`<div class="q" style="--qk:var(--a${k})"><b>${tit}</b><p>${esc(txt)}</p></div>`;
-function botones(id,obj,cur){
-  $(id).innerHTML=Object.keys(obj).map(k=>`<button data-k="${k}" aria-pressed="${k===cur}">${esc(Array.isArray(obj[k])?obj[k][0]:obj[k])}</button>`).join("");
+<script type="module">
+import * as I from "./firebase-init.js";
+import * as A from "./acceso.js";
+const SELLO = "roli-escuela-2";
+const AREAS = { t: ["Todo", "#17233a"], mat: ["Matemática", "#2b6fd6"], cie: ["Ciencias", "#1b9a55"], len: ["Lengua", "#d02f84"], vid: ["Vida diaria", "#e0701f"] };
+const EDADES = { j: "Los dos juntos", 7: "7 años (2.º)", 10: "10 años (5.º)" };
+let M = [], edad = "j", area = "t";
+const $ = (q) => document.querySelector(q), esc = A.esc;
+$("#sello").textContent = [SELLO, I.VERSION, A.VERSION].join(" · ");
+const quien = (k, tit, l) => (l || []).length ? `<div class="q" style="--qk:var(--a${k})"><b>${tit}</b>${l.map((x) => "<p>" + esc(x) + "</p>").join("")}</div>` : "";
+function botones(id, obj, cur) { $(id).innerHTML = Object.keys(obj).map((k) => `<button data-k="${k}" aria-pressed="${k === cur}">${esc(Array.isArray(obj[k]) ? obj[k][0] : obj[k])}</button>`).join(""); }
+function render() {
+  botones("#edades", EDADES, edad); botones("#areas", AREAS, area);
+  const v = M.map((m, i) => [m, i]).filter(([m]) => area === "t" || m.area === area), col = (a) => (AREAS[a] || AREAS.t);
+  $("#lista").innerHTML = !M.length ? '<p class="vacio">Todavía no hay misiones en la base. Las cargan los adultos en «Padres → Roli».</p>'
+    : v.length ? v.map(([m, i]) => `<article class="card" style="--k:${col(m.area)[1]}">
+    <h2>${esc(m.titulo)}</h2><p class="meta">${col(m.area)[0]}${m.referencia ? ". " + esc(m.referencia) : ""}.</p>${m.materiales ? `<p class="mat">${esc(m.materiales)}</p>` : ""}
+    <div class="qs">${edad !== "10" ? quien(7, "Para 7 años (2.º grado)", m.q7) : ""}${edad !== "7" ? quien(10, "Para 10 años (5.º grado)", m.q10) : ""}</div>
+    <div class="cmds">${(m.comandos || []).map((t) => `<button class="l" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <button class="all" data-i="${i}">Copiar todas las líneas</button>${m.nota ? `<p class="nota">${esc(m.nota)}</p>` : ""}</article>`).join("") : `<p class="vacio">No hay misiones en esta área.</p>`;
 }
-function render(){
-  botones("#edades",EDADES,edad);botones("#areas",AREAS,area);
-  const v=M.map((m,i)=>[m,i]).filter(([m])=>area==="t"||m.a===area);
-  $("#lista").innerHTML=v.length?v.map(([m,i])=>`<article class="card" style="--k:${AREAS[m.a][1]}">
-    <h2>${esc(m.t)}</h2><p class="meta">${AREAS[m.a][0]}. ${esc(m.r)}.</p><p class="mat">${esc(m.m)}</p>
-    <div class="qs">${edad!=="10"?quien(7,"Para 7 años (2.º grado)",m.q7):""}${edad!=="7"?quien(10,"Para 10 años (5.º grado)",m.q10):""}</div>
-    <div class="cmds">${m.c.map(t=>`<button class="l" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-    <button class="all" data-i="${i}">Copiar todas las líneas</button>${m.n?`<p class="nota">${esc(m.n)}</p>`:""}</article>`).join(""):`<p class="vacio">No hay misiones en esta área.</p>`;
+async function copiar(texto, b) {
+  try { await navigator.clipboard.writeText(texto); } catch (e) { const x = document.createElement("textarea"); x.value = texto; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); } catch (e2) {} x.remove(); }
+  const antes = b.textContent; b.classList.add("ok"); b.textContent = "Copiado"; setTimeout(() => { b.classList.remove("ok"); b.textContent = antes; }, 1100);
 }
-async function copiar(texto,b){
-  try{await navigator.clipboard.writeText(texto)}catch(e){
-    const x=document.createElement("textarea");x.value=texto;document.body.appendChild(x);x.select();
-    try{document.execCommand("copy")}catch(e2){}x.remove();
-  }
-  const antes=b.textContent;b.classList.add("ok");b.textContent="Copiado";
-  setTimeout(()=>{b.classList.remove("ok");b.textContent=antes},1100);
-}
-document.addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.t!=null)copiar(b.dataset.t,b);
-  else if(b.dataset.i!=null)copiar(M[+b.dataset.i].c.join("\n"),b);
-  else if(b.dataset.k!=null){if(b.parentElement.id==="edades")edad=b.dataset.k;else area=b.dataset.k;render()}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || b.closest("#puerta")) return;
+  if (b.id === "salir") return I.signOut(I.auth);
+  if (b.dataset.t != null) copiar(b.dataset.t, b);
+  else if (b.dataset.i != null) copiar(M[+b.dataset.i].comandos.join("\n"), b);
+  else if (b.dataset.k != null) { if (b.parentElement.id === "edades") edad = b.dataset.k; else area = b.dataset.k; render(); }
 });
-render();
+const mostrar = (si) => { $("#barra").hidden = $("#lista").hidden = $("#pie").hidden = !si; $("#puerta").hidden = si; };
+A.abrir($("#puerta"), async () => {
+  mostrar(true); $("#lista").innerHTML = '<p class="vacio">Cargando…</p>';
+  try { const s = await I.getDocs(I.collection(I.db, "misiones")); M = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => m.activa !== false).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.titulo).localeCompare(b.titulo)); render(); }
+  catch (e) { $("#lista").innerHTML = '<p class="vacio">' + esc(A.explicar(e)) + "</p>"; }
+}, () => { mostrar(false); M = []; });
 </script>
 </body>
 </html>

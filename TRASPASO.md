@@ -2,6 +2,16 @@
 
 **Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
 
+## 0 quater · «Roli va a la escuela» pasa a la base: reglas v5 (5-dic-2026)
+
+Mauro: «pasá roli_escuela.html también a la base». Las 10 misiones salieron del HTML público a `misiones.json` de la bodega
+(`escuela/`) y se siembran en `misiones/` con `cargar-contenido.mjs` (sólo lo que falta). `roli_escuela.html` (roli-escuela-2) entra por
+la puerta común y lee `misiones/`; padres → Roli las edita enteras (padres-4). `docMision` (educacion-4) suma `referencia` y `orden` y
+rechaza comandos con tildes. **Reglas v5**: `misiones` suma esos dos campos y el agente las crea sólo si faltan. Emulador 54/54,
+banco 163/163. **Falta: que Mauro publique la v5**; después, `node pruebas-reglas-vivas.mjs` y
+`node herramientas/cargar-contenido.mjs --desde ../bodega/escuela --aplicar` (tendría que crear sólo las 10 misiones).
+Lo que estuvo en el HTML hasta hoy sigue en el historial de git.
+
 ## 0 ter · Reglas v4 publicadas y contenidos cargados (5-dic-2026)
 
 Mauro publicó la v4. `pruebas-reglas-vivas.mjs`: 17/17 contra la base real. `cargar-contenido.mjs --aplicar`: 31 documentos creados
@@ -20,7 +30,7 @@ como el programa general … tiene que estar publicado en la base y no en el htm
 - **Reglas v4** (supera a la v3, que nunca se publicó): `programa.documento`, `programaVersiones`, el agente siembra sin pisar,
   foto ≤ 120.000 caracteres. Emulador 49/49, banco 157/157.
 - **Después de publicar v4**: `node pruebas-reglas-vivas.mjs` y `node herramientas/cargar-contenido.mjs --desde ../bodega/escuela --aplicar`.
-- Para decidir: `roli_escuela.html` (pública, de antes) también une las misiones de Roli con contenidos de 2.º y 5.º grado.
+- ~~Para decidir: `roli_escuela.html`~~ → hecho: pasó a la base (ver § 0 quater).
 
 ## 0 · La plataforma (5-dic-2026)
 
