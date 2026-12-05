@@ -2,7 +2,8 @@
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
 // (proyecto `roli-467a4`). Versión v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
-// privilegios de administrador»—; y el agente puede completar SUS fichas mientras siguen en revisión; v4 el mismo día: el programa completo vive en la base, el agente puede
+// privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
+// CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
 // sembrar lo que falta sin pisar nada, y las fotos tienen tope de 120.000 caracteres; v3 el mismo día; v2 y v1 el 14-nov-2026).
 // Se prueba con `node pruebas-sitio.mjs` y, publicada, con `node pruebas-reglas-vivas.mjs`.
 //
@@ -24,6 +25,8 @@
 //   · adulto: ficha activa → la escuela entera (lee, escribe, aprueba, programa, evalúa) y Roli.
 //     No da permisos ni borra.
 //   · colaborador: ficha activa → sólo Roli (como en v2). No ve nada de la escuela.
+//   · casa (v5): la sesión de la casa en el aparato de los chicos (la APK de Casa de Puntos): lo mismo que un
+//     nino, pero para CUALQUIERA de los chicos (se elige en pantalla). Ni objetivos, ni claves, ni evaluaciones, ni Roli.
 //   · nino (con `kidId`): ficha activa → sólo SU ficha del día y SUS trabajos; crea
 //     trabajos y fotos a su nombre. No ve lo de Roli que tiene nombres (jugadores,
 //     partidas) ni objetivos, claves o evaluaciones.
@@ -62,8 +65,8 @@ service cloud.firestore {
                             && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
                             && ficha().activo == true; }
     function rol()      { return ficha().get('rol', ''); }
-    // Roli: Mauro, el agente y toda ficha activa MENOS la de un chico (v2 era «toda ficha activa»).
-    function equipo()   { return escribe() || (activo() && rol() != 'nino'); }
+    // Roli: Mauro, el agente y toda ficha activa MENOS la de un chico o la de la casa (v2 era «toda ficha activa»).
+    function equipo()   { return escribe() || (activo() && !(rol() in ['nino', 'casa'])); }
     function mio()      { return request.resource.data.uid == request.auth.uid; }
     // La escuela:
     function adulto()   { return esMauro() || (activo() && rol() in ['admin', 'adulto']); }
@@ -71,7 +74,8 @@ service cloud.firestore {
     function lee()      { return adulto() || esAgente(); }
     function esNino()   { return activo() && rol() == 'nino'
                             && ficha().get('kidId', '') is string && ficha().get('kidId', '') != ''; }
-    function esDe(kid)  { return esNino() && ficha().kidId == kid; }
+    function esCasa()   { return activo() && rol() == 'casa'; }   // v5: la sesión de la casa, para cualquiera de los chicos
+    function esDe(kid)  { return (esNino() && ficha().kidId == kid) || esCasa(); }
     function ahora()    { return request.resource.data.creado is number; }
     function fecha(f)   { return f is string && f.size() == 10; }
 
@@ -82,7 +86,7 @@ service cloud.firestore {
       allow create, update: if admin() && (esMauro() || uid != "TU-UID-ACA")
         && request.resource.data.keys().hasOnly(['activo', 'rol', 'nombre', 'kidId'])
         && request.resource.data.activo is bool
-        && request.resource.data.rol in ['admin', 'adulto', 'colaborador', 'nino']
+        && request.resource.data.rol in ['admin', 'adulto', 'colaborador', 'nino', 'casa']
         && (request.resource.data.rol != 'nino' || (request.resource.data.kidId is string && request.resource.data.kidId.size() > 0));
       allow delete: if admin() && (esMauro() || uid != "TU-UID-ACA");
     }

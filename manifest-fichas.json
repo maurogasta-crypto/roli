@@ -7,8 +7,8 @@
   "start_url": "fichas.html",
   "scope": "fichas.html",
   "display": "standalone",
-  "background_color": "#fff8ef",
-  "theme_color": "#d9822b",
+  "background_color": "#eef2ff",
+  "theme_color": "#3b4cf0",
   "icons": [
     {
       "src": "iconos/fichas-192.png",

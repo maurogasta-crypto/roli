@@ -6,7 +6,7 @@
 |---|---|
 | `index.html` | La entrada: la ficha del día, los padres y Roli (estática; `#calibraciones` redirige al registro de Roli) |
 | `padres.html` + `padres.js` | Panel de los padres: Inicio, Cronograma, Fichas, Importar, Revisión, Evolución, Programa, Roli (misiones), Chicos y accesos (**los permisos de toda la plataforma**), Carpeta del orientador, Historial |
-| `fichas.html` + `fichas.js` | La ficha del día del chico (sin objetivo ni clave), con foto y entrega; los adultos la ven en vista previa |
+| `fichas.html` + `fichas.js` + `chicos.css` | La ficha del día del chico (sin objetivo ni clave), con fotos y entrega, con la cara de Casa de Puntos; se abre desde su tarjeta «📘 La ficha de hoy» (`?chico=<nombre>&desde=puntos`). Rol **casa**: el chico se elige arriba; los adultos la ven en vista previa |
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
 | `roli_misiones.html` | Las misiones de los niveles (estática) |
 | `roli_escuela.html` | «Roli va a la escuela»: con login, lee las misiones de `misiones/` (se editan en padres → Roli) |
@@ -24,7 +24,7 @@
 
 ### Puesta en marcha de la escuela (una sola vez)
 1. **Publicar las reglas v5** (`firestore.rules`): panel → Sitios → Roli → «Copiar para publicar» (pone los UID) → consola de Firebase de `roli-467a4` → Firestore → Reglas. Después, `node pruebas-reglas-vivas.mjs` y cargar los contenidos: `node herramientas/cargar-contenido.mjs --desde ../bodega/escuela --aplicar` (el programa, 22 objetivos, 10 misiones y las fichas en revisión; sólo crea lo que falta). Con `--completar` también completa las fichas del agente que nadie tocó todavía.
-2. Entrar a `padres.html` con la cuenta de Mauro (la ficha admin ya existe). «Chicos y accesos»: cargar a los chicos (cómo se los llama y la edad, 7 o 10) y dar acceso a cada cuenta (admin, adulto, colaborador o nino con su chico). La persona crea su cuenta en la puerta («Crear mi cuenta») y pasa el código que ve.
+2. Entrar a `padres.html` con la cuenta de Mauro (la ficha admin ya existe). «Chicos y accesos»: cargar a los chicos (cómo se los llama y la edad, 7 o 10) y dar acceso a cada cuenta (admin, adulto, colaborador, nino con su chico, o **casa** para el aparato de los chicos). La persona crea su cuenta en la puerta («Crear mi cuenta») y pasa el código que ve.
 3. Revisar cada ficha (objetivo, clave, fuente), **aprobarla** y programarla en el Cronograma. Fichas nuevas: Importar (pegando el JSON que arma Claude) o «+ Nueva ficha».
 
 Pendiente de verificar: las equivalencias con UY/BR/AR y las citas legales o curriculares del programa (ninguna contrastada con las fuentes oficiales).

@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-4 (5-dic-2026: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
+   Sello: educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
+   educacion-4: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
    educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
 
@@ -11,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-4";
+export const VERSION = "educacion-5";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -215,9 +216,9 @@ export const docMision = ({ titulo, area, referencia, materiales, comandos, q7, 
 
 /** La ficha de una persona (`usuarios/{uid}`, común a la escuela y a Roli). La escribe sólo Mauro.
  *  admin y adulto: la escuela y Roli · colaborador: sólo Roli · nino: sólo su ficha del día (con kidId). */
-export const ROLES = { admin: "Administrador", adulto: "Adulto", colaborador: "Colaborador (sólo Roli)", nino: "Chico" };
+export const ROLES = { admin: "Administrador", adulto: "Adulto", colaborador: "Colaborador (sólo Roli)", nino: "Chico", casa: "La casa (el aparato de los chicos)" };
 export const docUsuario = ({ activo, rol, nombre, kidId }) => {
-  if (!ROLES[rol]) throw new Error("El rol tiene que ser admin, adulto, colaborador o nino.");
+  if (!ROLES[rol]) throw new Error("El rol tiene que ser admin, adulto, colaborador, nino o casa.");
   const d = { activo: activo === true, rol, nombre: txt(nombre, 40) || rol };
   if (rol === "nino") { if (!kidId) throw new Error("Un chico necesita su código (kidId)."); d.kidId = txt(kidId, 60); }
   return d;

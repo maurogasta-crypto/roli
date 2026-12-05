@@ -19,6 +19,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(d, "usuarios", MAURO), { activo: true, rol: "admin", nombre: "Mauro" });
   await setDoc(doc(d, "usuarios", "adulto"), { activo: true, rol: "adulto", nombre: "A" });
   await setDoc(doc(d, "usuarios", "mama"), { activo: true, rol: "admin", nombre: "M" });
+  await setDoc(doc(d, "usuarios", "casa"), { activo: true, rol: "casa", nombre: "La casa" });
   await setDoc(doc(d, "fichas", "fa"), ficha(AGENTE, "revision"));
   await setDoc(doc(d, "fichas", "fb"), ficha(MAURO, "revision"));
   await setDoc(doc(d, "fichas", "fc"), ficha(AGENTE, "aprobada"));
@@ -118,6 +119,11 @@ const casos = [
   ["el agente no aprueba su ficha", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "aprobada"), actualizado: 3 }))],
   ["el agente no toca la ficha de otro ni una aprobada", async () => { await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), clave: "x" })); await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), clave: "x" })); }],
   ["el agente no cambia de dueño ni la fecha de creación", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "revision"), por: "otro", creado: 5 }))],
+  // ── v5: la sesión de la casa (el aparato de los chicos, como Casa de Puntos) ──
+  ["la casa ve la ficha del día de los dos chicos y sus niños", async () => { await assertSucceeds(getDoc(doc(db("casa"), "asignadas", "2026-12-07_k7"))); await assertSucceeds(getDoc(doc(db("casa"), "asignadas", "2026-12-07_k10"))); await assertSucceeds(getDocs(query(collection(db("casa"), "asignadas"), where("kidId", "==", "k10")))); await assertSucceeds(getDocs(collection(db("casa"), "ninos"))); }],
+  ["la casa entrega un trabajo y una foto a nombre de cualquiera", async () => { await assertSucceeds(addDoc(collection(db("casa"), "trabajos"), trabajo("casa", "k10"))); await assertSucceeds(addDoc(collection(db("casa"), "fotos"), { kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:image/jpeg;base64,AAAA", uid: "casa", por: "k", creado: 1 })); }],
+  ["la casa no ve claves, objetivos, evaluaciones ni lo de Roli con nombres", async () => { await assertFails(getDoc(doc(db("casa"), "fichas", "f1"))); await assertFails(getDoc(doc(db("casa"), "objetivos", "MAT7-1"))); await assertFails(getDoc(doc(db("casa"), "evaluaciones", "e1"))); await assertFails(getDoc(doc(db("casa"), "jugadores", "j1"))); }],
+  ["la casa no da accesos ni programa fichas", async () => { await assertFails(setDoc(doc(db("casa"), "usuarios", "x"), { activo: true, rol: "admin", nombre: "x" })); await assertFails(setDoc(doc(db("casa"), "asignadas", "2026-12-08_k7"), { kidId: "k7", fecha: "2026-12-08", items: ["a"], puntos: 2, uid: "casa", creado: 1 })); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

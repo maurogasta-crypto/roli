@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 // app → [color de fondo del ícono, dibujo (emoji)]. El `theme_color` de cada manifest es el de su página (el banco los compara).
-export const APPS = { padres: ["#2f6f4f", "🧑‍🏫"], fichas: ["#d9822b", "📘"], roli: ["#0f1216", "🤖"], jugar: ["#1f4e8c", "🎮"] };
+export const APPS = { padres: ["#2f6f4f", "🧑‍🏫"], fichas: ["#3b4cf0", "📘"], roli: ["#0f1216", "🤖"], jugar: ["#1f4e8c", "🎮"] };
 const svg = (fondo, dibujo, sangre) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">`
   + (sangre ? `<rect width="512" height="512" fill="${fondo}"/>` : `<rect width="512" height="512" rx="104" fill="${fondo}"/>`)
   + `<text x="256" y="${sangre ? 300 : 306}" font-size="${sangre ? 220 : 256}" text-anchor="middle" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif">${dibujo}</text></svg>\n`;

@@ -2,6 +2,21 @@
 
 **Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
 
+## 0 sexies · La ficha del día con la cara de Casa de Puntos y su enlace desde allá (5-dic-2026)
+
+Mauro: «La interfaz para la presentación de las fichas de trabajo de cada día de los niños tienen que corresponder con la interfaz
+de casaPuntos que ellos ya utilizan desde la propia apk; tienen que tener un link a la actividad propuesta para ese día».
+- `fichas.html` + `chicos.css` + `fichas-3`: misma paleta, letras (Fredoka, Nunito), modo oscuro, selector de chicos con avatar,
+  la ficha como tablero, cada consigna una tarjeta que se tilda (sólo en pantalla), caritas para «¿cómo te fue?» y el botón
+  amarillo «✅ Terminé · N puntos». Banco: las variables de color son las de Casa de Puntos.
+- Casa de Puntos (casapuntos-14): tarjeta «📘 La ficha de hoy» del chico elegido →
+  `roli/fichas.html?chico=<nombre>&desde=puntos`. La APK (MainActivity) la deja abrir ADENTRO (antes bloqueaba todo lo que no
+  fuera /casapuntos) y ahora tiene cámara y galería para las fotos (`onShowFileChooser` + `Fotos.java`). **Hay que bajar la APK
+  nueva** del release `ultimo`.
+- **Rol `casa` (reglas v5)**: una cuenta por aparato, como Casa de Puntos: ve y entrega la ficha de cualquiera de los chicos; no ve
+  claves, objetivos, evaluaciones ni Roli. Emulador 66/66. Para usarla: en la APK, tocar la tarjeta, «Crear mi cuenta» (una
+  cuenta para la casa), y un admin le da el rol **casa** en padres → Accesos (pendiente `roli:E2`).
+
 ## 0 quinquies · Florencia admin, fichas completas, la del lunes y apps instalables (5-dic-2026)
 
 Mauro: «Agrega a [la mamá] como madre de [los chicos], con todos los privilegios de administrador. Haz un ejemplo de las primeras

@@ -1,5 +1,5 @@
 /* sw.js — service worker de las cuatro apps instalables de la plataforma (Padres, Mi ficha, Roli, A jugar).
-   Sello: sw-1 (5-dic-2026, Mauro: «los links a las páginas instalables de cada interfaz»).
+   Sello: sw-2 (5-dic-2026: suma chicos.css, la cara de Casa de Puntos de la ficha del día; sw-1 el mismo día, Mauro: «los links a las páginas instalables de cada interfaz»).
 
    PROTOCOLO-DESARROLLO § 5: sólo se ocupa de los ARCHIVOS de las páginas con login (la lista SHELL); las páginas
    públicas (index, roli_misiones, roli_escuela) y todo lo demás pasan sin tocar, y los datos van por Firestore, nunca
@@ -7,10 +7,10 @@
    sólo sirve para abrir sin señal. El SDK de Firebase tampoco pasa por acá: el único contacto con él es firebase-init.js,
    y sin señal la puerta lo dice («No se pudo cargar Firebase…»).
    Si cambia algo de SHELL, sube VERSION: al activarse borra toda caché que no sea la suya (§ 5.3). */
-const VERSION = "escuela-shell-v1";
+const VERSION = "escuela-shell-v2";
 const SHELL = [
   "padres.html", "fichas.html", "roli.html", "jugar.html",
-  "padres.js", "fichas.js", "educacion.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "estilos.css",
+  "padres.js", "fichas.js", "educacion.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "estilos.css", "chicos.css",
   "manifest-padres.json", "manifest-fichas.json", "manifest-roli.json", "manifest-jugar.json",
   "iconos/padres-192.png", "iconos/fichas-192.png", "iconos/roli-192.png", "iconos/jugar-192.png",
 ];

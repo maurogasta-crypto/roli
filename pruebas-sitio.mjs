@@ -94,8 +94,9 @@ t("una sola puerta y una sola ficha de persona: usuarios/ (no hay personas/)", (
   assert.ok(/doc\(I\.db, "usuarios", user\.uid\)/.test(acceso) && !/"personas"/.test(acceso + leer("./padres.js") + leer("./fichas.js")));
   assert.ok(!/match \/personas\//.test(reglas), "quedó la colección personas en las reglas");
   for (const f of ["padres.html", "fichas.html"]) assert.ok(/import \{ abrir \} from "\.\/acceso\.js"/.test(leer("./" + f)), f + " no usa la puerta común");
-  assert.ok(/function equipo\(\)[^\n]*rol\(\) != 'nino'/.test(reglas), "un chico entra a lo de Roli que tiene nombres");
-  assert.ok(/rol in \['admin', 'adulto', 'colaborador', 'nino'\]/.test(reglas));
+  assert.ok(/function equipo\(\)[^\n]*!\(rol\(\) in \['nino', 'casa'\]\)/.test(reglas), "un chico (o la sesión de la casa) entra a lo de Roli que tiene nombres");
+  assert.ok(/function esDe\(kid\)\s*\{ return \(esNino\(\) && ficha\(\)\.kidId == kid\) \|\| esCasa\(\); \}/.test(reglas) && /function esCasa\(\)\s*\{ return activo\(\) && rol\(\) == 'casa'; \}/.test(reglas), "la sesión de la casa vale para cualquiera de los chicos, y nada más");
+  assert.ok(/rol in \['admin', 'adulto', 'colaborador', 'nino', 'casa'\]/.test(reglas));
   const u = (o) => Object.keys(E.docUsuario(o)).sort();
   const lu = reglas.match(/match \/usuarios\/\{uid\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, ""));
   assert.ok(u({ activo: true, rol: "nino", nombre: "x", kidId: "k" }).every((k) => lu.includes(k)) && u({ activo: true, rol: "colaborador" }).every((k) => lu.includes(k)));
@@ -266,6 +267,22 @@ ok_(carpeta.includes("MAT7-1") && !carpeta.includes("<b>X</b>") && carpeta.inclu
 
 // Documentación
 for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
+// La ficha del día con la cara de Casa de Puntos y su enlace desde allá (Mauro, 5-dic-2026)
+{ const fh = leerR("fichas.html"), fj = leerR("fichas.js"), cc = leerR("chicos.css");
+  ok_(/<body class="chicos">/.test(fh) && fh.indexOf('href="chicos.css"') > fh.indexOf('href="estilos.css"') && /prefers-reduced-motion: reduce/.test(cc), "fichas.html usa chicos.css (después de estilos.css) y apaga las animaciones si se pide");
+  ok_(/params\.get\("chico"\)/.test(fj) && /plano\(n\.alias\) === plano\(params\.get\("chico"\)\)/.test(fj) && /params\.get\("desde"\) !== "puntos"/.test(fj), "fichas.js elige al chico por el NOMBRE que manda Casa de Puntos y muestra «volver»");
+  ok_(/\["casa", "admin", "adulto"\]\.includes\(r\)/.test(fj) && /S\.previa = r !== "casa"/.test(fj) && E.ROLES.casa, "la sesión de la casa entrega; los adultos sólo ven la vista previa");
+  ok_(!/\.innerHTML = [^;]*\.item[^;]*S\.hechos/.test(fj.match(/app\.onclick[\s\S]*?\n  \};/)[0]), "tildar una consigna no redibuja (no borra lo escrito ni las fotos)");
+  const CP = new URL("../casapuntos/index.html", import.meta.url);
+  if (fs.existsSync(CP)) {
+    const cp = fs.readFileSync(CP, "utf8"), tok = (t) => Object.fromEntries([...t.matchAll(/--([a-z-]+):([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+    const raizCP = tok(cp.match(/:root\{([\s\S]*?)\}/)[1]), raizCh = tok(cc.match(/body\.chicos\{([\s\S]*?)\}/)[1]);
+    ok_(Object.keys(raizCP).every((k) => raizCh[k] === raizCP[k]), "chicos.css tiene los mismos colores y letras que Casa de Puntos");
+    ok_(/ESCUELA = 'https:\/\/maurogasta-crypto\.github\.io\/roli\/fichas\.html'/.test(cp) && /'\?chico=' \+ encodeURIComponent\(k\.name\) \+ '&amp;desde=puntos"/.test(cp), "Casa de Puntos enlaza la ficha de hoy del chico elegido, por su nombre");
+    const ma = fs.readFileSync(new URL("../casapuntos/android/app/src/main/java/com/maurogasta/casapuntos/MainActivity.java", import.meta.url), "utf8");
+    ok_(/p\.equals\("\/roli\/fichas\.html"\)/.test(ma) && /onShowFileChooser/.test(ma), "la APK abre la ficha adentro y deja elegir o sacar fotos");
+  } else console.log("  · (sin casapuntos al lado: no se compara la cara ni el enlace)");
+}
 // Las cuatro apps instalables (5-dic-2026): manifest, íconos, el botón y un solo service worker que no toca lo público
 { const sw = leerR("sw.js"), shell = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
   for (const a of ["padres", "fichas", "roli", "jugar"]) {
