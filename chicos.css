@@ -1,5 +1,5 @@
 /* chicos.css — la ficha del día con la MISMA cara que Casa de Puntos (Mauro, 5-dic-2026: «tienen que corresponder con la
-   interfaz de casaPuntos que ellos ya utilizan desde la propia apk»). Sello: chicos-1.
+   interfaz de casaPuntos que ellos ya utilizan desde la propia apk»). Sello: chicos-2 (la cámara dentro de la página, para la APK con la pantalla bloqueada).
    Los colores, las letras y las formas son los de `index.html` de maurogasta-crypto/casapuntos (variables de :root, .kid,
    .board, .task, .redeem, .log): si allá cambian, cambian acá. Se carga DESPUÉS de estilos.css y vale sólo con body.chicos.
    Toda animación se apaga con prefers-reduced-motion. */
@@ -86,6 +86,12 @@ body.chicos{background:var(--bg);color:var(--ink);font-family:var(--font-body);f
 .chicos .msj-chico.mal{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger)}
 .chicos .previa{background:color-mix(in srgb,var(--coin) 25%,transparent);border-radius:16px;padding:10px 14px;font-weight:800}
 .chicos .pie{text-align:center;color:var(--muted);font-size:.8rem}
+/* la cámara dentro de la página (fichas-4): ocupa toda la pantalla */
+.camara{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.camara video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.camara .cam-pie{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px max(16px,env(safe-area-inset-left,0px)) max(18px,env(safe-area-inset-bottom,0px));background:var(--surface)}
+.camara #camCuenta{color:var(--muted);font-weight:800;min-width:4.5em}
+.camara .redeem{flex:1}
 /* la puerta (acceso.js) con la misma cara */
 .chicos #puerta .tarj{background:var(--surface);border:2px solid var(--line);border-radius:28px;padding:20px;box-shadow:var(--shadow);color:var(--ink)}
 .chicos #puerta input{font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;width:100%}

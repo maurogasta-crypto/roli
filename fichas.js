@@ -8,12 +8,16 @@
      · nino: sólo la suya;
      · admin o adulto: vista previa de la de cada chico (sin entregar).
    El chico nunca ve el objetivo ni la clave (`asignadas` no los trae). Las consignas que se tocan quedan tildadas sólo en
-   pantalla (nada en el aparato: ni localStorage ni sessionStorage). */
+   pantalla (nada en el aparato: ni localStorage ni sessionStorage).
+   fichas-4 (Mauro, 5-dic: «los niños tienen el acceso a la apk con la pantalla bloqueada entonces la propia apk tiene que oficiar
+   de interfaz para mostrarles la ficha»): dentro de la APK de Casa de Puntos (`CasaNativa.camaraAdentro`) la foto se saca ACÁ, con
+   la cámara dentro de la página (getUserMedia), porque la cámara y la galería del teléfono son otras apps y con la pantalla
+   bloqueada piden desbloquear. Fuera de la APK sigue el botón de siempre. */
 import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-3";
+export const VERSION = "fichas-4";
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -50,11 +54,48 @@ export function reducir(file, p) {
   });
 }
 
+/** ¿Estamos en la APK nueva, que deja usar la cámara adentro de la página? */
+const camaraAdentro = () => !!(window.CasaNativa && window.CasaNativa.camaraAdentro && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+/** Un aviso al lado de las fotos, sin redibujar (redibujar borraría lo escrito). */
+function avisoFoto(t) {
+  let d = $("#fotoMsj");
+  if (!d) { d = document.createElement("div"); d.id = "fotoMsj"; d.className = "msj-chico mal"; $("#fotos").before(d); }
+  d.textContent = t;
+}
+
+/** La cámara dentro de la página: cada «Sacar» suma una foto (reducida acá, como las otras); «Listo» la cierra. */
+async function camara() {
+  let flujo;
+  try { flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1600 } }, audio: false }); }
+  catch (e) { return avisoFoto("No se pudo abrir la cámara: un adulto tiene que darle a Casa de Puntos el permiso de la cámara."); }
+  const caja = document.createElement("div"); caja.className = "camara"; caja.setAttribute("role", "dialog"); caja.setAttribute("aria-label", "Cámara");
+  caja.innerHTML = '<video playsinline autoplay muted></video><div class="cam-pie"><span id="camCuenta"></span><button type="button" class="redeem" id="camSacar">📸 Sacar</button><button type="button" class="volver" id="camListo">Listo</button></div>';
+  document.body.appendChild(caja);
+  const v = caja.querySelector("video"); v.srcObject = flujo;
+  const cuenta = () => { caja.querySelector("#camCuenta").textContent = S.fotos.length + " de " + E.FOTOS_POR_TRABAJO; };
+  const cerrar = () => { flujo.getTracks().forEach((t) => t.stop()); caja.remove(); pintarFotos(); };
+  cuenta();
+  caja.querySelector("#camListo").onclick = cerrar;
+  caja.querySelector("#camSacar").onclick = async (ev) => {
+    if (!v.videoWidth) return;
+    const b = ev.currentTarget; b.disabled = true;
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+    try {
+      const blob = await new Promise((ok, mal) => c.toBlob((x) => (x ? ok(x) : mal(new Error("No se pudo sacar la foto."))), "image/jpeg", 0.92));
+      S.fotos.push({ d: await reducir(blob, E.FOTO), m: await reducir(blob, E.MINI) });
+    } catch (e) { avisoFoto(e.message); }
+    b.disabled = false; cuenta();
+    if (S.fotos.length >= E.FOTOS_POR_TRABAJO) cerrar();
+  };
+}
+
 function pintarFotos() {
   const lleno = S.fotos.length >= E.FOTOS_POR_TRABAJO;
   $("#fotos").innerHTML = S.fotos.map((f, i) => '<figure><img alt="foto ' + (i + 1) + '" src="' + f.d + '"><button type="button" data-quitar="' + i + '" aria-label="Quitar la foto ' + (i + 1) + '">✕</button></figure>').join("");
   $("#fotoTxt").textContent = lleno ? "Ya tenés " + E.FOTOS_POR_TRABAJO + " fotos" : S.fotos.length ? "📷 Sumar otra foto (" + S.fotos.length + " de " + E.FOTOS_POR_TRABAJO + ")" : "📷 Sacar una foto de tu trabajo";
-  $("#foto").disabled = lleno; $("#fotoBtn").classList.toggle("lleno", lleno);
+  const i = $("#foto"); if (i) i.disabled = lleno; else $("#fotoBtn").disabled = lleno;
+  $("#fotoBtn").classList.toggle("lleno", lleno);
 }
 
 const fechaLinda = (iso) => { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }); };
@@ -79,7 +120,8 @@ function pintar() {
   if (ya) fin = '<section class="board listo"><div class="em">✅</div><h2>¡Listo! Ya entregaste esta ficha.</h2>' + (puntos ? '<p class="mut">Ahora marcala en Casa de Puntos: ' + puntos + " puntos.</p>" : "") + volver + "</section>";
   else if (esHoy && !S.previa) fin = '<section class="log"><h2>Cuando termines</h2>'
     + '<label class="mut" for="resp">Lo que hiciste (si querés, escribilo)</label><textarea id="resp"></textarea>'
-    + '<label class="foto-btn" id="fotoBtn"><input type="file" id="foto" accept="image/*" capture="environment" multiple><span id="fotoTxt"></span></label><div class="fotos" id="fotos"></div>'
+    + (camaraAdentro() ? '<button type="button" class="foto-btn" id="fotoBtn"><span id="fotoTxt"></span></button>'
+      : '<label class="foto-btn" id="fotoBtn"><input type="file" id="foto" accept="image/*" capture="environment" multiple><span id="fotoTxt"></span></label>') + '<div class="fotos" id="fotos"></div>'
     + '<p class="mut">¿Cómo te fue?</p><div class="caras">' + [["1", "😓", "Me costó"], ["2", "🙂", "Más o menos"], ["3", "😎", "Fácil"]].map(([v, e, t]) => '<button class="cara" data-auto="' + v + '" aria-pressed="' + (S.auto === v) + '"><span>' + e + "</span>" + t + "</button>").join("") + "</div>"
     + '<button class="redeem" id="entregar">✅ Terminé' + (puntos ? " · " + puntos + " puntos" : "") + "</button></section>";
   else if (esHoy && S.previa) fin = '<p class="mut">(En la vista previa no se entrega.)</p>';
@@ -90,8 +132,9 @@ function pintar() {
     + '<div class="items">' + items + "</div>" + roli + fin;
   if (!ya && esHoy && !S.previa) {
     // Cada foto que se saca se SUMA (con la cámara del teléfono llega de a una); se reduce acá, antes de subir.
-    $("#foto").onchange = async (ev) => {
-      for (const f of [...ev.target.files]) { if (S.fotos.length >= E.FOTOS_POR_TRABAJO) break; try { S.fotos.push({ d: await reducir(f, E.FOTO), m: await reducir(f, E.MINI) }); } catch (e) { S.msg = e.message; S.malMsg = true; } }
+    if (!$("#foto")) $("#fotoBtn").onclick = camara;
+    else $("#foto").onchange = async (ev) => {
+      for (const f of [...ev.target.files]) { if (S.fotos.length >= E.FOTOS_POR_TRABAJO) break; try { S.fotos.push({ d: await reducir(f, E.FOTO), m: await reducir(f, E.MINI) }); } catch (e) { avisoFoto(e.message); } }
       ev.target.value = ""; pintarFotos();
     };
     $("#fotos").onclick = (ev) => { const b = ev.target.closest("[data-quitar]"); if (b) { S.fotos.splice(Number(b.dataset.quitar), 1); pintarFotos(); } };

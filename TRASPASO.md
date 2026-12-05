@@ -6,7 +6,7 @@
 
 Mauro: «La interfaz para la presentación de las fichas de trabajo de cada día de los niños tienen que corresponder con la interfaz
 de casaPuntos que ellos ya utilizan desde la propia apk; tienen que tener un link a la actividad propuesta para ese día».
-- `fichas.html` + `chicos.css` + `fichas-3`: misma paleta, letras (Fredoka, Nunito), modo oscuro, selector de chicos con avatar,
+- `fichas.html` + `chicos.css` + `fichas-4` (en la APK, la cámara adentro de la página: los chicos la usan con la pantalla bloqueada): misma paleta, letras (Fredoka, Nunito), modo oscuro, selector de chicos con avatar,
   la ficha como tablero, cada consigna una tarjeta que se tilda (sólo en pantalla), caritas para «¿cómo te fue?» y el botón
   amarillo «✅ Terminé · N puntos». Banco: las variables de color son las de Casa de Puntos.
 - Casa de Puntos (casapuntos-14): tarjeta «📘 La ficha de hoy» del chico elegido →
