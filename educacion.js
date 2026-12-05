@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-2 (5-dic-2026: `docUsuario`, la ficha de persona común con Roli). Se prueba con `node pruebas-sitio.mjs`.
+   Sello: educacion-3 (5-dic-2026: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
+   educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
 
    Qué hace: arma los documentos con EXACTAMENTE los campos que dejan las
    reglas (`firestore.rules`), valida las fichas que se importan o se editan,
@@ -9,7 +10,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-2";
+export const VERSION = "educacion-3";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -18,18 +19,10 @@ export const ESTADOS_PROYECTO = ["Idea", "En diseño", "Aprobado", "En curso", "
 export const NIVELES = ["Sin evidencia", "En exploración", "Con ayuda", "Por sí solo"];
 export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea" };
 
-/* Los códigos de objetivo de PROGRAMA.md § 8: [código, edad, texto]. Se cargan a la base con un botón. */
-export const OBJETIVOS = [
-  ["LEN7-1", 7, "Lectura fluida y comprensión global"], ["LEN7-2", 7, "Escritura legible de oraciones y textos cortos"], ["LEN7-3", 7, "Vocabulario cotidiano ES–PT"],
-  ["MAT7-1", 7, "Números hasta 1.000"], ["MAT7-2", 7, "Problemas de suma, resta y reparto"], ["MAT7-3", 7, "Figuras, medidas (cm/m) y reloj"],
-  ["MAT7-4", 7, "Patrones y secuencias"], ["MAT7-5", 7, "Número escondido en sentencias simples"], ["NAT7-1", 7, "Registro de observaciones"],
-  ["SOC7-1", 7, "Entorno, familia y diversidad cultural"], ["DEM7-1", 7, "Asamblea, turnos y acuerdos"],
-  ["LEN10-1", 10, "Análisis de textos, ideas principales e intención"], ["LEN10-2", 10, "Resúmenes, informes y opinión en ES y PT"],
-  ["MAT10-1", 10, "Cuatro operaciones, múltiplos y divisores"], ["MAT10-2", 10, "Fracciones, decimales y porcentajes básicos"],
-  ["MAT10-3", 10, "Perímetro, área, ángulos, tablas y gráficos"], ["MAT10-4", 10, "Ecuaciones de uno y dos pasos con verificación"],
-  ["NAT10-1", 10, "Ecosistemas, materia, fuerzas, energía y cuerpo"], ["SOC10-1", 10, "Geografía de UY, BR y AR"],
-  ["SOC10-2", 10, "Procesos históricos del Cono Sur"], ["PRO10-1", 10, "Proyecto de investigación autónomo"], ["DEM10-1", 10, "Argumentar con evidencia y resolver conflictos"],
-];
+/* LOS CONTENIDOS NO VIVEN ACÁ (Mauro, 5-dic-2026: «tiene que estar publicado en la base y no en el html público»).
+   El programa (`programa/general.documento`), los objetivos (`objetivos/`) y las fichas (`fichas/`) están sólo en la base
+   `roli-467a4` y se editan desde padres.html. La copia de partida está en el repo PRIVADO `bodega` (escuela/) y se carga con
+   `herramientas/cargar-contenido.mjs`. Acá queda sólo la FORMA: áreas, líneas, estados, niveles y cómo es un código. */
 export const lineaDe = (codigo) => String(codigo || "").slice(0, 3);
 export const RE_CODIGO = /^[A-Z]{3}\d{1,2}-\d{1,2}$/;
 
@@ -172,7 +165,43 @@ export const docDecision = ({ pregunta, opciones, elegida }, { uid }, ahora = Da
   const o = (Array.isArray(opciones) ? opciones : String(opciones || "").split("\n")).map((x) => txt(x, 120)).filter(Boolean).slice(0, 6);
   return { pregunta: q, opciones: o, elegida: o.includes(elegida) ? elegida : "", uid, actualizado: ahora };
 };
-export const docPrograma = ({ orientacion, lineas, version }, { uid, nombre }, ahora = Date.now()) => ({ orientacion: txt(orientacion, 2000), lineas: lineas || LINEAS, version: Number(version) || 1, uid, por: txt(nombre, 40), actualizado: ahora });
+/** El programa general: la orientación (va a la carpeta) y el DOCUMENTO completo (markdown), que vive sólo en la base. */
+export const DOCUMENTO_MAX = 200000;
+export const docPrograma = ({ orientacion, documento, lineas, version }, { uid, nombre }, ahora = Date.now()) => {
+  const d = String(documento == null ? "" : documento);
+  if (d.length > DOCUMENTO_MAX) throw new Error("El programa pasa de " + DOCUMENTO_MAX + " letras.");
+  return { orientacion: txt(orientacion, 2000), documento: d, lineas: lineas || LINEAS, version: Number(version) || 1, uid, por: txt(nombre, 40), actualizado: ahora };
+};
+
+export const docProgramaVersion = ({ version, documento }, { uid, nombre }, ahora = Date.now()) => ({ version: Number(version) || 1, documento: String(documento || "").slice(0, DOCUMENTO_MAX), uid, por: txt(nombre, 40), creado: ahora });
+
+/** Markdown sencillo a HTML SEGURO (todo se escapa primero): títulos, listas, tablas, citas, separadores, negrita, cursiva y código.
+ *  Los enlaces se muestran como texto (no se abre nada desde el programa). */
+export function mdAHtml(md) {
+  const enLinea = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>").replace(/&lt;br&gt;/g, "<br>");
+  const out = [], L = String(md || "").replace(/\r/g, "").split("\n");
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i];
+    if (!l.trim()) continue;
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { out.push("<h" + (m[1].length + 1) + ">" + enLinea(m[2]) + "</h" + (m[1].length + 1) + ">"); continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out.push("<hr>"); continue; }
+    if (/^\s*\|/.test(l)) {
+      const filas = []; while (i < L.length && /^\s*\|/.test(L[i])) filas.push(L[i++]); i--;
+      const celdas = (f) => f.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const cuerpo = filas.filter((f) => !/^\s*\|[\s:|-]+\|\s*$/.test(f));
+      out.push("<table>" + cuerpo.map((f, k) => "<tr>" + celdas(f).map((c) => (k ? "<td>" : "<th>") + enLinea(c) + (k ? "</td>" : "</th>")).join("") + "</tr>").join("") + "</table>"); continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const it = []; while (i < L.length && /^\s*([-*]|\d+\.)\s+/.test(L[i])) it.push(L[i++].replace(/^\s*([-*]|\d+\.)\s+(\[[ x]\]\s*)?/, "")); i--;
+      out.push("<ul>" + it.map((x) => "<li>" + enLinea(x) + "</li>").join("") + "</ul>"); continue;
+    }
+    if (/^>\s?/.test(l)) { out.push("<blockquote>" + enLinea(l.replace(/^>\s?/, "")) + "</blockquote>"); continue; }
+    const par = [l]; while (i + 1 < L.length && L[i + 1].trim() && !/^(#|\s*\||\s*[-*]\s|\s*\d+\.\s|>|---)/.test(L[i + 1])) par.push(L[++i]);
+    out.push("<p>" + enLinea(par.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
 export const docCambio = (tipo, detalle, antes, { uid, nombre }, ahora = Date.now()) => ({ tipo: txt(tipo, 40), detalle: txt(detalle, 300), antes: txt(antes, 2000), uid, por: txt(nombre, 40), creado: ahora });
 export const docMision = ({ titulo, area, materiales, comandos, q7, q10, nota, activa = true }, { uid }, ahora = Date.now()) => {
   const t = txt(titulo, 100); if (!t) throw new Error("Falta el título de la misión.");
@@ -197,10 +226,26 @@ export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respue
   const r = respuesta && typeof respuesta === "object" ? respuesta : { texto: String(respuesta || "") };
   const resp = limpiar({ texto: txt(r.texto, 4000), roli: r.roli && typeof r.roli === "object" ? limpiar({ prediccion: txt(r.roli.prediccion, 300), programa: (r.roli.programa || []).map((x) => txt(x, 80)).slice(0, 30), lecturas: (r.roli.lecturas || []).map((x) => txt(x, 40)).slice(0, 20), error: txt(r.roli.error, 100), ecuacion: txt(r.roli.ecuacion, 200) }) : undefined });
   const m = Number(minutos), e = Number(autoeval);
-  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, 4), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, uid, por: txt(nombre, 40), creado: ahora });
+  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, FOTOS_POR_TRABAJO), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, uid, por: txt(nombre, 40), creado: ahora });
 }
+/* ── Las fotos: dentro de Firestore, reducidas en el aparato ANTES de subir (Mauro, 5-dic-2026: «cada día de trabajo por cada
+   niño va a tener mínimo unas cuatro fotos; hay que reducir el tamaño de la imagen antes de cargar»).
+   El cupo gratuito de Firestore es 1 GiB para TODA la base. Una foto es un JPEG de hasta 1.000 px de lado mayor (baja a 860 y a
+   720 si no entra) y hasta FOTO.max caracteres (~90 KB de imagen): una hoja escrita se sigue leyendo. Cuenta en `cupoFotos`. */
+export const FOTO = { lados: [1000, 860, 720], max: 120000, calidades: [0.7, 0.6, 0.5, 0.42, 0.35] };
+export const MINI = { lados: [200], max: 20000, calidades: [0.6, 0.45, 0.3] };
+export const FOTOS_POR_TRABAJO = 6;
+export const CUPO_BYTES = 1024 ** 3;
+/** Cuánto ocupan las fotos en un año: `fotosPorDia` por chico, `dias` hábiles, cada foto como mucho `FOTO.max` (más la miniatura).
+ *  Devuelve { bytes, partes } — `partes` = qué fracción del GiB gratuito se va por año. */
+export function cupoFotos({ chicos = 2, fotosPorDia = 4, dias = 260, porFoto = FOTO.max } = {}) {
+  const bytes = chicos * dias * (fotosPorDia * (porFoto + 400) + MINI.max + 3000);
+  return { bytes, partes: bytes / CUPO_BYTES };
+}
+/** Lo usado hasta ahora (cota de arriba): cada foto contada al máximo. `trabajos` con su lista `fotos`. */
+export const fotosGuardadas = (trabajos) => (trabajos || []).reduce((n, t) => n + ((t.fotos || []).length), 0);
 export const docFoto = ({ kidId, trabajoId, datos }, { uid, nombre }, ahora = Date.now()) => {
-  if (!/^data:image\/jpeg;base64,/.test(datos || "")) throw new Error("La foto tiene que ser un JPEG."); if (datos.length > 800000) throw new Error("La foto es demasiado grande.");
+  if (!/^data:image\/jpeg;base64,/.test(datos || "")) throw new Error("La foto tiene que ser un JPEG."); if (datos.length > FOTO.max) throw new Error("La foto es demasiado grande: hay que reducirla antes de subirla.");
   return { kidId, trabajoId, tipo: "image/jpeg", datos, uid, por: txt(nombre, 40), creado: ahora };
 };
 /** El objetivo de cada logro se guarda CON SU TEXTO: si el programa cambia, el registro no. */

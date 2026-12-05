@@ -20,9 +20,11 @@ const casos = [
   ["el agente LEE partidas", () => llamar("GET", "/partidas", idToken), 200],
   ["el agente LEE jugadores", () => llamar("GET", "/jugadores", idToken), 200],
   ["el agente LEE usuarios (las fichas sólo dicen rol, nombre y kidId)", () => llamar("GET", "/usuarios", idToken), 200],
-  // ── la escuela (reglas v3): mientras v3 no esté publicada, las lecturas dan 403 y fallan, a propósito ──
-  ["v3 publicada: el agente LEE fichas", () => llamar("GET", "/fichas", idToken), 200],
-  ["v3 publicada: el agente LEE trabajos", () => llamar("GET", "/trabajos", idToken), 200],
+  // ── la escuela (reglas v4): mientras v4 no esté publicada, las lecturas dan 403 y fallan, a propósito ──
+  ["v4 publicada: el agente LEE fichas", () => llamar("GET", "/fichas", idToken), 200],
+  ["v4 publicada: el agente LEE trabajos", () => llamar("GET", "/trabajos", idToken), 200],
+  ["v4 publicada: el agente LEE programa", () => llamar("GET", "/programa", idToken), 200],
+  ["sin sesión NO lee el programa", () => llamar("GET", "/programa", null), 403],
   ["sin sesión NO lee asignadas", () => llamar("GET", "/asignadas", null), 403],
   ["el agente NO crea un trabajo", () => llamar("POST", "/trabajos", idToken, { kidId: S("k"), fecha: S("2026-12-05"), tipo: S("ficha"), fotos: { arrayValue: {} }, uid: S(localId), por: S("x"), creado: N(1) }), 403],
   ["el agente NO crea una ficha aprobada", () => llamar("POST", "/fichas", idToken, { titulo: S("x"), q7: { arrayValue: {} }, q10: { arrayValue: {} }, objetivos: { arrayValue: {} }, estado: S("aprobada"), version: N(1), uid: S(localId), por: S("x"), creado: N(1) }), 403],

@@ -1,4 +1,5 @@
-/* padres.js — panel de los padres. Sello: padres-2 (5-dic-2026: dentro del repo roli, base roli-467a4;
+/* padres.js — panel de los padres. Sello: padres-3 (5-dic-2026: el programa completo, los objetivos y las fichas viven SÓLO en la
+   base y se editan acá —nada de contenido en el sitio público—; el cupo de las fotos en Inicio. padres-2: dentro del repo roli, base roli-467a4;
    las fichas de persona son `usuarios/` —las mismas de Roli—, con el rol «colaborador» para quien sólo usa Roli).
    Todo el contenido se edita desde acá y vive en Firestore (nada sensible en GitHub). */
 import * as F from "./firebase-init.js";
@@ -19,6 +20,7 @@ async function cargar() {
 const nino = (id) => (S.d.ninos || []).find((n) => n.id === id) || { alias: "?", edad: 0 };
 const ninos = () => (S.d.ninos || []).filter((n) => n.activo !== false).sort((a, b) => a.alias.localeCompare(b.alias));
 const ficha = (id) => (S.d.fichas || []).find((f) => f.id === id);
+const programaGeneral = () => (S.d.programa || []).find((x) => x.id === "general") || { orientacion: "", documento: "", version: 1 };
 const hechas = () => { const e = new Set((S.d.evaluaciones || []).map((x) => x.trabajoId)); return e; };
 
 async function guardar(col, id, data, tipoCambio, detalle, antes) {
@@ -33,6 +35,14 @@ const opts = (obj, sel) => Object.entries(obj).map(([k, v]) => '<option value="'
 const lineas = (a) => (a || []).join("\n");
 const dib = (svg) => { const s = E.sanearSvg(svg); return s ? '<div class="dib">' + s + "</div>" : ""; };
 
+/** Las fotos contra el GiB gratuito de Firestore (cota de arriba: cada foto contada al máximo permitido). */
+function cupo() {
+  const n = E.fotosGuardadas(S.d.trabajos), usado = n * (E.FOTO.max + 400), anio = E.cupoFotos({ chicos: Math.max(1, ninos().length), fotosPorDia: 4 });
+  const pct = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + " %";
+  return '<div class="card"><h3>Fotos y cupo gratuito</h3><p>' + n + " fotos guardadas: como mucho " + Math.round(usado / 1048576) + " MB (" + pct(usado / E.CUPO_BYTES) + " del GiB gratuito de la base).</p>"
+    + '<p class="mut">Cada foto se reduce en el aparato antes de subir (hasta ' + E.FOTO.lados[0] + " px y " + Math.round(E.FOTO.max * 3 / 4 / 1024) + " KB). Con 4 fotos por chico por día hábil se usa como mucho " + pct(anio.partes) + " por año.</p></div>";
+}
+
 /* ───────── pantallas ───────── */
 const V = {
   inicio() {
@@ -42,6 +52,7 @@ const V = {
       + '<div class="card"><h3>Para revisar</h3><p>' + sinEval.length + ' trabajos sin evaluar</p><button data-a="tab" data-v="revision">Ir a Revisión</button></div>'
       + '<div class="card"><h3>Fichas en revisión</h3><p>' + rev.length + " esperando tu aprobación</p>" + rev.slice(0, 4).map((f) => "<div>• " + esc(f.titulo) + "</div>").join("") + '<button data-a="tab" data-v="fichas">Ver fichas</button></div>'
       + '<div class="card"><h3>Decisiones abiertas</h3><p>' + dec.length + "</p>" + dec.slice(0, 3).map((d) => "<div>• " + esc(d.pregunta) + "</div>").join("") + '<button data-a="tab" data-v="programa">Ir al programa</button></div></div>'
+      + cupo()
       + (ninos().length ? "" : '<div class="card aviso">Todavía no hay chicos cargados: andá a «Chicos y accesos».</div>');
   },
   cronograma() {
@@ -73,7 +84,7 @@ const V = {
       + '<div class="row"><button class="pri" data-a="guardarFicha">Guardar</button><button data-a="aprobar">Aprobar</button><button data-a="editar" data-id="">Cerrar</button>' + (id !== "nueva" ? '<button data-a="archivar" class="mal">Archivar</button>' : "") + "</div></div>";
   },
   importar() {
-    return '<div class="card"><h2>Importar fichas</h2><p class="mut">Pedile las fichas a Claude en el chat (formato <code>edu-ficha-1</code>), pegá el JSON acá y revisá antes de guardar. Entran como «en revisión»: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button><button data-a="semilla">Cargar las 8 fichas iniciales</button></div><div id="impRes"></div></div>';
+    return '<div class="card"><h2>Importar fichas</h2><p class="mut">Pedile las fichas a Claude en el chat (formato <code>edu-ficha-1</code>), pegá el JSON acá y revisá antes de guardar. Entran como «en revisión»: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button></div><div id="impRes"></div></div>';
   },
   revision() {
     const ev = hechas(), pend = (S.d.trabajos || []).filter((t) => !ev.has(t.id)).sort((a, b) => b.creado - a.creado), cods = (S.d.objetivos || []);
@@ -94,10 +105,14 @@ const V = {
         + (av.filter((a) => a.tipo !== "sin-evidencia").length ? "<h4>Avisos</h4>" + av.filter((a) => a.tipo !== "sin-evidencia").map((a) => "<p>• <b>" + esc(a.codigo) + "</b>: " + esc(a.texto) + "</p>").join("") : "") + "</div>"; }).join("") || '<div class="card">Cargá primero los chicos.</div>';
   },
   programa() {
-    const p = (S.d.programa || []).find((x) => x.id === "general") || { orientacion: "", version: 1 };
-    const os = (S.d.objetivos || []).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
-    return '<div class="card"><h2>Programa general</h2><label>Orientación (cómo se lo presenta; va a la carpeta)<textarea name="orientacion" id="orient">' + esc(p.orientacion) + '</textarea></label><button data-a="guardarPrograma" class="pri">Guardar</button></div>'
-      + '<div class="card"><h2>Objetivos (' + os.length + ")</h2>" + (os.length ? "" : '<button class="pri" data-a="cargarObjetivos">Cargar los 22 objetivos del programa</button>') + "<table>" + os.map((o) => '<tr data-o="' + esc(o.codigo) + '"><td><b>' + esc(o.codigo) + '</b></td><td><input data-f="texto" value="' + esc(o.texto) + '"></td><td><input data-f="uy" placeholder="UY" value="' + esc(o.equivalencias.uy) + '"></td><td><input data-f="br" placeholder="BR" value="' + esc(o.equivalencias.br) + '"></td><td><input data-f="ar" placeholder="AR" value="' + esc(o.equivalencias.ar) + '"></td><td><button data-a="guardarObjetivo" data-id="' + esc(o.codigo) + '">💾</button></td></tr>').join("") + '</table><p class="mut">Las equivalencias con UY, BR y AR están por completar y verificar contra las fuentes oficiales: ninguna viene verificada.</p></div>'
+    const p = programaGeneral(), os = (S.d.objetivos || []).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+    return '<div class="card"><h2>Programa general</h2><p class="mut">El programa vive sólo en la base (no en el sitio público). Lo ven y lo editan los adultos; los chicos no.</p>'
+      + (S.editDoc ? '<label>Documento (markdown: # títulos, - listas, | tablas |, **negrita**)<textarea id="doc" style="min-height:28rem;font-family:ui-monospace,monospace">' + esc(p.documento || "") + '</textarea></label><div class="row"><button class="pri" data-a="guardarDocumento">Guardar el programa</button><button data-a="editarDoc" data-v="">Cancelar</button></div>'
+        : (p.documento ? '<div class="row"><button data-a="editarDoc" data-v="1">✏️ Editar el programa</button><span class="mut">v' + esc(p.version || 1) + (p.por ? " · " + esc(p.por) : "") + '</span></div><details open><summary>Leer el programa</summary><div class="programa">' + E.mdAHtml(p.documento) + "</div></details>"
+          : '<p class="aviso">Todavía no hay programa cargado en la base. Lo carga Claude desde la copia privada (repo bodega) o lo escribís acá.</p><button data-a="editarDoc" data-v="1">✏️ Escribir el programa</button>'))
+      + '<label>Orientación (cómo se lo presenta; va a la carpeta)<textarea name="orientacion" id="orient">' + esc(p.orientacion) + '</textarea></label><button data-a="guardarPrograma" class="pri">Guardar la orientación</button></div>'
+      + '<div class="card"><h2>Objetivos (' + os.length + ")</h2>" + (os.length ? "" : '<p class="aviso">Todavía no hay objetivos en la base: los carga Claude desde la copia privada, o se agregan abajo.</p>') + "<table>" + os.map((o) => '<tr data-o="' + esc(o.codigo) + '"><td><b>' + esc(o.codigo) + '</b></td><td><input data-f="texto" value="' + esc(o.texto) + '"></td><td><input data-f="uy" placeholder="UY" value="' + esc(o.equivalencias.uy) + '"></td><td><input data-f="br" placeholder="BR" value="' + esc(o.equivalencias.br) + '"></td><td><input data-f="ar" placeholder="AR" value="' + esc(o.equivalencias.ar) + '"></td><td><button data-a="guardarObjetivo" data-id="' + esc(o.codigo) + '">💾</button></td></tr>').join("") + '</table>'
+      + '<div class="row"><input id="noC" placeholder="Código (ej. MAT7-6)" style="width:9rem"><input class="f" id="noT" placeholder="Texto del objetivo"><button data-a="nuevoObjetivo">Agregar objetivo</button></div><p class="mut">Las equivalencias con UY, BR y AR están por completar y verificar contra las fuentes oficiales: ninguna viene verificada.</p></div>'
       + '<div class="card"><h2>Proyectos pedagógicos</h2>' + (S.d.proyectos || []).map((x) => '<div class="row" data-p="' + esc(x.id) + '"><input class="f" data-f="titulo" value="' + esc(x.titulo) + '"><select data-f="estado">' + E.ESTADOS_PROYECTO.map((e) => '<option' + (e === x.estado ? " selected" : "") + ">" + e + "</option>").join("") + '</select><input class="f" data-f="nota" placeholder="nota" value="' + esc(x.nota) + '"><button data-a="guardarProyecto" data-id="' + esc(x.id) + '">💾</button></div>').join("") + '<div class="row"><input class="f" id="npT" placeholder="Nuevo proyecto"><button data-a="nuevoProyecto">Agregar</button></div></div>'
       + '<div class="card"><h2>Decisiones</h2>' + (S.d.decisiones || []).map((d) => '<div data-dc="' + esc(d.id) + '"><b>' + esc(d.pregunta) + "</b><div class='row'>" + d.opciones.map((o) => '<button data-a="elegir" data-id="' + esc(d.id) + '" data-v="' + esc(o) + '"' + (o === d.elegida ? ' class="on"' : "") + ">" + esc(o) + "</button>").join("") + '<button class="link mal" data-a="borrarDec" data-id="' + esc(d.id) + '">quitar</button></div></div>').join("") + '<div class="row"><input class="f" id="ndQ" placeholder="Pregunta"><input class="f" id="ndO" placeholder="Opciones separadas por |"><button data-a="nuevaDecision">Agregar</button></div></div>';
   },
@@ -161,7 +176,6 @@ const ACC = {
     for (const [i, x] of S.imp.fichas.entries()) { const id = ids[i] && /^[\w-]{3,60}$/.test(ids[i]) && !ficha(ids[i]) ? ids[i] : null, ahora = Date.now(), nid = await guardar("fichas", id, E.docFicha(x.ficha, quien(), ahora), "importar", x.ficha.titulo); await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nid, x.ficha, quien(), ahora)); n++; }
     S.tab = "fichas"; await refrescar(n + " ficha(s) importadas en revisión.");
   },
-  async semilla() { try { const r = await fetch("semilla-fichas.json"); $("#imp").value = await r.text(); ACC.validar(); } catch (e) { S.msg = "No se pudo leer la semilla."; pintar(); } },
   async fotos(el) {
     const id = el.dataset.id, s = await F.getDocs(F.query(F.collection(F.db, "fotos"), F.where("trabajoId", "==", id)));
     S.fotos[id] = s.docs.map((d) => '<img alt="foto del trabajo" style="max-width:100%;margin:.4rem 0" src="' + esc(d.data().datos) + '">').join("") || "<p class='mut'>Sin fotos.</p>"; pintar();
@@ -173,8 +187,16 @@ const ACC = {
     try { await F.addDoc(F.collection(F.db, "evaluaciones"), E.docEvaluacion({ trabajoId: t.id, kidId: t.kidId, objetivos: os.map((o) => ({ ...o, texto: ((S.d.objetivos || []).find((x) => x.codigo === o.codigo) || {}).texto || "" })), comentario: valor(r, "com") }, quien())); await refrescar("Evaluación guardada."); } catch (e) { S.msg = e.message || explicar(e); pintar(); }
   },
   async programar(el) { if (!el.value) return; const f = ficha(el.value), n = nino(el.dataset.k), cfg = (S.d.config || [])[0]; try { await F.setDoc(F.doc(F.db, "asignadas", E.idAsignada(el.dataset.d, el.dataset.k)), E.proyectarAsignada(f, { kidId: el.dataset.k, edad: n.edad }, el.dataset.d, 2, quien())); await refrescar("Programada."); } catch (e) { S.msg = e.message || explicar(e); pintar(); } },
-  async guardarPrograma() { await guardar("programa", "general", E.docPrograma({ orientacion: $("#orient").value, version: 1 }, quien()), "programa", "Orientación"); await refrescar("Guardado."); },
-  async cargarObjetivos() { for (const [c, e, t] of E.OBJETIVOS) await F.setDoc(F.doc(F.db, "objetivos", c), E.docObjetivo({ codigo: c, texto: t }, quien())); await refrescar("Objetivos cargados."); },
+  async guardarPrograma() { const p = programaGeneral(); await guardar("programa", "general", E.docPrograma({ ...p, orientacion: $("#orient").value }, quien()), "programa", "Orientación", { orientacion: p.orientacion }); await refrescar("Guardado."); },
+  editarDoc: (el) => { S.editDoc = !!el.dataset.v; pintar(); },
+  async guardarDocumento() {
+    const p = programaGeneral(), nuevo = $("#doc").value;
+    if (nuevo === (p.documento || "")) { S.editDoc = false; return pintar(); }
+    const v = (Number(p.version) || 1) + 1, ahora = Date.now();
+    try { await guardar("programa", "general", E.docPrograma({ ...p, documento: nuevo, version: v }, quien(), ahora), "programa", "Documento del programa → v" + v);
+      await F.addDoc(F.collection(F.db, "programaVersiones"), E.docProgramaVersion({ version: v, documento: nuevo }, quien(), ahora)); S.editDoc = false; await refrescar("Programa guardado."); } catch (e) { S.msg = e.message || explicar(e); pintar(); }
+  },
+  async nuevoObjetivo() { const c = $("#noC").value.trim().toUpperCase(); if ((S.d.objetivos || []).some((o) => o.codigo === c)) { S.msg = "Ese código ya existe."; return pintar(); } try { await guardar("objetivos", c, E.docObjetivo({ codigo: c, texto: $("#noT").value }, quien()), "objetivo", c + " (nuevo)"); await refrescar("Objetivo agregado."); } catch (e) { S.msg = e.message; pintar(); } },
   async guardarObjetivo(el) { const r = el.closest("[data-o]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value; await guardar("objetivos", el.dataset.id, E.docObjetivo({ codigo: el.dataset.id, texto: g("texto"), equivalencias: { uy: g("uy"), br: g("br"), ar: g("ar") } }, quien()), "objetivo", el.dataset.id); await refrescar("Objetivo guardado."); },
   async nuevoProyecto() { const t = $("#npT").value; try { await guardar("proyectos", null, E.docProyecto({ titulo: t }, quien()), "proyecto", t); await refrescar("Proyecto agregado."); } catch (e) { S.msg = e.message; pintar(); } },
   async guardarProyecto(el) { const r = el.closest("[data-p]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value, x = (S.d.proyectos || []).find((p) => p.id === el.dataset.id); await guardar("proyectos", el.dataset.id, E.docProyecto({ ...x, titulo: g("titulo"), estado: g("estado"), nota: g("nota"), objetivos: (x.objetivos || []).join(" ") }, quien()), "proyecto", g("titulo"), x); await refrescar("Proyecto guardado."); },

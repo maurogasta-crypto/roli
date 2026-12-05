@@ -2,6 +2,20 @@
 
 **Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
 
+## 0 bis · Contenidos en la base, fotos y nombre (5-dic-2026, segunda tanda)
+
+Mauro: las fotos van a Firestore, «mínimo unas cuatro fotos» por chico por día, reducidas antes de cargar; «todos los contenidos
+como el programa general … tiene que estar publicado en la base y no en el html público»; en el panel, Roli pasa a llamarse Escuela.
+- **Contenidos**: salieron del repo público `semilla-fichas.json`, `docs/PROGRAMA.md` y el texto de los 22 objetivos de `educacion.js`.
+  La copia de partida está en el repo privado `bodega` → `escuela/`. El programa se guarda entero en `programa/general.documento` y se
+  lee y se edita en padres → Programa (cada versión queda en `programaVersiones`). **Siguen en el historial de git** del repo público:
+  borrar un archivo no borra lo que ya se publicó.
+- **Fotos**: se reducen en el aparato (1.000 px, ~80–90 KB, probado en Chromium con fotos de 10 MB), hasta 6 por trabajo, de a una.
+- **Reglas v4** (supera a la v3, que nunca se publicó): `programa.documento`, `programaVersiones`, el agente siembra sin pisar,
+  foto ≤ 120.000 caracteres. Emulador 49/49, banco 157/157.
+- **Después de publicar v4**: `node pruebas-reglas-vivas.mjs` y `node herramientas/cargar-contenido.mjs --desde ../bodega/escuela --aplicar`.
+- Para decidir: `roli_escuela.html` (pública, de antes) también une las misiones de Roli con contenidos de 2.º y 5.º grado.
+
 ## 0 · La plataforma (5-dic-2026)
 
 Mauro mandó el proyecto «escuela» (un zip con el sitio de los padres, la ficha del día de los chicos y el programa) y pidió
@@ -21,7 +35,7 @@ incluir a Roli como una parte de él, **dejándole su lugar**, y adecuar el siti
   errores en Chromium (sin entrar: la prueba con cuenta queda para cuando las reglas estén publicadas).
 
 ### Falta (Mauro)
-1. **Publicar `firestore.rules` (v3)** en la consola de `roli-467a4` (panel → Sitios → Roli → «Copiar para publicar»). Hasta entonces la
+1. **Publicar `firestore.rules` (v4)** en la consola de `roli-467a4` (panel → Sitios → Roli → «Copiar para publicar»). Hasta entonces la
    escuela entra pero la base le dice que no a todo lo suyo; lo de Roli sigue andando.
 2. Confirmar el nombre de la plataforma.
 3. Crear las cuentas (el otro adulto, una por chico) y darles acceso desde padres → «Chicos y accesos».

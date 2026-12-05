@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v3 (5-dic-2026; v2 y v1 el 14-nov-2026).
+// (proyecto `roli-467a4`). Versión v4 (5-dic-2026: el programa completo vive en la base, el agente puede
+// sembrar lo que falta sin pisar nada, y las fotos tienen tope de 120.000 caracteres; v3 el mismo día; v2 y v1 el 14-nov-2026).
 // Se prueba con `node pruebas-sitio.mjs` y, publicada, con `node pruebas-reglas-vivas.mjs`.
 //
 // ESTO ES LA PLANTILLA, NO LO PUBLICADO. La autoridad es lo que está en la
@@ -24,7 +25,13 @@
 //     partidas) ni objetivos, claves o evaluaciones.
 //   · agente (Claude, marcador UID-DEL-AGENTE): lee todo. En Roli crea lo mismo que
 //     una persona con ficha (v2). En la escuela sólo PROPONE fichas (borrador o
-//     revisión): no aprueba, no programa, no evalúa ni crea trabajos.
+//     revisión) y SIEMBRA el programa y los objetivos que todavía no existen (crear,
+//     nunca cambiar: lo que editan los padres no lo pisa). No aprueba, no programa,
+//     no evalúa ni crea trabajos.
+//
+// LOS CONTENIDOS VIVEN SÓLO ACÁ (Mauro, 5-dic-2026): el programa completo
+// (`programa/general.documento`), los objetivos y las fichas no están en el sitio
+// público; cada versión del programa queda en `programaVersiones`.
 //
 // LO QUE EL CHICO NO VE: `objetivos`, `fichas` (con su clave), `evaluaciones`,
 // `programa`, `proyectos`, `decisiones`, `cambios`, `fichasVersiones`, `carpetas`.
@@ -146,13 +153,25 @@ service cloud.firestore {
     // ── El programa (sólo adultos; el agente lee) ───────────────────────────
     match /programa/{id} {
       allow read: if lee();
-      allow create, update: if adulto()
-        && request.resource.data.keys().hasOnly(['orientacion', 'lineas', 'version', 'uid', 'por', 'actualizado']);
+      allow create: if (adulto() || esAgente())
+        && request.resource.data.keys().hasOnly(['orientacion', 'documento', 'lineas', 'version', 'uid', 'por', 'actualizado'])
+        && (!('documento' in request.resource.data) || (request.resource.data.documento is string && request.resource.data.documento.size() <= 200000));
+      allow update: if adulto()
+        && request.resource.data.keys().hasOnly(['orientacion', 'documento', 'lineas', 'version', 'uid', 'por', 'actualizado'])
+        && (!('documento' in request.resource.data) || (request.resource.data.documento is string && request.resource.data.documento.size() <= 200000));
       allow delete: if esMauro();
+    }
+    // Cada versión del documento del programa, entera, tal como quedó: no se edita ni se borra.
+    match /programaVersiones/{id} {
+      allow read: if lee();
+      allow create: if adulto() && mio() && ahora()
+        && request.resource.data.keys().hasOnly(['version', 'documento', 'uid', 'por', 'creado'])
+        && request.resource.data.documento is string && request.resource.data.documento.size() <= 200000;
+      allow update, delete: if false;
     }
     match /objetivos/{codigo} {
       allow read: if lee();
-      allow create, update: if adulto()
+      allow create, update: if (adulto() || (esAgente() && resource == null))
         && request.resource.data.keys().hasOnly(['codigo', 'linea', 'edad', 'texto', 'equivalencias', 'activo', 'uid', 'actualizado'])
         && request.resource.data.codigo == codigo
         && request.resource.data.edad in [7, 10]
@@ -239,20 +258,21 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['kidId', 'fecha', 'asignadaId', 'fichaId', 'fichaVersion', 'tipo', 'titulo', 'enunciado', 'respuesta', 'fotos', 'miniatura', 'autoeval', 'minutos', 'reemplaza', 'uid', 'por', 'creado'])
         && request.resource.data.tipo in ['ficha', 'roli', 'proyecto', 'asamblea']
         && request.resource.data.kidId is string && fecha(request.resource.data.fecha)
-        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 4
+        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6
         && (!('miniatura' in request.resource.data) || (request.resource.data.miniatura is string && request.resource.data.miniatura.size() <= 30000));
       allow update: if false;
       allow delete: if esMauro();
     }
 
-    // Fotos reducidas (~1.000 px, JPEG) como documento: el límite de Firestore es 1 MiB. Sin Storage
+    // Fotos reducidas EN EL APARATO (hasta 1.000 px, JPEG, ~90 KB) como documento, para que el GiB gratuito alcance
+    // años con 4 fotos por chico por día (cuenta en `cupoFotos` de educacion.js). Sin Storage
     // (que puede pedir facturación). Se leen por trabajo, nunca en lista.
     match /fotos/{id} {
       allow read: if lee() || esDe(resource.data.kidId);
       allow create: if (adulto() || esDe(request.resource.data.kidId)) && mio() && ahora()
         && request.resource.data.keys().hasOnly(['kidId', 'trabajoId', 'tipo', 'datos', 'uid', 'por', 'creado'])
         && request.resource.data.tipo == 'image/jpeg'
-        && request.resource.data.datos is string && request.resource.data.datos.size() <= 800000;
+        && request.resource.data.datos is string && request.resource.data.datos.size() <= 120000;
       allow update: if false;
       allow delete: if esMauro();
     }

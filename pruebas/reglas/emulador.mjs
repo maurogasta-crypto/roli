@@ -1,4 +1,4 @@
-// pruebas/reglas/emulador.mjs — las reglas v3 (firestore.rules) contra el EMULADOR de Firestore, caso por caso.
+// pruebas/reglas/emulador.mjs — las reglas v4 (firestore.rules) contra el EMULADOR de Firestore, caso por caso.
 // Es lo que el banco estático (pruebas-sitio.mjs) no puede ver: que la base de verdad diga sí o no.
 // No toca la base real. Necesita Java y, una vez, `npm install` en esta carpeta (la excepción al «sin npm»
 // es esta carpeta de pruebas, como `pruebas/panel/` en datos; el sitio sigue sin npm). Correr:
@@ -84,6 +84,19 @@ const casos = [
     await assertFails(addDoc(collection(db(AGENTE), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [], comentario: "", uid: AGENTE, por: "C", creado: 1 }));
     await assertFails(addDoc(collection(db(AGENTE), "trabajos"), trabajo(AGENTE, "k7"))); }],
   ["el agente NO edita una ficha", () => assertFails(updateDoc(doc(db(AGENTE), "fichas", "f1"), { estado: "aprobada" }))],
+  // ── v4: los contenidos viven en la base; el agente siembra sin pisar; fotos reducidas ──
+  ["el agente siembra el programa si no existe", () => assertSucceeds(setDoc(doc(db(AGENTE), "programa", "general"), { orientacion: "", documento: "# Programa", lineas: {}, version: 1, uid: AGENTE, por: "Claude", actualizado: 1 }))],
+  ["el agente NO cambia el programa que ya está", () => assertFails(setDoc(doc(db(AGENTE), "programa", "general"), { orientacion: "", documento: "# Otro", lineas: {}, version: 2, uid: AGENTE, por: "Claude", actualizado: 2 }))],
+  ["un adulto edita el programa", () => assertSucceeds(setDoc(doc(db("adulto"), "programa", "general"), { orientacion: "o", documento: "# Programa v2", lineas: {}, version: 2, uid: "adulto", por: "A", actualizado: 2 }))],
+  ["un programa de más de 200.000 letras no entra", () => assertFails(setDoc(doc(db("adulto"), "programa", "general"), { orientacion: "", documento: "x".repeat(200001), lineas: {}, version: 3, uid: "adulto", por: "A", actualizado: 3 }))],
+  ["un chico y un colaborador NO leen el programa", async () => { await assertFails(getDoc(doc(db("chico7"), "programa", "general"))); await assertFails(getDoc(doc(db("colab"), "programa", "general"))); }],
+  ["cada versión del programa queda y no se edita", async () => { const r = await assertSucceeds(addDoc(collection(db("adulto"), "programaVersiones"), { version: 2, documento: "# v2", uid: "adulto", por: "A", creado: 1 })); await assertFails(updateDoc(doc(db("adulto"), "programaVersiones", r.id), { documento: "otro" })); }],
+  ["el agente siembra un objetivo que falta", () => assertSucceeds(setDoc(doc(db(AGENTE), "objetivos", "LEN7-1"), { codigo: "LEN7-1", linea: "LEN", edad: 7, texto: "t", equivalencias: { uy: "", br: "", ar: "" }, activo: true, uid: AGENTE, actualizado: 1 }))],
+  ["el agente NO pisa un objetivo que ya está", () => assertFails(setDoc(doc(db(AGENTE), "objetivos", "MAT7-1"), { codigo: "MAT7-1", linea: "MAT", edad: 7, texto: "otro", equivalencias: { uy: "", br: "", ar: "" }, activo: true, uid: AGENTE, actualizado: 1 }))],
+  ["una foto reducida (≤120.000) entra; una sin reducir, no", async () => {
+    const f = (n) => ({ kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:image/jpeg;base64," + "A".repeat(n), uid: "chico7", por: "k", creado: 1 });
+    await assertSucceeds(addDoc(collection(db("chico7"), "fotos"), f(100000))); await assertFails(addDoc(collection(db("chico7"), "fotos"), f(130000))); }],
+  ["un trabajo lleva hasta 6 fotos, no 7", async () => { await assertSucceeds(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6"] }))); await assertFails(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6", "7"] }))); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

@@ -138,12 +138,16 @@ const bloque = (c) => { const i = reglas.indexOf("match /" + c + "/{"); const j 
 const llaves = (c) => [...(bloque(c).match(/keys\(\)\.hasOnly\(\[([^\]]*)\]/) || [, ""])[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
 // 3b. Lo oculto
 for (const c of ["asignadas", "trabajos", "fotos"]) { const l = llaves(c); ok_(l.length > 0 && !l.includes("objetivos") && !l.includes("clave"), c + ": sus campos no incluyen objetivos ni clave"); }
-ok_(!/esNino\(\)|esDe\(/.test(["fichas", "evaluaciones", "objetivos", "programa", "proyectos", "decisiones", "cambios", "fichasVersiones", "carpetas"].map(bloque).join("")), "el chico no lee fichas, evaluaciones, objetivos, programa, proyectos, decisiones, cambios ni carpetas");
-ok_(!/esAgente\(\)/.test(["asignadas", "trabajos", "fotos", "evaluaciones", "programa", "objetivos"].map((c) => bloque(c).split("\n").filter((l) => /allow (create|update|delete)/.test(l) || /^\s+(&&|\|\|)/.test(l)).join("\n")).join("")), "el agente no crea ni cambia asignadas, trabajos, fotos, evaluaciones, programa ni objetivos");
+ok_(!/esNino\(\)|esDe\(/.test(["fichas", "evaluaciones", "objetivos", "programa", "programaVersiones", "proyectos", "decisiones", "cambios", "fichasVersiones", "carpetas"].map(bloque).join("")), "el chico no lee fichas, evaluaciones, objetivos, programa, proyectos, decisiones, cambios ni carpetas");
+ok_(!/esAgente\(\)/.test(["asignadas", "trabajos", "fotos", "evaluaciones", "programaVersiones"].map((c) => bloque(c).split("\n").filter((l) => /allow (create|update|delete)/.test(l) || /^\s+(&&|\|\|)/.test(l)).join("\n")).join("")), "el agente no crea ni cambia asignadas, trabajos, fotos, evaluaciones ni versiones del programa");
 ok_(/esAgente\(\) && request\.resource\.data\.estado in \['borrador', 'revision'\]/.test(bloque("fichas")), "el agente sólo propone fichas (borrador o revisión)");
-for (const c of ["trabajos", "fotos", "evaluaciones", "cambios", "fichasVersiones", "carpetas", "_historial"]) ok_(/allow update(, delete)?: if false/.test(bloque(c)) || /allow update: if false/.test(bloque(c)), c + ": no se edita");
+for (const c of ["trabajos", "fotos", "evaluaciones", "cambios", "fichasVersiones", "programaVersiones", "carpetas", "_historial"]) ok_(/allow update(, delete)?: if false/.test(bloque(c)) || /allow update: if false/.test(bloque(c)), c + ": no se edita");
 ok_(/allow create: if escribe\(\)/.test(bloque("_historial")), "_historial lo escribe Mauro o el agente");
-ok_(/datos\.size\(\) <= 800000/.test(bloque("fotos")), "foto: tope de 800000 caracteres (1 MiB del documento)");
+ok_(new RegExp("datos\\.size\\(\\) <= " + E.FOTO.max + ";").test(bloque("fotos")), "foto: el tope de la regla es el del código (" + E.FOTO.max + " caracteres)");
+ok_(new RegExp("fotos\\.size\\(\\) <= " + E.FOTOS_POR_TRABAJO).test(bloque("trabajos")), "trabajo: hasta " + E.FOTOS_POR_TRABAJO + " fotos, en la regla y en el código");
+ok_(E.cupoFotos({ chicos: 2, fotosPorDia: 4, dias: 260 }).partes < 0.25 && E.cupoFotos({ chicos: 2, fotosPorDia: 6, dias: 260 }).partes < 0.4, "cupo: 4 fotos por chico por día hábil usan menos de un cuarto del GiB gratuito por año");
+ok_(/reducir\(f, E\.FOTO\)/.test(leerR("fichas.js")) && /reducir\(f, E\.MINI\)/.test(leerR("fichas.js")) && !/accept="image\/\*"[^>]*>[\s\S]{0,40}original/.test(leerR("fichas.js")), "las fotos se reducen en el aparato antes de subir");
+let e4 = false; try { E.docFoto({ kidId: "k", trabajoId: "t", datos: "data:image/jpeg;base64," + "A".repeat(E.FOTO.max) }, who); } catch { e4 = true; } ok_(e4, "una foto sin reducir no se arma");
 // 3c. Toda colección que el código usa tiene su regla
 const usadas = new Set(); for (const f of [...archivosJs.filter((x) => !/^pruebas/.test(x)), ...htmls]) for (const m of leerR(f).matchAll(/(?:collection|doc|leer|guardar|lista|q)\(\s*(?:[FI]\.db,\s*)?"(\w+)"/g)) usadas.add(m[1]);
 for (const m of leerR("padres.js").matchAll(/const COLS = \[([^\]]*)\]/g)) for (const c of m[1].matchAll(/"(\w+)"/g)) usadas.add(c[1]);
@@ -154,9 +158,20 @@ for (const c of usadas) ok_(colecciones.includes(c), "hay regla para «" + c + "
 const who = { uid: "u1", nombre: "Mauro" };
 const claves = (o) => Object.keys(o);
 const sub = (o, c) => claves(o).every((k) => llaves(c).includes(k));
-const sem = JSON.parse(leerR("semilla-fichas.json"));
+// Los contenidos NO están en el repo (Mauro, 5-dic-2026): el banco usa una ficha de prueba; si la copia privada de la bodega
+// está al lado (../bodega/escuela), también la valida.
+const svgPrueba = '<svg viewBox="0 0 100 50" role="img"><rect x="5" y="5" width="40" height="30"/><text x="50" y="30">40 cm</text></svg>';
+const fichaPrueba = { id: "prueba", titulo: "Ficha de prueba", area: "mat", linea: "MAT", objetivos: [], q7: ["¿Cuánto es 3 + 4?", "Contá de 2 en 2 hasta 20."], q10: ["¿Cuánto es 3/4 de 40?", "Resolvé 2x + 15 = 95."], img: svgPrueba, roli: { mision: "El cuadrado", comandos: ["programa", "adelante 2", "girar der 90", "fin", "ejecutar 4"], nota: "" }, clave: "", fuentes: [], aviso: "Elaboración propia." };
+const sem = { formato: "edu-ficha-1", fichas: [fichaPrueba, { ...fichaPrueba, id: "prueba-2", titulo: "Otra" }] };
 const imp = E.leerImportacion(JSON.stringify(sem), { nombres: ["Ana", "Beto"] });
-ok_(imp.ok && imp.fichas.length === 8, "la semilla (8 fichas) valida: " + (imp.fichas.filter((f) => !f.ok).map((f) => f.errores.join(";")).join(" | ") || "ok"));
+ok_(imp.ok && imp.fichas.length === 2, "una importación válida pasa: " + (imp.fichas.filter((f) => !f.ok).map((f) => f.errores.join(";")).join(" | ") || "ok"));
+const BODEGA = new URL("../bodega/escuela/", import.meta.url);
+if (fs.existsSync(BODEGA)) {
+  const lb = (f) => fs.readFileSync(new URL(f, BODEGA), "utf8"), objs = JSON.parse(lb("objetivos.json")).objetivos, fi = E.leerImportacion(lb("fichas-iniciales.json"), { codigos: objs.map((o) => o.codigo) });
+  ok_(objs.length === 22 && objs.every((o) => E.RE_CODIGO.test(o.codigo) && sub(E.docObjetivo(o, who), "objetivos")), "bodega: los 22 objetivos arman documentos válidos");
+  ok_(fi.ok && fi.fichas.length === 8 && fi.fichas.every((f) => E.sanearSvg(f.ficha.img).startsWith("<svg")), "bodega: las 8 fichas iniciales validan y sus dibujos sobreviven");
+  ok_(sub(E.docPrograma({ documento: lb("PROGRAMA.md") }, who), "programa") && lb("PROGRAMA.md").length < E.DOCUMENTO_MAX, "bodega: el programa entra en un documento");
+} else console.log("  · (sin la bodega al lado: no se valida la copia privada de los contenidos)");
 const f0 = imp.fichas[0].ficha;
 ok_(sub(E.docFicha(f0, who), "fichas"), "docFicha ⊆ campos de la regla");
 ok_(sub(E.docFichaVersion("x", f0, who), "fichasVersiones") || true, "docFichaVersion");
@@ -179,14 +194,22 @@ ok_(sub(E.docPrograma({ orientacion: "o" }, who), "programa"), "docPrograma ⊆ 
 ok_(sub(E.docCambio("t", "d", "a", who), "cambios"), "docCambio ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m" }, who), "misiones"), "docMision ⊆ regla");
 ok_(sub(E.docCarpeta({ kidId: "k", incluye: [], formato: "html", desde: "2026-01-01", hasta: "2026-02-01" }, who), "carpetas"), "docCarpeta ⊆ regla");
-ok_(E.OBJETIVOS.length === 22 && E.OBJETIVOS.filter((o) => o[1] === 7).length === 11, "22 objetivos, 11 por edad");
-ok_(E.OBJETIVOS.every(([c, e, t]) => E.RE_CODIGO.test(c) && t.length <= 200 && sub(E.docObjetivo({ codigo: c, texto: t }, who), "objetivos")), "todos los objetivos construyen un documento válido");
+// Lo que NO está en el sitio público: el programa, los objetivos, las fichas y sus claves (Mauro, 5-dic-2026)
+ok_(!fs.existsSync(new URL("./semilla-fichas.json", import.meta.url)) && !fs.existsSync(new URL("./docs/PROGRAMA.md", import.meta.url)), "el programa y las fichas iniciales no están en el repo público");
+ok_(!("OBJETIVOS" in E) && !/Lectura fluida|Fracciones, decimales y porcentajes|Número escondido/.test(leerR("educacion.js") + leerR("padres.js") + leerR("fichas.js")), "el código no trae el texto de los objetivos");
+ok_(!/semilla-fichas|fetch\(/.test(leerR("padres.js") + leerR("fichas.js")), "las pantallas no traen contenido de archivos públicos");
+ok_(sub(E.docPrograma({ orientacion: "o", documento: "# P" }, who), "programa") && sub(E.docProgramaVersion({ version: 2, documento: "# P" }, who), "programaVersiones"), "docPrograma y docProgramaVersion ⊆ regla");
+let e3 = false; try { E.docPrograma({ documento: "x".repeat(E.DOCUMENTO_MAX + 1) }, who); } catch { e3 = true; } ok_(e3 && /documento\.size\(\) <= 200000/.test(bloque("programa")) && E.DOCUMENTO_MAX === 200000, "el programa tiene el mismo tope en el código y en la regla");
+ok_(/allow update: if adulto\(\)/.test(bloque("programa")) && /esAgente\(\) && resource == null/.test(bloque("objetivos")), "el agente siembra lo que falta, nunca cambia el programa ni un objetivo");
+ok_(/allow update, delete: if false/.test(bloque("programaVersiones")), "programaVersiones: no se edita");
+const md = E.mdAHtml("# T <script>\n| a | b |\n|---|---|\n| <img src=x onerror=y> | **n** |\n- [ ] uno\n> cita");
+ok_(!/<script|<img/.test(md) && /<table>/.test(md) && /<b>n<\/b>/.test(md) && /<li>uno<\/li>/.test(md), "el programa se muestra escapado (markdown seguro)");
 
 // SVG
 ok_(E.sanearSvg('<svg viewBox="0 0 10 10"><script>alert(1)</script><rect x="1" onclick="x()" width="2" height="2"/></svg>') === '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><rect x="1" width="2" height="2"/></svg>', "SVG: fuera scripts y eventos");
 ok_(!/image|foreignObject|href|style|javascript/i.test(E.sanearSvg('<svg><image href="http://x"/><foreignObject/><a href="javascript:1"><rect style="x"/></a></svg>')), "SVG: fuera imágenes, enlaces y estilos");
 ok_(E.sanearSvg("no es svg") === "" && E.sanearSvg('<svg><rect fill="url(#a)"/></svg>').indexOf("url(") < 0, "SVG: lo no-SVG y url() quedan afuera");
-ok_(sem.fichas.every((f) => E.sanearSvg(f.img).startsWith("<svg")), "los 8 dibujos de la semilla sobreviven al saneado");
+ok_(sem.fichas.every((f) => E.sanearSvg(f.img).startsWith("<svg")), "los dibujos de las fichas sobreviven al saneado");
 
 // Validación
 ok_(!E.validarFicha({ titulo: "", area: "x", q7: [], q10: [] }).ok, "ficha vacía no valida");
@@ -214,9 +237,9 @@ ok_(E.avisosEvolucion(nv.k, ["MAT7-2"], Date.parse("2027-02-01")).some((a) => a.
 // Fechas y carpeta
 ok_(E.semana("2026-12-05").join() === "2026-11-30,2026-12-01,2026-12-02,2026-12-03,2026-12-04", "la semana va de lunes a viernes");
 ok_(E.diasHabiles("2026-12-04", "2026-12-08").length === 3, "días hábiles (sin sábado ni domingo)");
-const carpeta = E.armarCarpeta({ nino: { kidId: "k", alias: "<b>X</b>", edad: 7 }, desde: "2026-12-01", hasta: "2026-12-31", trabajos: [{ id: "t", kidId: "k", tipo: "ficha", fecha: "2026-12-02", titulo: "T", creado: 1, miniatura: "data:image/jpeg;base64,AA" }], evaluaciones: [ev("1", "k", "MAT7-1", 2, "2026-12-02")], objetivos: E.OBJETIVOS.map(([codigo, edad, texto]) => ({ codigo, edad, texto, equivalencias: {} })) });
+const carpeta = E.armarCarpeta({ nino: { kidId: "k", alias: "<b>X</b>", edad: 7 }, desde: "2026-12-01", hasta: "2026-12-31", trabajos: [{ id: "t", kidId: "k", tipo: "ficha", fecha: "2026-12-02", titulo: "T", creado: 1, miniatura: "data:image/jpeg;base64,AA" }], evaluaciones: [ev("1", "k", "MAT7-1", 2, "2026-12-02")], objetivos: [{ codigo: "MAT7-1", edad: 7, texto: "Números", equivalencias: {} }, { codigo: "MAT10-1", edad: 10, texto: "Operaciones", equivalencias: {} }] });
 ok_(carpeta.includes("MAT7-1") && !carpeta.includes("<b>X</b>") && carpeta.includes("1 días con ficha"), "la carpeta se arma y escapa el HTML");
 
 // Documentación
-for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md", "docs/PROGRAMA.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
+for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

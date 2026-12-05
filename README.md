@@ -11,19 +11,21 @@
 | `roli_misiones.html` · `roli_escuela.html` | Las misiones y «Roli va a la escuela», estáticas |
 | `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
 | `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |
-| `firestore.rules` | Reglas v3 de `roli-467a4` (plantilla con `TU-UID-ACA` y `UID-DEL-AGENTE`) |
-| `docs/PROGRAMA.md` | El programa pedagógico (objetivos, registro, evolución, puente con Roli) |
+| `firestore.rules` | Reglas v4 de `roli-467a4` (plantilla con `TU-UID-ACA` y `UID-DEL-AGENTE`) |
+| `herramientas/cargar-contenido.mjs` | Lleva los contenidos de la copia privada (repo `bodega`) a la base; sólo crea lo que falta |
 
 **Quién ve qué** (una ficha `usuarios/{uid}` por persona, la escribe sólo Mauro): **admin** (Mauro) y **adulto** → la escuela y Roli · **colaborador** → sólo Roli · **nino** → sólo su ficha del día y sus trabajos; no ve objetivos, claves, evaluaciones ni los nombres de `jugadores`/`partidas` · **agente** (Claude) → lee todo y, en la escuela, sólo *propone* fichas.
 
-**Nada sensible vive en este repositorio** (es público): fichas, objetivos, claves, trabajos, fotos, evaluaciones, jugadores y partidas están en Firestore. Acá hay código, reglas con marcadores y una semilla de 8 fichas de ejemplo sin datos de nadie.
+**Ni datos ni contenidos viven en este repositorio** (es público): el programa general, los objetivos, las fichas y sus claves, los trabajos, las fotos, las evaluaciones, los jugadores y las partidas están en Firestore; el programa se lee y se edita en padres → Programa. Acá hay sólo código y reglas con marcadores.
+
+**Fotos**: se sacan desde la ficha del día (hasta 6 por trabajo, de a una) y se reducen en el aparato antes de subir: ~1.000 px y unos 80–90 KB cada una. Con 4 fotos por chico por día hábil se usa como mucho ~24 % del GiB gratuito de la base por año; padres → Inicio muestra cuánto va.
 
 ### Puesta en marcha de la escuela (una sola vez)
-1. **Publicar las reglas v3** (`firestore.rules`): panel → Sitios → Roli → «Copiar para publicar» (pone los UID) → consola de Firebase de `roli-467a4` → Firestore → Reglas. Después, `node pruebas-reglas-vivas.mjs`.
+1. **Publicar las reglas v4** (`firestore.rules`): panel → Sitios → Roli → «Copiar para publicar» (pone los UID) → consola de Firebase de `roli-467a4` → Firestore → Reglas. Después, `node pruebas-reglas-vivas.mjs` y cargar los contenidos: `node herramientas/cargar-contenido.mjs --desde ../bodega/escuela --aplicar` (el programa, 22 objetivos y 8 fichas en revisión).
 2. Entrar a `padres.html` con la cuenta de Mauro (la ficha admin ya existe). «Chicos y accesos»: cargar a los chicos (cómo se los llama y la edad, 7 o 10) y dar acceso a cada cuenta (adulto, colaborador o nino con su chico).
-3. Programa → «Cargar los 22 objetivos»; Importar → «Cargar las 8 fichas iniciales». Revisar cada ficha (objetivo, clave, fuente), **aprobarla** y programarla en el Cronograma.
+3. Revisar cada ficha (objetivo, clave, fuente), **aprobarla** y programarla en el Cronograma. Fichas nuevas: Importar (pegando el JSON que arma Claude) o «+ Nueva ficha».
 
-Pendiente de verificar: las equivalencias con UY/BR/AR y las citas legales o curriculares de `docs/PROGRAMA.md` (ninguna contrastada con las fuentes oficiales).
+Pendiente de verificar: las equivalencias con UY/BR/AR y las citas legales o curriculares del programa (ninguna contrastada con las fuentes oficiales).
 
 ---
 

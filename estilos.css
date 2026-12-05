@@ -1,4 +1,4 @@
-/* estilos.css — sello estilos-2 (5-dic-2026: las clases de la puerta común, acceso.js). Claro/oscuro por prefers-color-scheme.
+/* estilos.css — sello estilos-3 (5-dic-2026: el programa leído desde la base; estilos-2: la puerta común). Claro/oscuro por prefers-color-scheme.
    Lo usan index.html, padres.html y fichas.html; roli.html y jugar.html tienen su propio estilo (el de Roli). */
 :root{--bg:#f6f4ef;--card:#fff;--tx:#1f2430;--mut:#667;--bd:#ddd8cc;--pri:#2f6f4f;--priTx:#fff;--mal:#b3261e;--ok:#2f6f4f;--aviso:#fff4d6}
 @media(prefers-color-scheme:dark){:root{--bg:#14181c;--card:#1d2328;--tx:#e8ebe8;--mut:#9aa6a0;--bd:#2f3a40;--pri:#58b98a;--priTx:#10201a;--mal:#ff8a80;--ok:#58b98a;--aviso:#3a3216}}
@@ -36,5 +36,6 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--bd
 .n1{background:#f3d9a4}.n2{background:#bfe0a8}.n3{background:#6fbf8e}
 .kid h1{font-size:1.5rem}.kid .item{font-size:1.2rem;padding:.7rem;border-bottom:1px solid var(--bd)}
 .kid button.grande{font-size:1.2rem;padding:.8rem 1.2rem}
+.programa{max-width:72ch}.programa h2{font-size:1.25rem;margin:1.2rem 0 .4rem}.programa h3{font-size:1.08rem;margin:1rem 0 .3rem}.programa table{margin:.5rem 0;display:block;overflow-x:auto}.programa blockquote{margin:.5rem 0;padding:.3rem .8rem;border-left:3px solid var(--bd);color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.card{transition:box-shadow .15s}}
 @media print{header.top,nav.tabs,.noprint{display:none}body{background:#fff;color:#000}}
