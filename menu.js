@@ -1,0 +1,22 @@
+/* menu.js — la barra COMÚN de la app de los padres. Sello: menu-1 (5-dic-2026, Mauro: «demasiadas aplicaciones separadas […]
+   integrar […] en una sola»). Son DOS apps: la de los chicos (Casa de Puntos, la APK) y ésta, la de los padres, que reúne la escuela y
+   todo Roli. Cada página de ésta la carga (diferida) y queda con la misma barra arriba; se instala UNA sola vez (manifest-padres.json,
+   con alcance en toda la carpeta), así que moverse entre secciones no sale de la app. No usa la base ni la red, y no guarda nada. */
+(() => {
+  const SECCIONES = [
+    ["🧑‍🏫", "Escuela", "padres.html"], ["🤖", "Roli", "roli.html"], ["▶", "Jugar", "jugar.html"],
+    ["🗺️", "Misiones", "roli_misiones.html"], ["🏫", "Roli en la escuela", "roli_escuela.html"], ["👀", "Ficha del chico", "fichas.html"],
+  ];
+  const aca = location.pathname.split("/").pop() || "index.html";
+  const css = document.createElement("style");
+  css.textContent = "#menu-padres{position:sticky;top:0;z-index:40;display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:#2f6f4f;-webkit-overflow-scrolling:touch;scrollbar-width:none}"
+    + "#menu-padres::-webkit-scrollbar{display:none}"
+    + "#menu-padres a{flex:none;display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;color:#fff;text-decoration:none;font:600 .9rem/1.1 system-ui,sans-serif;white-space:nowrap;border:2px solid transparent}"
+    + "#menu-padres a[aria-current=page]{background:#fff;color:#1e4a35}"
+    + "#menu-padres a:focus-visible{outline:3px solid #ffd166;outline-offset:1px}";
+  const nav = document.createElement("nav");
+  nav.id = "menu-padres"; nav.setAttribute("aria-label", "Secciones de la app de los padres");
+  nav.innerHTML = SECCIONES.map(([e, t, h]) => '<a href="' + h + '"' + (h === aca ? ' aria-current="page"' : "") + "><span aria-hidden=\"true\">" + e + "</span>" + t + "</a>").join("");
+  const poner = () => { document.head.appendChild(css); document.body.insertBefore(nav, document.body.firstChild); };
+  if (document.body) poner(); else addEventListener("DOMContentLoaded", poner);
+})();

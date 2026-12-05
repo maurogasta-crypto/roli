@@ -30,7 +30,7 @@ instalables de cada interfaz».
   revisión que nadie tocó). Los comandos `di …` y `derecha 0,5` están bien: el firmware tiene `di` y cambia la coma por punto.
 - **La ficha del lunes** (`lunes-semillas`, en `bodega/escuela/fichas-lunes.json`) ya está en la base, en revisión: una sola por día
   (`asignadas` es fecha_chico), con la rutina del lunes (asamblea, Matemática con Roli, Ciencias Naturales).
-- **Apps instalables**: Padres, Mi ficha, Roli, A jugar (manifest + `sw.js` + `instalar.js`); Chromium las da por instalables sin
+- **Dos apps** (5-dic, Mauro: «demasiadas aplicaciones separadas»): los chicos usan la APK de Casa de Puntos (con la ficha del día adentro) y los padres UNA app instalable (`manifest-padres.json`, alcance en toda la carpeta) con la barra `menu.js` entre Escuela, Roli, Jugar, Misiones, Roli en la escuela y la vista del chico. Antes eran cuatro manifests (Padres, Mi ficha, Roli, A jugar); se sacaron.
   errores. En el panel, `sitio.guias` de `proyectos/roli` las lista con «📲».
 - Los chicos (`ninos/`) están completos (cómo se los llama, edad, activos); los intereses están vacíos (opcional). **Todavía no
   tienen cuenta**: sin una ficha `nino` no entran a «Mi ficha» (pendiente `roli:E2`).

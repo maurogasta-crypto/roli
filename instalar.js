@@ -1,7 +1,7 @@
-/* instalar.js — hace INSTALABLE la página que lo carga (Padres, Mi ficha, Roli, A jugar) y, cuando el navegador lo
+/* instalar.js — registra el service worker y, en la página con manifest (padres.html), ofrece instalar (la app de los padres) y, cuando el navegador lo
    permite, muestra un botón «📲 Instalar». Sello: instalar-1 (5-dic-2026). Script común, diferido: si falla, la
    página anda igual. Sin animaciones (prefers-reduced-motion no tiene nada que apagar). El manifest de cada página
-   va en su <head>; el service worker es uno (sw.js) para las cuatro. En iPhone: Compartir → «Agregar a inicio». */
+   va en su <head>; el service worker es uno (sw.js) para la de los padres. En iPhone: Compartir → «Agregar a inicio». */
 (() => {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   let pedido = null;

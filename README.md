@@ -12,7 +12,7 @@
 | `roli_escuela.html` | «Roli va a la escuela»: con login, lee las misiones de `misiones/` (se editan en padres → Roli) |
 | `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
 | `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |
-| `manifest-*.json` · `iconos/` · `instalar.js` · `sw.js` | Las cuatro apps instalables: Padres, Mi ficha, Roli y A jugar (los íconos salen de `iconos/*.svg` con `node herramientas/iconos.mjs`) |
+| `manifest-padres.json` · `iconos/` · `instalar.js` · `menu.js` · `sw.js` | La ÚNICA app instalable de este sitio: la de los padres (escuela + Roli, unidas por la barra `menu.js`); la de los chicos es la APK de Casa de Puntos. Los íconos salen de `iconos/*.svg` con `node herramientas/iconos.mjs` |
 | `firestore.rules` | Reglas v5 de `roli-467a4` (plantilla con `TU-UID-ACA` y `UID-DEL-AGENTE`) |
 | `herramientas/cargar-contenido.mjs` | Lleva los contenidos de la copia privada (repo `bodega`) a la base; sólo crea lo que falta |
 

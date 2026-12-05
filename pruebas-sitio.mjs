@@ -283,14 +283,20 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
     ok_(/p\.equals\("\/roli\/fichas\.html"\)/.test(ma) && /onShowFileChooser/.test(ma), "la APK abre la ficha adentro y deja elegir o sacar fotos");
   } else console.log("  · (sin casapuntos al lado: no se compara la cara ni el enlace)");
 }
-// Las cuatro apps instalables (5-dic-2026): manifest, íconos, el botón y un solo service worker que no toca lo público
+// UNA sola app instalable en este sitio (5-dic-2026, Mauro: «demasiadas aplicaciones separadas»): la de los padres, con una barra común
+// (menu.js) para pasar de la escuela a Roli. La de los chicos es la APK de Casa de Puntos. Un solo service worker que no toca lo público.
 { const sw = leerR("sw.js"), shell = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
-  for (const a of ["padres", "fichas", "roli", "jugar"]) {
-    const m = JSON.parse(leerR("manifest-" + a + ".json")), h = leerR(a + ".html");
-    ok_(m.start_url === a + ".html" && m.display === "standalone" && m.name && m.short_name && m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable") && m.icons.every((i) => fs.existsSync(new URL(i.src, import.meta.url))), "app " + a + ": manifest completo y sus íconos existen");
-    ok_(h.includes('href="manifest-' + a + '.json"') && h.includes('src="instalar.js"') && fs.existsSync(new URL("iconos/" + a + ".svg", import.meta.url)) && new RegExp('theme-color" content="' + m.theme_color + '"').test(h), "app " + a + ": la página lleva su manifest, el botón, su color y el SVG fuente");
-  }
-  ok_(shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "todo lo de SHELL existe");
+  const m = JSON.parse(leerR("manifest-padres.json")), h = leerR("padres.html");
+  ok_(m.start_url === "padres.html" && m.scope === "./" && m.display === "standalone" && m.name && m.short_name && m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable") && m.icons.every((i) => fs.existsSync(new URL(i.src, import.meta.url))), "app de los padres: manifest completo (alcance en toda la carpeta) y sus íconos existen");
+  ok_(h.includes('href="manifest-padres.json"') && h.includes('src="instalar.js"') && fs.existsSync(new URL("iconos/padres.svg", import.meta.url)) && new RegExp('theme-color" content="' + m.theme_color + '"').test(h), "padres.html lleva el manifest, el botón, su color y el SVG fuente");
+  const manifests = fs.readdirSync(new URL(".", import.meta.url)).filter((f) => /^manifest.*\.json$/.test(f));
+  ok_(manifests.length === 1, "hay UN solo manifest (una sola app instalable): " + manifests.join(", "));
+  for (const f of ["roli.html", "jugar.html", "fichas.html"]) ok_(!/rel="manifest"/.test(leerR(f)), f + " es una sección o una vista, no una app aparte");
+  const menu = leerR("menu.js");
+  ok_(!/firebase|localStorage|sessionStorage|fetch\(/i.test(menu), "menu.js no toca Firebase, ni guarda, ni pide nada");
+  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
+  ok_(menu.includes('"fichas.html"'), "la barra lleva la vista del chico");
+  ok_(shell.includes("menu.js") && shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "menu.js está en SHELL y todo lo de SHELL existe");
   ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
   ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
   for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
