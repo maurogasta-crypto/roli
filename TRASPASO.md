@@ -31,9 +31,9 @@ instalables de cada interfaz».
 - **La ficha del lunes** (`lunes-semillas`, en `bodega/escuela/fichas-lunes.json`) ya está en la base, en revisión: una sola por día
   (`asignadas` es fecha_chico), con la rutina del lunes (asamblea, Matemática con Roli, Ciencias Naturales).
 - **Dos apps** (5-dic, Mauro: «demasiadas aplicaciones separadas»): los chicos usan la APK de Casa de Puntos (con la ficha del día adentro) y los padres UNA app instalable (`manifest-padres.json`, alcance en toda la carpeta) con la barra `menu.js` entre Escuela, Roli, Jugar, Misiones, Roli en la escuela y la vista del chico. Antes eran cuatro manifests (Padres, Mi ficha, Roli, A jugar); se sacaron.
-  errores. En el panel, `sitio.guias` de `proyectos/roli` las lista con «📲».
+  errores. En el panel, `proyectos/roli` muestra sólo las dos apps: la de los padres (`sitio.guias`) y la APK de los chicos (`sitio.descarga`).
 - Los chicos (`ninos/`) están completos (cómo se los llama, edad, activos); los intereses están vacíos (opcional). **Todavía no
-  tienen cuenta**: sin una ficha `nino` no entran a «Mi ficha» (pendiente `roli:E2`).
+  tienen cuenta**: sin una ficha `nino` no entran a la ficha del día (pendiente `roli:E2`).
 
 ## 0 quater · «Roli va a la escuela» pasa a la base: reglas v5 (5-dic-2026)
 
