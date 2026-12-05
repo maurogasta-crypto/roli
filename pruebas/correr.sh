@@ -13,6 +13,8 @@ for m in 2 3; do
   g++ -fsyntax-only -x c++ -I. -include Arduino.h /tmp/roli_t.ino 2>&1 | head -5
   [ "${PIPESTATUS[0]}" = 0 ] && echo "  ok   compila el mapa de pines $m" || { echo "  MAL  mapa $m"; mal=1; }
 done
+g++ -fsyntax-only -Wall -x c++ -I. -include Arduino.h ../firmware/roli_test_componentes/roli_test_componentes.ino 2>&1 | head -5
+[ "${PIPESTATUS[0]}" = 0 ] && echo "  ok   compila la prueba de componentes (roli_test_componentes)" || { echo "  MAL  roli_test_componentes"; mal=1; }
 sed "s/#define NIVEL [0-9]/#define NIVEL 6/" ../firmware/roli_programa.ino > /tmp/roli_sk.ino
 for s in sim sim_ex sim_zig sim_kick sim_probar sim_bat sim_calibrar; do
   g++ -x c++ -I. $s.cpp -o /tmp/roli_$s -DSKETCH='"/tmp/roli_sk.ino"' 2>&1 | head -3

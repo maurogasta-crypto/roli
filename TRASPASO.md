@@ -130,7 +130,8 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko (10) y Kala (7) para apren
 - **Sensor trasero HC-SR04** (fijo, sin servo): Trig A3, Echo A4.
 - **Bluetooth BLE:** módulo en 11 (RX) y 12 (TX), 9600. Aparece como "HC-06" pero es BLE (servicio FFE0/FFE1). Una conexión a la vez: el celular tiene que estar desconectado. Sin divisor 1k/2k en el RX del módulo (anda).
 - **Energía:** 2×18650 en serie (7,4–8,4 V) a los bornes 12V y GND del L298N, y en paralelo al VIN y GND del Arduino. El regulador del Arduino alimenta el arnés de 5 V (sensores, encoders, zumbador, BLE); desde el 18-nov el **servo come del borne 5V del L298N** (su regulador, que estaba libre), así sus picos no reinician el Arduino; los GND, unidos. Sin protoboard: arneses soldados (`docs/CABLEADO.md`). Encoders en 2 y 3, zumbador en 8, medidor de batería en A2 (10k/10k). USB y baterías juntos es seguro.
-- **Pines libres:** 2, 4, 7, 8, 13 (el 13 es el LED de la placa) y A2 (reservado al medidor de batería) y A5.
+- **Pines ocupados desde el 18-nov:** 2 y 3 (encoders), 7 (servo), 8 (zumbador), A2 (medidor de batería). **Libres:** 4, 13 (el LED de la placa) y A5; 0 y 1 nunca (son del USB).
+- **Medidor de batería (5-dic-2026):** en el robot estaba **mal armado**: el cable de A2 salía de una PUNTA de la tira de resistencias y el + de la batería estaba en el MEDIO, así que A2 recibía la batería entera (7–8 V; el pin aguanta 5 V). Mauro lo desarmó y vuelve a cablear todo. Cómo se arma bien, cómo se mide antes de enchufar (A2↔GND tiene que dar 10 kΩ; 20 kΩ es el error) y todas las etapas hasta cargar el programa: **`armar.html`** (sección «🔧 Armar a Roli» de la app de los padres). Para aislar la falla de carga: `firmware/roli_test_componentes/` (una letra por componente en el Monitor Serie).
 
 ## 4 · Parámetros calibrados en el robot
 
@@ -148,7 +149,7 @@ Están al principio del `.ino`. Los puso Mauro probando; **no se pisan**, salvo 
 | `MARGEN_TRAS_FRENO` | 10 | cm extra que exige `explorar` para reanudar |
 | `TRIG` / `ECHO` | A0 / A1 | si `distancia` siempre dice "no veo nada", se invierten |
 | `HAY_SENSOR_TRASERO` | `true` | |
-| `HAY_MEDIDOR_BATERIA` | `false` | el divisor no está armado |
+| `HAY_MEDIDOR_BATERIA` | `true` (18-nov) | el divisor se armó mal (ver § 3, 5-dic): rearmarlo con `armar.html` antes de confiar en `bateria` |
 
 ## 5 · Qué se probó y qué no
 
@@ -160,7 +161,7 @@ Están al principio del `.ino`. Los puso Mauro probando; **no se pisan**, salvo 
 
 1. Probar y cerrar los dos sensores (`distancia`, `distancia atras`) y el barrido.
 2. Calibrar `GIRO_MS_POR_GRADO` con `girar der 90` y `calibrar giro mas|menos`. **Probar en el robot el cero nuevo** (90/84, kick 160, enderezado) y ajustarlo con `calibrar` y `desvio`; al final, `calibrar guardar` y `calibrar exportar` para llevar la lista al chat.
-3. Medidor de batería: divisor de dos resistencias de 10 kΩ de VIN a A2 y de A2 a GND, y poner `HAY_MEDIDOR_BATERIA = true`.
+3. Medidor de batería: **rearmarlo** (5-dic: estaba con A2 en una punta) — + batería –10 kΩ– **MEDIO → A2** –10 kΩ– GND; medir antes de enchufar (`armar.html`, etapa 6). El firmware ya tiene `HAY_MEDIDOR_BATERIA = true`.
 4. Cargar las 2 celdas: el módulo TP4056 es de una sola celda (4,2 V); la batería en serie necesita cargar cada celda por separado o un cargador 2S con protección.
 5. Ir derecho de verdad: sin sensor de giro no hay forma de detectar un motor forzando. Lo que funcionaría es un **giroscopio MPU-6050** (I2C en A4/A5; habría que mover el Echo trasero a otro pin libre) o encoders. Un sensor de corriente sólo detecta trabas.
 6. ~~Actualizar el manual y la guía del nivel 3~~ **Hecho el 14-nov-2026**: manual (14 páginas, con la página «Roli se ajusta: calibrar»), guía del nivel 3 y guía NUEVA del nivel 6 (`docs/`, fuentes en `docs/fuente/`). Falta que Mauro las lea en papel y diga qué cambia; `explorar`, el sensor trasero y los golpes de arranque siguen sin confirmarse en el robot.

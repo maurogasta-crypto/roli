@@ -9,6 +9,7 @@
 | `fichas.html` + `fichas.js` + `chicos.css` | La ficha del día del chico (sin objetivo ni clave), con fotos y entrega, con la cara de Casa de Puntos; se abre desde su tarjeta «📘 La ficha de hoy» (`?chico=<nombre>&desde=puntos`). Rol **casa**: el chico se elige arriba; los adultos la ven en vista previa |
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
 | `roli_misiones.html` | Las misiones de los niveles (estática) |
+| `armar.html` | **Armar y revisar a Roli** (estática): aislar la falla de carga, el código de colores, el mapa de pines, módulo por módulo con su color y su prueba, el medidor de batería dibujado bien y mal (con la medición que delata el error del 5-dic), la laptop y cargar el programa. Sección «🔧 Armar a Roli» de la app de los padres |
 | `roli_escuela.html` | «Roli va a la escuela»: con login, lee las misiones de `misiones/` (se editan en padres → Roli) |
 | `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
 | `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |
@@ -40,6 +41,7 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para
 | Carpeta | Qué es |
 |---|---|
 | `firmware/roli_programa.ino` | El programa del Arduino. Seis niveles: se desbloquean cambiando `#define NIVEL` (1 a 6) |
+| `firmware/roli_test_componentes/` | La prueba de componentes (5-dic-2026): una letra por componente en el Monitor Serie, para conectar de a un módulo y encontrar la falla. Mismos pines que el programa (el banco lo compara) |
 | `laptop/` | La consola en Python (`consola_robot.py`), `roli.sh` para abrirla y los scripts que arreglan el Bluetooth de la laptop |
 | `docs/` | El manual para Yacko y Kala y las guías de actividades de los niveles 3 y 6 (PDF, al día con el firmware del 14-nov-2026) |
 
@@ -62,11 +64,11 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para
 - **Zumbador** (se activa con LOW): I/O → **8**; dos pitidos al despertar
 - **Medidor de batería**: VIN –10 kΩ– **A2** –10 kΩ– GND (`HAY_MEDIDOR_BATERIA = true`); `bateria` e `info` lo dicen
 - Baterías 2×18650 en serie a 12V/GND del L298N y a VIN/GND del Arduino
-- Sin protoboard: los 5 V y los GND compartidos van en **arneses con empalmes soldados**. La guía paso a paso para hacerlo con los chicos, con el código de colores: [`docs/CABLEADO.md`](docs/CABLEADO.md)
+- Sin protoboard: los 5 V y los GND compartidos van en **arneses con empalmes soldados**. La guía paso a paso para hacerlo con los chicos, con el código de colores: [`docs/CABLEADO.md`](docs/CABLEADO.md); **la versión para usar en la mesa, con dibujos y tildes: [armar.html](https://maurogasta-crypto.github.io/roli/armar.html)**
 
 ## Cómo se carga
 
-1. En el Arduino IDE abrí `firmware/roli_programa.ino`, elegí el nivel y subilo por USB.
+1. En el Arduino IDE abrí `firmware/roli_programa.ino`, elegí el nivel y subilo por USB, **con la batería sacada**. La laptop, una sola vez (IDE, permiso `dialout`, `brltty`, la consola): `armar.html`, etapa 9.
 2. En la laptop: `bash laptop/roli.sh` abre la consola (`roli>`). Con `teclado` se maneja con las flechas.
 
 ## Ajustes calibrados en el robot real
@@ -77,7 +79,7 @@ Centro del servo (`SERVO_FRENTE`, `SERVO_IZQ`, `SERVO_DER`), velocidades inicial
 
 ## Pendiente
 
-- Medidor de batería (dos resistencias de 10 kΩ en A2; `HAY_MEDIDOR_BATERIA`)
+- Medidor de batería: **rearmarlo** (5-dic-2026 estaba con A2 en una punta de la tira, no en el medio; `armar.html`, etapa 6)
 - Cargador de la batería de 2 celdas
 - Giroscopio (MPU-6050) para ir derecho
 

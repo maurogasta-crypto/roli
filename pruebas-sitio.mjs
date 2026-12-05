@@ -294,10 +294,24 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   for (const f of ["roli.html", "jugar.html", "fichas.html"]) ok_(!/rel="manifest"/.test(leerR(f)), f + " es una sección o una vista, no una app aparte");
   const menu = leerR("menu.js");
   ok_(!/firebase|localStorage|sessionStorage|fetch\(/i.test(menu), "menu.js no toca Firebase, ni guarda, ni pide nada");
-  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
+  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html", "armar.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
   ok_(menu.includes('"fichas.html"'), "la barra lleva la vista del chico");
   ok_(shell.includes("menu.js") && shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "menu.js está en SHELL y todo lo de SHELL existe");
   ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
   ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
-  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
+  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
+// La guía de armado (armar.html, 5-dic-2026): sus pines son los del programa (MAPA_PINES 1), el medidor de batería se dibuja BIEN y MAL
+// (el error del 4/5-dic: A2 en una punta de la tira), y la prueba de componentes que ofrece existe y usa los mismos pines.
+{ const g = leerR("armar.html"), ino = leerR("firmware/roli_programa.ino"), test = leerR("firmware/roli_test_componentes/roli_test_componentes.ino");
+  const mapa1 = ino.slice(ino.indexOf("#if MAPA_PINES == 1"), ino.indexOf("#elif MAPA_PINES == 2"));
+  const val = (re, txt = ino) => { const m = txt.match(re); return m && m[1]; };
+  const pines = { "Servo · señal": val(/SERVO_PIN = (\w+);/), "Zumbador · I/O": val(/byte ZUMBADOR = (\w+);/), "Encoder <b>izquierdo</b> · DO": val(/ENC_IZQ = (\w+)/), "Encoder <b>derecho</b> · DO": val(/ENC_DER = (\w+);/),
+    "Bluetooth · TXD": val(/miBT\((\d+),/), "Bluetooth · RXD": val(/miBT\(\d+, (\d+)\)/), "<b>El MEDIO</b> de las dos resistencias": val(/PIN_BATERIA = (\w+);/) };
+  for (const [que, pin] of Object.entries(pines)) { const fila = (g.match(new RegExp('<tr><td><span class="pin">' + pin + '</span></td><td>' + que.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))) || [])[0]; ok_(pin && fila, "armar.html: «" + que.replace(/<[^>]+>/g, "") + "» en el pin " + pin + " como el programa"); }
+  ok_(val(/TRIG = (\w+), ECHO = (\w+)/) === "A0" && g.includes('<span class="pin">A0</span> <span class="pin">A1</span></td><td>Sensor de <b>adelante</b>') && val(/TRIG2 = (\w+)/) === "A3" && g.includes('<span class="pin">A3</span> <span class="pin">A4</span></td><td>Sensor de <b>atrás</b>'), "armar.html: los sensores de distancia en A0/A1 y A3/A4 como el programa");
+  ok_(/IN1 = 5, IN2 = 6/.test(mapa1) && /IN3 = 9, IN4 = 10/.test(mapa1) && g.includes("IN1 · IN2") && g.includes("IN3 · IN4"), "armar.html: los motores en 5/6 y 9/10 (MAPA_PINES 1)");
+  ok_(g.includes("✔ BIEN: A2 sale del MEDIO") && g.includes("✘ MAL (como estaba): A2 en una punta") && /≈ 20 kΩ/.test(g) && /Nunca el borne 5V del L298N/.test(g), "armar.html: el medidor de batería dibujado bien y mal, con la medición que lo delata (20 kΩ)");
+  ok_(/BAT = A2/.test(test) && /SERVO_PIN = 7/.test(test) && /BUZ = 8/.test(test) && /ENC_I = 2, ENC_D = 3/.test(test) && /bt\(11, 12\)/.test(test) && /TRIG_F = A0, ECHO_F = A1, TRIG_B = A3, ECHO_B = A4/.test(test), "la prueba de componentes usa los mismos pines que el programa");
+  ok_(g.includes('href="firmware/roli_test_componentes/roli_test_componentes.ino"') && g.includes('href="firmware/roli_programa.ino"'), "armar.html ofrece bajar la prueba de componentes y el programa");
+  ok_(!/localStorage|sessionStorage|firebase/i.test(g), "armar.html no guarda nada ni toca la base"); }
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

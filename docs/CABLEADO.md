@@ -1,4 +1,8 @@
-# El cableado de Roli · 18-nov-2026
+# El cableado de Roli · 18-nov-2026 (revisado el 5-dic-2026)
+
+> **Para usar en la mesa, con dibujos y casillas para tildar: [armar.html](https://maurogasta-crypto.github.io/roli/armar.html)** (también en la app de los padres → «🔧 Armar a Roli»). Lleva lo mismo que esta guía más el diagnóstico si el programa no carga, la laptop y la carga del programa. **Si cambia algo acá, cambia allá.**
+>
+> ⚠️ **5-dic-2026: el medidor de batería estaba mal armado.** El cable de A2 salía de una **punta** de la tira de resistencias y el + de la batería estaba en el **medio**: A2 recibía la batería entera (7–8 V; el pin aguanta 5 V). Lo correcto es **+ batería –10 kΩ– MEDIO → A2 –10 kΩ– GND**. Antes de enchufar A2, medir con el multímetro (sin batería): **de la punta del cable de A2 a GND tiene que dar unos 10 kΩ**; si da 20 kΩ está como estaba. Ver el arnés 4 y la sección 6.
 
 Guía para rehacer **todas** las conexiones de Roli con los chicos, sin protoboard: lo que
 comparte una conexión (los 5 V y el GND) se une con **empalmes soldados**. Suma tres cosas
@@ -10,6 +14,13 @@ pasó del pin 3 al **7**). **Si se conecta así y se deja el programa viejo, el 
 mueve**: hay que subir el programa nuevo (paso 9).
 
 ---
+
+## 00 · Si el programa no carga (antes de rehacer nada)
+
+1. Sacar la batería y dejar sólo el USB. 2. Desconectar del Arduino todo lo que no sea el USB; **nada en los pines 0 y 1**.
+3. Continuidad entre 5V y GND del Arduino: no tiene que sonar. 4. Subir **Blink**: si carga, la falla está en algo conectado
+y se busca de a un módulo con `firmware/roli_test_componentes/` (una letra por componente; tabla en `armar.html`, etapa 5); si
+no carga, es la placa, el cable, el puerto o la laptop (`armar.html`, etapas 9 y 10).
 
 ## 0 · Antes de empezar
 
@@ -188,14 +199,27 @@ Sale del otro **GND** del Arduino:
                                            └── cable «BAT» → pin A2
 ```
 
-1. Soldar las **dos resistencias en fila** (una pata con otra) y, en esa misma unión, el
-   cable «BAT». Termocontraíble sobre toda la tira, dejando ver sólo las puntas.
+1. Soldar las **dos resistencias en fila** (una pata con otra) y, en esa misma unión —**el MEDIO**, nunca una punta—, el
+   cable «BAT». Termocontraíble sobre toda la tira, dejando ver sólo las tres salidas.
 2. Cortar el cable rojo grueso que va al **VIN** a 5 cm del Arduino y hacer ahí el **Y**: el
    que viene de las baterías, el que vuelve al VIN y la resistencia de arriba.
 3. La resistencia de abajo va al empalme del **arnés 3**.
 
 Las dos son iguales (10 kΩ): da lo mismo cuál es la de arriba. Así el Arduino mide la
 **mitad** de la batería (unos 4 V), que es lo que aguanta su pin.
+
+**El error que ya pasó (5-dic-2026) y cómo se ve:**
+
+```
+ MAL:   GND ──[10 kΩ]──●(+ batería)──[10 kΩ]── A2      ← A2 recibe la batería ENTERA
+ BIEN:  + batería ──[10 kΩ]──●──[10 kΩ]── GND
+                             └── A2                     ← A2 recibe la MITAD
+```
+
+**Medir antes de enchufar el «BAT» en A2** (sin batería ni USB, multímetro en Ω): de la punta del cable «BAT» a GND
+**≈ 10 kΩ** y al + de la batería **≈ 10 kΩ**. Si a GND da **≈ 20 kΩ**, el cable está en una punta (el error de arriba):
+intercambiarlo con el rojo que quedó en el medio. Con batería, en 20 V de continua: la punta del «BAT» tiene que dar la
+**mitad** de la batería; si da la batería entera, **no enchufarlo**.
 
 **Otra forma, la misma conexión:** la resistencia de arriba también puede tomar el + de las
 baterías **directo del borne «12V» del L298N** (apretada junto al rojo de la batería, con una
@@ -287,7 +311,7 @@ Uno lee, otro sigue el cable con el dedo:
 - [ ] El **naranja** va al borne 5V del L298N, **no** al Arduino.
 - [ ] El **rojo** sale del pin **5V** del Arduino, **no** del VIN ni del 3.3V.
 - [ ] Los encoders en **2** y **3**, el servo en **7**, el zumbador en **8**.
-- [ ] La tira de resistencias entre **VIN** y **GND**, con el medio en **A2**.
+- [ ] La tira de resistencias entre **VIN** y **GND**, con **el MEDIO** en **A2** (no una punta): de A2 a GND, 10 kΩ.
 - [ ] Bluetooth: TXD en 11 y RXD en 12 (si están al revés, no se rompe, pero no habla).
 
 ---

@@ -1,4 +1,5 @@
-// Simulador minimo de Arduino, solo para comprobar que el sketch compila.
+// Simulador minimo de Arduino, solo para comprobar que el sketch compila (el programa y, desde el 5-dic-2026, la
+// prueba de componentes firmware/roli_test_componentes: por ella estan CHANGE, digitalRead, println(unsigned) y write).
 #pragma once
 #define A0 14
 #define A1 15
@@ -16,6 +17,7 @@ typedef uint8_t byte;
 #define OUTPUT 1
 #define INPUT 0
 #define RISING 3
+#define CHANGE 1
 #define digitalPinToInterrupt(p) ((p) == 2 ? 0 : ((p) == 3 ? 1 : -1))
 inline void attachInterrupt(int, void (*)(), int) {}
 inline void noInterrupts() {}
@@ -25,6 +27,7 @@ class __FlashStringHelper;
 #define F(x) (reinterpret_cast<const __FlashStringHelper*>(x))
 void pinMode(byte, byte);
 void digitalWrite(byte, byte);
+int digitalRead(byte);
 void analogWrite(byte, int);
 int analogRead(byte);
 unsigned long millis();
@@ -43,6 +46,8 @@ class Print {
   size_t println(const __FlashStringHelper*);
   size_t println(int);
   size_t println(long);
+  size_t println(unsigned int);
+  size_t write(uint8_t);
 };
 class Stream : public Print {
  public:
