@@ -2,6 +2,12 @@
 
 **Lo nuevo, arriba; lo de Roli de siempre, desde «Roli — traspaso (9-nov-2026)».** Idioma con Mauro: castellano rioplatense.
 
+## 0 ter · Reglas v4 publicadas y contenidos cargados (5-dic-2026)
+
+Mauro publicó la v4. `pruebas-reglas-vivas.mjs`: 17/17 contra la base real. `cargar-contenido.mjs --aplicar`: 31 documentos creados
+(`programa/general`, 22 objetivos, 8 fichas **en revisión**); una segunda corrida no toca nada (31 «ya estaban»). Falta: que los
+padres revisen y aprueben las fichas, crear las cuentas, y el recorrido entero con cuentas reales.
+
 ## 0 bis · Contenidos en la base, fotos y nombre (5-dic-2026, segunda tanda)
 
 Mauro: las fotos van a Firestore, «mínimo unas cuatro fotos» por chico por día, reducidas antes de cargar; «todos los contenidos

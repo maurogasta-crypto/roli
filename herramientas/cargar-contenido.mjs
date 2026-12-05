@@ -50,6 +50,10 @@ const base = `https://firestore.googleapis.com/v1/projects/${P}/databases/(defau
 let creados = 0, estaban = 0, mal = 0;
 for (const [col, id, d] of docs) {
   if (!aplicar) { console.log("  crearía " + col + "/" + id + "  (" + JSON.stringify(d).length + " bytes)"); continue; }
+  // Primero se pregunta si ya está: la base mira los permisos ANTES que la condición, y para el agente cambiar algo que
+  // existe es un «no» (PERMISSION_DENIED), no un «ya existe». Así lo que ya está se informa como tal y no como error.
+  const ya = await fetch(`${base}/${col}/${encodeURIComponent(id)}`, { headers: { authorization: "Bearer " + token } });
+  if (ya.ok) { estaban++; console.log("  · " + col + "/" + id + " ya estaba: no se toca"); continue; }
   const r = await fetch(`${base}/${col}/${encodeURIComponent(id)}?currentDocument.exists=false`, { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify({ fields: val(d).mapValue.fields }) });
   if (r.ok) { creados++; console.log("  ✓ " + col + "/" + id); }
   else { const e = await r.json().catch(() => ({})), m = (e.error && e.error.status) || r.status;
