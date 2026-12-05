@@ -9,7 +9,7 @@
 | `fichas.html` + `fichas.js` + `chicos.css` | La ficha del día del chico (sin objetivo ni clave), con fotos y entrega, con la cara de Casa de Puntos; se abre desde su tarjeta «📘 La ficha de hoy» (`?chico=<nombre>&desde=puntos`). Rol **casa**: el chico se elige arriba; los adultos la ven en vista previa |
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
 | `roli_misiones.html` | Las misiones de los niveles (estática) |
-| `armar.html` | **Armar y revisar a Roli** (estática): aislar la falla de carga, el código de colores, el mapa de pines, módulo por módulo con su color y su prueba, el medidor de batería dibujado bien y mal (con la medición que delata el error del 5-dic), la laptop y cargar el programa. Sección «🔧 Armar a Roli» de la app de los padres |
+| `armar.html` | **Armar y revisar a Roli** (estática, armar-2): sobre **fotos reales del robot** (`armar/`, sin los datos de la cámara), un paso por cable con la foto de dónde sale y adónde llega, para que lo siga un chico de 10 años; lo que ya está (los puentes de alimentación, el servo desde el L298N), la laptop, aislar la falla de carga, cada cable con su prueba, el medidor de batería dibujado bien y mal (con la medición que delata el error del 5-dic), la laptop y cargar el programa. Sección «🔧 Armar a Roli» de la app de los padres |
 | `roli_escuela.html` | «Roli va a la escuela»: con login, lee las misiones de `misiones/` (se editan en padres → Roli) |
 | `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
 | `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |
@@ -68,7 +68,7 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para
 
 ## Cómo se carga
 
-1. En el Arduino IDE abrí `firmware/roli_programa.ino`, elegí el nivel y subilo por USB, **con la batería sacada**. La laptop, una sola vez (IDE, permiso `dialout`, `brltty`, la consola): `armar.html`, etapa 9.
+1. En el Arduino IDE abrí `firmware/roli_programa.ino`, elegí el nivel y subilo por USB, **con la batería sacada**. La laptop, una sola vez (IDE, permiso `dialout`, `brltty`, la consola): `armar.html`, etapa 3.
 2. En la laptop: `bash laptop/roli.sh` abre la consola (`roli>`). Con `teclado` se maneja con las flechas.
 
 ## Ajustes calibrados en el robot real
@@ -79,7 +79,7 @@ Centro del servo (`SERVO_FRENTE`, `SERVO_IZQ`, `SERVO_DER`), velocidades inicial
 
 ## Pendiente
 
-- Medidor de batería: **rearmarlo** (5-dic-2026 estaba con A2 en una punta de la tira, no en el medio; `armar.html`, etapa 6)
+- Medidor de batería: **rearmarlo** (5-dic-2026 estaba con A2 en una punta de la tira, no en el medio; `armar.html`, etapa 7)
 - Cargador de la batería de 2 celdas
 - Giroscopio (MPU-6050) para ir derecho
 

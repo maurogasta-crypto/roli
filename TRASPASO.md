@@ -161,7 +161,7 @@ Están al principio del `.ino`. Los puso Mauro probando; **no se pisan**, salvo 
 
 1. Probar y cerrar los dos sensores (`distancia`, `distancia atras`) y el barrido.
 2. Calibrar `GIRO_MS_POR_GRADO` con `girar der 90` y `calibrar giro mas|menos`. **Probar en el robot el cero nuevo** (90/84, kick 160, enderezado) y ajustarlo con `calibrar` y `desvio`; al final, `calibrar guardar` y `calibrar exportar` para llevar la lista al chat.
-3. Medidor de batería: **rearmarlo** (5-dic: estaba con A2 en una punta) — + batería –10 kΩ– **MEDIO → A2** –10 kΩ– GND; medir antes de enchufar (`armar.html`, etapa 6). El firmware ya tiene `HAY_MEDIDOR_BATERIA = true`.
+3. Medidor de batería: **rearmarlo** (5-dic: estaba con A2 en una punta) — + batería –10 kΩ– **MEDIO → A2** –10 kΩ– GND; medir antes de enchufar (`armar.html`, etapa 7; armar-2 va sobre fotos del robot, un paso por cable). El firmware ya tiene `HAY_MEDIDOR_BATERIA = true`.
 4. Cargar las 2 celdas: el módulo TP4056 es de una sola celda (4,2 V); la batería en serie necesita cargar cada celda por separado o un cargador 2S con protección.
 5. Ir derecho de verdad: sin sensor de giro no hay forma de detectar un motor forzando. Lo que funcionaría es un **giroscopio MPU-6050** (I2C en A4/A5; habría que mover el Echo trasero a otro pin libre) o encoders. Un sensor de corriente sólo detecta trabas.
 6. ~~Actualizar el manual y la guía del nivel 3~~ **Hecho el 14-nov-2026**: manual (14 páginas, con la página «Roli se ajusta: calibrar»), guía del nivel 3 y guía NUEVA del nivel 6 (`docs/`, fuentes en `docs/fuente/`). Falta que Mauro las lea en papel y diga qué cambia; `explorar`, el sensor trasero y los golpes de arranque siguen sin confirmarse en el robot.

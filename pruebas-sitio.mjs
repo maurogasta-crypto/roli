@@ -313,5 +313,9 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(g.includes("✔ BIEN: A2 sale del MEDIO") && g.includes("✘ MAL (como estaba): A2 en una punta") && /≈ 20 kΩ/.test(g) && /Nunca el borne 5V del L298N/.test(g), "armar.html: el medidor de batería dibujado bien y mal, con la medición que lo delata (20 kΩ)");
   ok_(/BAT = A2/.test(test) && /SERVO_PIN = 7/.test(test) && /BUZ = 8/.test(test) && /ENC_I = 2, ENC_D = 3/.test(test) && /bt\(11, 12\)/.test(test) && /TRIG_F = A0, ECHO_F = A1, TRIG_B = A3, ECHO_B = A4/.test(test), "la prueba de componentes usa los mismos pines que el programa");
   ok_(g.includes('href="firmware/roli_test_componentes/roli_test_componentes.ino"') && g.includes('href="firmware/roli_programa.ino"'), "armar.html ofrece bajar la prueba de componentes y el programa");
-  ok_(!/localStorage|sessionStorage|firebase/i.test(g), "armar.html no guarda nada ni toca la base"); }
+  ok_(!/localStorage|sessionStorage|firebase/i.test(g), "armar.html no guarda nada ni toca la base");
+  // armar-2: las fotos del robot (armar/) existen y se suben SIN EXIF (las del teléfono traen la ubicación GPS).
+  const fotos = [...new Set([...g.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]))];
+  ok_(fotos.length >= 6 && fotos.every((f) => fs.existsSync(new URL("./armar/" + f + ".jpg", import.meta.url))), "armar.html: las " + fotos.length + " fotos que usa están en armar/");
+  ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

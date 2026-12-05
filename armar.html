@@ -7,27 +7,32 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Armar y revisar a Roli</title>
 <!--
-  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-1 (5-dic-2026).
-  Mauro, 5-dic: «actualiza la visualización de la guía para la correcta instalación de Roli prestando especial atención a la
-  conexión de esta resistencia a las baterías y al pin en el Arduino Uno […] con mucha más claridad para evitar volver a hacer el
-  mismo error. Todas las etapas de conexiones […] sensor por sensor, color por color […] hasta la configuración desde la laptop».
-  El 4/5-dic el medidor de batería estaba armado con la salida a A2 en un EXTREMO de la tira de resistencias, no en el MEDIO:
-  A2 recibía la batería entera. Esta página lo dibuja bien y mal, y pide medir antes de enchufar.
-  Fuente: docs/CABLEADO.md (el texto completo) y firmware/roli_programa.ino (los pines). Si cambia un pin, cambia acá, allá y en el
-  .ino en la misma tanda (el banco compara los pines). Estática y pública: no toca la base ni guarda nada (lo que se tilda vive
-  sólo mientras la página está abierta). Es una sección de la app de los padres (menu.js); no se instala sola.
+  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-2 (5-dic-2026).
+  armar-1 (5-dic): «actualiza la visualización de la guía […] prestando especial atención a la conexión de esta resistencia a las
+  baterías y al pin en el Arduino Uno […] sensor por sensor, color por color […] hasta la configuración desde la laptop».
+  armar-2 (5-dic, con nueve fotos del robot): «que la guía tenga como base el lugar real de la conexión de cada cable, y en cada uno
+  de los pasos muestra la imagen correspondiente de dónde a dónde tiene que conectarse cada uno de los cables […] lo único que está
+  actualmente conectado son los puentes […] para la alimentación […] el servo alimentándolo directamente desde el puente H […] Falta
+  conectar las resistencias […] el paso a paso como para que lo pueda seguir un niño de 10 años».
+  Las fotos viven en armar/ (reducidas y SIN los datos de la cámara: las originales traían la ubicación GPS). Cada marca es
+  [tipo|x|y|color|texto|dx|dy] en píxeles de esa foto: si se cambia una foto, se vuelven a medir sus marcas.
+  El medidor de batería: el 4/5-dic estaba armado con la salida a A2 en un EXTREMO de la tira de resistencias, no en el MEDIO
+  (A2 recibía la batería entera). Esta página lo dibuja bien y mal, y pide medir antes de enchufar.
+  Fuente: docs/CABLEADO.md y firmware/roli_programa.ino (los pines). Si cambia un pin, cambia acá, allá y en el .ino en la misma
+  tanda (el banco compara los pines). Estática y pública: no toca la base ni guarda nada (lo que se tilda vive sólo mientras la
+  página está abierta). Es una sección de la app de los padres (menu.js); no se instala sola.
 -->
 <style>
   :root{--bg:#f6f4ee;--c:#fff;--t:#1f2421;--m:#5b6560;--l:#dcd8cc;--v:#2f6f4f;--mal:#c0392b;--ok:#1f8a5b;--aviso:#fff4d6;
     --rojo:#d62828;--negro:#222;--naranja:#f77f00;--amarillo:#f4c430;--blanco:#f4f4f4;--gris:#8d99ae;--azul:#1d6fd6;--verde:#2a9d55;--marron:#7a4a24;--violeta:#7b3fbf}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-  main{max-width:900px;margin:0 auto;padding:12px 14px 60px}
+  body{margin:0;background:var(--bg);color:var(--t);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 60px}
   h1{font-size:1.7rem;margin:.6rem 0 .2rem}
   h2{font-size:1.3rem;margin:0 0 .4rem;display:flex;gap:.5rem;align-items:baseline}
   h2 .n{background:var(--v);color:#fff;border-radius:999px;min-width:2rem;height:2rem;display:inline-grid;place-items:center;font-size:1rem;flex:none}
-  h3{font-size:1.05rem;margin:1rem 0 .3rem}
-  .card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:16px;margin:14px 0}
+  h3{font-size:1.1rem;margin:1rem 0 .3rem}
+  .card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;margin:14px 0}
   .mut{color:var(--m)}
   .peligro{border:3px solid var(--mal);background:#fff6f5}
   .peligro h2 .n{background:var(--mal)}
@@ -38,7 +43,7 @@
   th{font-size:.85rem;color:var(--m);font-weight:600}
   .cable{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
   .cable i{display:inline-block;width:28px;height:9px;border-radius:5px;border:1px solid #0004}
-  .pin{display:inline-block;font:700 .9rem ui-monospace,monospace;background:#e9efe9;border:1px solid #b9c9bd;border-radius:6px;padding:0 6px}
+  .pin{display:inline-block;font:700 .95rem ui-monospace,monospace;background:#e9efe9;border:1px solid #b9c9bd;border-radius:6px;padding:0 6px}
   code,pre{font-family:ui-monospace,monospace}
   pre{background:#16211b;color:#e6f2ea;border-radius:10px;padding:10px 12px;overflow-x:auto;margin:.4rem 0;font-size:.88rem}
   .copiar{float:right;font:inherit;font-size:.8rem;border:1px solid var(--l);background:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
@@ -47,98 +52,80 @@
   .indice a.rojo{border-color:var(--mal);color:var(--mal);font-weight:700}
   .btn{display:inline-block;background:var(--v);color:#fff;border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
   .btn.sec{background:#fff;color:var(--v);border:2px solid var(--v)}
-  label.tilde{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--l);cursor:pointer}
-  label.tilde input{width:22px;height:22px;flex:none;margin-top:1px}
+  label.tilde{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--l);cursor:pointer}
+  label.tilde input{width:24px;height:24px;flex:none;margin-top:1px}
   label.tilde:has(input:checked){color:var(--m);text-decoration:line-through}
-  .mod{border-left:6px solid var(--v);padding-left:12px;margin:14px 0}
-  .mod .prueba{background:#eef6f0;border-radius:10px;padding:6px 10px;margin-top:6px}
   svg{max-width:100%;height:auto;display:block;margin:6px auto}
-  .ancho{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .ancho svg{min-width:760px}
-  #e6 svg{max-width:340px}
   .lado{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media (max-width:640px){.lado{grid-template-columns:1fr} h1{font-size:1.4rem}}
   .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--l);border-radius:999px;padding:3px 10px 3px 4px;margin:3px;background:#fff;font-size:.9rem}
   .chip i{width:22px;height:22px;border-radius:50%;border:1px solid #0003;display:inline-block}
   .sello{color:var(--m);font:.75rem ui-monospace,monospace;text-align:center;margin-top:2rem}
-  @media print{#menu-padres,.copiar,.indice{display:none} .card{break-inside:avoid} body{background:#fff}}
+  #e7 .bateria svg{max-width:340px}
+  /* las fotos con marcas */
+  figure.foto{margin:8px 0;background:#111;border-radius:12px;overflow:hidden;position:relative}
+  figure.foto svg{margin:0;width:100%}
+  figure.foto figcaption{background:#1f2421;color:#fff;padding:6px 10px;font-size:.92rem}
+  figure.foto figcaption b.de{color:#ffd166} figure.foto figcaption b.a{color:#7bdcb5}
+  figure.foto a.entera{float:right;margin-left:8px;background:#ffffff22;color:#fff;font-size:.75rem;border-radius:8px;padding:2px 8px;text-decoration:none}
+  .late{animation:late 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes late{50%{transform:scale(1.35);opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.late{animation:none}}
+  .paso{border:2px solid var(--l);border-radius:16px;padding:12px;margin:16px 0;background:#fff}
+  .paso h3{margin:0 0 .3rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .paso h3 .num{background:#1f2421;color:#fff;border-radius:10px;padding:0 10px;font-size:1rem}
+  .flecha{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+  .flecha>.medio{font-size:2rem;font-weight:800;color:var(--v)}
+  @media (max-width:640px){.flecha{grid-template-columns:1fr}.flecha>.medio{text-align:center;transform:rotate(90deg)}}
+  .dice{background:#eef6f0;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:1.05rem}
+  .prueba{background:#eef6f0;border-radius:10px;padding:6px 10px;margin-top:6px}
+  .ley{display:flex;flex-wrap:wrap;gap:10px;font-size:.9rem;margin:.3rem 0}
+  .ley span{display:inline-flex;align-items:center;gap:6px}
+  .ley i{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:.8rem}
+  @media print{#menu-padres,.copiar,.indice{display:none} .card,.paso{break-inside:avoid} body{background:#fff}}
 </style>
 <script src="menu.js" defer></script>
 </head>
 <body>
 <main>
 <h1>🔧 Armar y revisar a Roli</h1>
-<p class="mut">De la mesa de trabajo a la primera actividad: aislar la falla, conectar módulo por módulo con su color, armar bien el medidor de batería, preparar la laptop y cargar el programa. La explicación larga, con el porqué de cada cosa, está en <a href="https://github.com/maurogasta-crypto/roli/blob/main/docs/CABLEADO.md">docs/CABLEADO.md</a>.</p>
+<p>Esta guía sigue <b>las fotos de Roli de verdad</b>. En cada paso, la foto muestra <b class="malo">de dónde sale</b> el cable y <b class="bien">adónde llega</b>. Se hace <b>un paso por vez</b>, y cada cable se prueba apenas se conecta.</p>
+<div class="ley">
+  <span><i style="background:#ffd166;color:#1f2421">●</i> el círculo que late: <b>conectá acá</b></span>
+  <span><i style="background:var(--ok)">✓</i> ya está puesto: <b>no lo toques</b></span>
+  <span><i style="background:var(--mal)">✕</i> <b>nunca</b> acá</span>
+  <span><i style="background:#fff;color:#1f2421;border:1px solid #999">i</i> para ubicarte</span>
+</div>
+<p class="mut">Tocá «ver entera» en una foto para verla grande. La explicación larga, con el porqué de cada cosa, está en <a href="https://github.com/maurogasta-crypto/roli/blob/main/docs/CABLEADO.md">docs/CABLEADO.md</a>.</p>
 
 <nav class="indice" aria-label="Etapas">
-  <a href="#e0">0 · Antes</a><a href="#e1">1 · ¿Carga?</a><a href="#e2">2 · Colores</a><a href="#e3">3 · Mapa de pines</a><a href="#e4">4 · Arneses</a>
-  <a href="#e5">5 · Módulo por módulo</a><a class="rojo" href="#e6">6 · ⚠️ Batería</a><a href="#e7">7 · Revisión</a><a href="#e8">8 · Encender</a>
-  <a href="#e9">9 · La laptop</a><a href="#e10">10 · Cargar el programa</a><a href="#e11">11 · Probar y jugar</a>
+  <a href="#e0">0 · Antes</a><a href="#e1">1 · Así está Roli</a><a href="#e2">2 · Lo que ya está</a><a href="#e3">3 · La laptop</a>
+  <a href="#e4">4 · ¿Carga?</a><a href="#e5">5 · Colores</a><a href="#e6">6 · Cable por cable</a><a class="rojo" href="#e7">7 · ⚠️ Resistencias y A2</a>
+  <a href="#e8">8 · Revisión</a><a href="#e9">9 · Encender</a><a href="#e10">10 · El programa de Roli</a><a href="#e11">11 · Probar y jugar</a>
 </nav>
 
 <!-- ───────────── 0 ───────────── -->
 <section class="card" id="e0">
   <h2><span class="n">0</span>Antes de empezar</h2>
-  <p><b>Materiales:</b> soldador con soporte, estaño fino, termocontraíble (o cinta aisladora), pela-cables, multímetro, cables dupont macho-hembra y macho-macho de colores, precintos, cinta de papel y marcador, y <b>dos resistencias de 10 kΩ</b> (marrón · negro · naranja · dorado; las de 5 bandas: marrón · negro · negro · rojo).</p>
-  <label class="tilde"><input type="checkbox"><span><b>Roli apagado:</b> se saca una batería del portapilas. Nadie conecta con Roli prendido.</span></label>
-  <label class="tilde"><input type="checkbox"><span><b>El soldador lo agarra un adulto</b> (o un chico con un adulto al lado), siempre en su soporte, con la ventana abierta.</span></label>
-  <label class="tilde"><input type="checkbox"><span><b>Una foto antes de desconectar nada</b>, para poder volver atrás.</span></label>
-  <label class="tilde"><input type="checkbox"><span><b>Roles que rotan:</b> el que <b>lee</b> el paso · el que <b>conecta</b> · el que <b>revisa</b> siguiendo el cable con el dedo y diciendo en voz alta adónde va.</span></label>
-  <p><b>Los lados de Roli:</b> se mira <b>desde atrás</b> (el L298N rojo y el sensor de atrás cerca, el cuello lejos). <b>Izquierda</b> = la rueda del lado del Bluetooth · <b>derecha</b> = la del lado del zumbador.</p>
-  <p class="mut">Lo que se tilda en esta página no se guarda: vale mientras está abierta.</p>
+  <p><b>Lo que hace falta:</b> cables dupont <b>macho-hembra</b> de colores (unos 12), multímetro, cinta de papel y marcador, precintos, y para las resistencias: soldador con soporte, estaño, termocontraíble y <b>dos resistencias de 10 kΩ</b> (marrón · negro · naranja · dorado).</p>
+  <label class="tilde"><input type="checkbox"><span><b>Roli apagado:</b> sacá una batería del portapilas. Nunca se conecta nada con Roli prendido.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>El soldador lo usa un adulto</b> (o un chico con un adulto al lado), siempre en su soporte.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Tres trabajos que se turnan:</b> uno <b>lee</b> el paso en voz alta · otro <b>conecta</b> · otro <b>revisa</b> siguiendo el cable con el dedo y diciendo adónde llega.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Cada cable, con su cinta:</b> un pedacito de cinta de papel en cada punta, con lo que dice la guía («8», «A0», «TXD»…).</span></label>
+  <p><b>La punta del cable:</b> la <b>hembra</b> (agujerito) va en las patitas del módulo; el <b>macho</b> (alambrito) entra en el agujero negro del Arduino.</p>
+  <p class="mut">Lo que tildás en esta página no se guarda: vale mientras está abierta.</p>
 </section>
 
 <!-- ───────────── 1 ───────────── -->
 <section class="card" id="e1">
-  <h2><span class="n">1</span>Si el programa no carga: aislar la falla primero</h2>
-  <p>Antes de rehacer cables, averiguar si la falla es de la placa o de algo conectado:</p>
-  <label class="tilde"><input type="checkbox"><span><b>Sacar la batería</b> y dejar sólo el USB.</span></label>
-  <label class="tilde"><input type="checkbox"><span><b>Desconectar del Arduino todo</b> lo que no sea el USB. Mirar sobre todo que <b>no haya nada en los pines 0 y 1</b> (RX/TX): ocupados, el UNO no carga.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Con el multímetro en continuidad, <b>entre el pin 5V y un GND</b> del Arduino: <b>no tiene que sonar</b>. Si suena o da casi 0 Ω, hay un corto en algún empalme.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Subir el ejemplo <b>Blink</b> (Archivo → Ejemplos → 01.Basics → Blink).
-    <br>✔ <b>Carga:</b> la placa está bien; la falla estaba en algo conectado → seguir con la etapa 5, de a un módulo.
-    <br>✘ <b>No carga:</b> es la placa, el cable USB (hay cables que sólo cargan), el puerto o la laptop → ver la etapa 9.</span></label>
-</section>
-
-<!-- ───────────── 2 ───────────── -->
-<section class="card" id="e2">
-  <h2><span class="n">2</span>El código de colores</h2>
-  <p>Los colores son un idioma: si todos lo hablan, cualquiera encuentra una falla.</p>
-  <div>
-    <span class="chip"><i style="background:var(--rojo)"></i><b>Rojo</b> · 5 V del <b>Arduino</b></span>
-    <span class="chip"><i style="background:var(--negro)"></i><b>Negro</b> · GND, el «−» de todo</span>
-    <span class="chip"><i style="background:var(--naranja)"></i><b>Naranja</b> · 5 V del <b>L298N</b>, sólo el servo</span>
-    <span class="chip"><i style="background:var(--amarillo)"></i><b>Amarillo</b> · señal del servo → 7</span>
-    <span class="chip"><i style="background:var(--blanco)"></i><b>Blanco</b> · Trig (el grito)</span>
-    <span class="chip"><i style="background:var(--gris)"></i><b>Gris</b> · Echo (el eco)</span>
-    <span class="chip"><i style="background:var(--azul)"></i><b>Azul</b> · encoders (cinta I / D)</span>
-    <span class="chip"><i style="background:var(--verde)"></i><b>Verde</b> · Bluetooth TXD → 11</span>
-    <span class="chip"><i style="background:var(--marron)"></i><b>Marrón</b> · Bluetooth RXD → 12</span>
-    <span class="chip"><i style="background:var(--violeta)"></i><b>Violeta</b> · zumbador → 8</span>
-    <span class="chip"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i><b>Cinta «BAT»</b> · el medio de las resistencias → A2</span>
-  </div>
-  <p class="mut">Los cables gruesos de las baterías y los cuatro de señal del motor (5, 6, 9, 10 → IN1–IN4) se dejan como están.</p>
-</section>
-
-<!-- ───────────── 3 ───────────── -->
-<section class="card" id="e3">
-  <h2><span class="n">3</span>El mapa: qué va a cada pin del Arduino UNO</h2>
-  <p class="mut" style="font-size:.85rem">En el teléfono, el dibujo se desliza de costado →</p>
-  <div class="ancho"><svg viewBox="0 0 860 330" role="img" aria-label="Arduino UNO visto desde arriba con el color de cada cable en su pin">
-    <rect x="20" y="40" width="820" height="250" rx="16" fill="#1f5fa8"/>
-    <text x="430" y="175" fill="#cfe0f5" font-size="40" font-weight="700" text-anchor="middle" font-family="system-ui">UNO</text>
-    <text x="430" y="205" fill="#cfe0f5" font-size="15" text-anchor="middle" font-family="system-ui">visto desde arriba · USB a la izquierda</text>
-    <rect x="0" y="70" width="70" height="60" rx="6" fill="#bbb"/><text x="35" y="105" font-size="13" text-anchor="middle" font-family="system-ui">USB</text>
-    <!-- fila digital (arriba): 13 … 0, de izquierda a derecha como en la placa -->
-    <g font-family="ui-monospace,monospace" font-size="13" text-anchor="middle">
-      <text x="430" y="30" fill="#1f2421" font-family="system-ui" font-size="14" font-weight="700">DIGITAL (arriba)</text>
-      <g id="dig"></g>
-    </g>
-    <g font-family="ui-monospace,monospace" font-size="13" text-anchor="middle">
-      <text x="430" y="322" fill="#1f2421" font-family="system-ui" font-size="14" font-weight="700">POWER y ANALOG IN (abajo)</text>
-      <g id="ana"></g>
-    </g>
-  </svg></div>
+  <h2><span class="n">1</span>Así está Roli hoy: conocé las piezas</h2>
+  <p><b>Los lados de Roli:</b> el <b>sensor del cuello</b> (los dos «ojos» de metal) es el <b>frente</b>. La rueda que está del lado del <b>Bluetooth</b> (la plaquita verde) es la <b>IZQUIERDA</b>; la del lado del <b>zumbador</b> (el cilindro negro) es la <b>DERECHA</b>.</p>
+  <figure class="foto" data-f="vista-general" data-v="420 0 1180 1100" data-m="info|650|250||Sensor de adelante (sobre el servo)|-20|-170;info|810|690||Bluetooth|-60|170;info|1060|930||Rueda IZQUIERDA|10|-60;info|950|510||Encoder izquierdo|-130|-150;info|1260|340||Arduino UNO|40|-150;info|725|520||Cable del servo|-150|60"><figcaption>Roli visto desde arriba, del lado izquierdo.</figcaption></figure>
+  <h3>El Arduino y sus dos filas de agujeros</h3>
+  <p>En esta foto el Arduino está acostado: la fila de la <b>izquierda</b> es la <b>DIGITAL</b> (números 0 a 13) y la de la <b>derecha</b> tiene <b>POWER</b> (la fuerza) y <b>ANALOG IN</b> (A0 a A5). Al lado de cada agujero está escrito su nombre, <b>en letra chiquita sobre la placa azul</b>: leelo siempre antes de enchufar.</p>
+  <figure class="foto" data-f="placa-b" data-v="0 280 1200 900" data-m="no|150|540||0 y 1: NUNCA|150|-120;info|150|790||DIGITAL 0 a 13|170|60;info|940|610||ANALOG A0 a A5|-330|-130;ok|960|860||Puente: GND GND 5V|-380|200;info|240|340||Encoder izq.|80|-40;info|850|320||Encoder der.|-310|-30"><figcaption>El Arduino UNO de Roli. Los agujeros negros de los costados son donde se enchufa.</figcaption></figure>
+  <p class="aviso"><b>Los agujeros 0 y 1 nunca se usan:</b> por ahí habla el cable USB. Con algo enchufado ahí, el programa no se carga.</p>
+  <h3>El mapa completo (para revisar al final)</h3>
   <table>
     <tr><th>Pin</th><th>Qué se conecta</th><th>Cable</th></tr>
     <tr><td><span class="pin">0</span> <span class="pin">1</span></td><td><b>Nada</b>: son del USB. Ocupados, no carga el programa.</td><td>—</td></tr>
@@ -151,123 +138,225 @@
     <tr><td><span class="pin">11</span></td><td>Bluetooth · TXD</td><td><span class="cable"><i style="background:var(--verde)"></i>verde</span></td></tr>
     <tr><td><span class="pin">12</span></td><td>Bluetooth · RXD</td><td><span class="cable"><i style="background:var(--marron)"></i>marrón</span></td></tr>
     <tr><td><span class="pin">A0</span> <span class="pin">A1</span></td><td>Sensor de <b>adelante</b> · Trig / Echo</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span> / <span class="cable"><i style="background:var(--gris)"></i>gris</span></td></tr>
-    <tr><td><span class="pin">A2</span></td><td><b>El MEDIO</b> de las dos resistencias (etapa 6)</td><td><span class="cable"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i>cinta «BAT»</span></td></tr>
+    <tr><td><span class="pin">A2</span></td><td><b>El MEDIO</b> de las dos resistencias (etapa 7)</td><td><span class="cable"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i>cinta «BAT»</span></td></tr>
     <tr><td><span class="pin">A3</span> <span class="pin">A4</span></td><td>Sensor de <b>atrás</b> · Trig / Echo</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span> / <span class="cable"><i style="background:var(--gris)"></i>gris</span></td></tr>
-    <tr><td><span class="pin">5V</span></td><td>Arnés <b>rojo</b> (sensores, Bluetooth, zumbador, encoders) — <b>nunca el servo</b></td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td></tr>
-    <tr><td><span class="pin">GND</span> ×2</td><td>Arneses <b>negros</b> (adelante y atrás)</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td></tr>
-    <tr><td><span class="pin">VIN</span></td><td>+ de las baterías (ya está)</td><td>rojo grueso</td></tr>
+    <tr><td><span class="pin">5V</span></td><td>Puentes <b>rojos</b> (sensores, Bluetooth, zumbador, encoders; ya están) — <b>nunca el servo</b></td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td></tr>
+    <tr><td><span class="pin">GND</span> ×2</td><td>Puentes <b>negros</b> (ya están)</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td></tr>
+    <tr><td><span class="pin">VIN</span></td><td><b>no se toca</b>: lo que esté ahí, queda</td><td>—</td></tr>
     <tr><td>libres</td><td>4, 13 (led de la placa), A5, 3.3V</td><td>—</td></tr>
   </table>
-  <h3>Los tres bornes juntos del L298N</h3>
-  <div class="ancho">  <svg viewBox="0 0 620 150" style="min-width:520px" role="img" aria-label="Bornes del L298N: 12V con el rojo de la batería, GND del medio con el negro de la batería y el negro del servo, 5V con el naranja del servo">
-    <rect x="10" y="10" width="600" height="80" rx="10" fill="#d1342f"/>
-    <g font-family="system-ui" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">
-      <rect x="60" y="25" width="140" height="50" rx="6" fill="#1d74c9"/><text x="130" y="57">12V</text>
-      <rect x="240" y="25" width="140" height="50" rx="6" fill="#1d74c9"/><text x="310" y="57">GND</text>
-      <rect x="420" y="25" width="140" height="50" rx="6" fill="#1d74c9"/><text x="490" y="57">5V</text>
-    </g>
-    <g font-family="system-ui" font-size="13" text-anchor="middle" fill="#1f2421">
-      <text x="130" y="112">rojo de la batería</text><text x="130" y="130">(+ medidor, etapa 6)</text>
-      <text x="310" y="112">negro de la batería</text><text x="310" y="130">+ negro del servo</text>
-      <text x="490" y="112">naranja → + del servo</text><text x="490" y="130">(sólo el servo)</text>
-    </g>
-  </svg></div>
-  <p class="aviso">El <b>5V del L298N</b> y el <b>5V del Arduino</b> son dos «cocinas» separadas: <b>nunca se unen</b>. Sólo los GND van juntos. El puente (jumper) de 5V del L298N tiene que estar <b>puesto</b>, y los de <b>ENA</b> y <b>ENB</b> también.</p>
+</section>
+
+<!-- ───────────── 2 ───────────── -->
+<section class="card" id="e2">
+  <h2><span class="n">2</span>Lo que ya está conectado (no se toca, sólo se revisa)</h2>
+  <p>Ya están hechos los <b>puentes de alimentación</b>: cables empalmados y soldados que le llevan la fuerza a cada módulo. Cada módulo tiene su <b>rojo en VCC</b> (el +) y su <b>negro en GND</b> (el −). Los puentes salen del costado POWER del Arduino. <b>El servo no</b>: su fuerza sale del puente H (la placa roja, L298N), para no cansar al Arduino.</p>
+  <div class="lado">
+    <figure class="foto" data-f="placa-analog" data-v="440 700 560 420" data-m="ok|690|860||Puentes: GND · GND · 5V|-220|-120;info|650|790||VIN|-150|-60"><figcaption>Los puentes enchufados en POWER.</figcaption></figure>
+    <figure class="foto" data-f="zumbador-encoder" data-v="400 420 700 450" data-m="ok|880|720|rojo|VCC|-150|90;ok|980|720|negro|GND|80|90;ok|480|560||rojo y negro|-40|-100"><figcaption>Zumbador y encoder derecho: rojo y negro puestos.</figcaption></figure>
+    <figure class="foto" data-f="bluetooth" data-v="380 380 560 420" data-m="ok|555|640||rojo y negro|-160|110;ok|765|455||rojo y negro|60|-60"><figcaption>Bluetooth y encoder izquierdo: rojo y negro puestos.</figcaption></figure>
+    <figure class="foto" data-f="sensor-adelante" data-v="600 340 600 450" data-m="ok|925|470||Vcc|-150|-40;ok|1030|470|negro|Gnd|90|-40"><figcaption>Sensor de adelante: Vcc y Gnd puestos.</figcaption></figure>
+  </div>
+  <label class="tilde"><input type="checkbox"><span>En <b>cada</b> módulo, el <b>rojo</b> está en la patita que dice <b>VCC</b> y el <b>negro</b> en la que dice <b>GND</b>. En el zumbador quedan en las <b>puntas</b> (GND · I/O · VCC): es fácil darlos vuelta.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Si un cable de fuerza no es rojo ni negro (en el sensor de adelante hay uno <b>naranja</b>), seguilo con el dedo: tiene que terminar en el <b>5V del Arduino</b>. El naranja de la guía es <b>sólo para el servo</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>El <b>servo</b>: su rojo va al borne <b>5V</b> del L298N y su marrón al <b>GND</b> del medio. Su amarillo todavía <b>no</b> está conectado (es el paso 10).</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Prueba del corto</b> (un adulto, con el multímetro en el sonido «pi»): una punta en el <b>5V</b> y otra en un <b>GND</b> del Arduino. <b>No tiene que sonar.</b> Si suena, algún empalme toca a otro: no se sigue hasta encontrarlo.</span></label>
+</section>
+
+<!-- ───────────── 3 ───────────── -->
+<section class="card" id="e3">
+  <h2><span class="n">3</span>La laptop (Ubuntu / Lubuntu), una sola vez</h2>
+  <p class="mut">Esto lo hace un adulto. Se escribe en la <b>Terminal</b> (Ctrl + Alt + T); el botón «Copiar» copia el comando.</p>
+  <h3>a · El Arduino IDE</h3>
+  <p>Bajar el <b>Arduino IDE 2</b> para Linux (AppImage) de <a href="https://www.arduino.cc/en/software">arduino.cc/en/software</a>, y en la Terminal, en la carpeta donde quedó (normalmente <code>cd ~/Descargas</code>):</p>
+  <pre><button class="copiar" type="button">Copiar</button>sudo apt install libfuse2
+chmod +x arduino-ide_*.AppImage
+./arduino-ide_*.AppImage</pre>
+  <h3>b · Permiso para usar el puerto USB</h3>
+  <pre><button class="copiar" type="button">Copiar</button>sudo usermod -aG dialout $USER</pre>
+  <p>Después <b>cerrar la sesión y volver a entrar</b> (o reiniciar). Sin esto, el IDE ve el puerto pero no lo puede abrir.</p>
+  <h3>c · Que aparezca el puerto</h3>
+  <p>La placa de Roli es un clon con chip <b>CH340</b>: Linux ya lo conoce. Pero un programa para lectores Braille (<code>brltty</code>) a veces se adueña del puerto y lo esconde:</p>
+  <pre><button class="copiar" type="button">Copiar</button>sudo apt remove brltty</pre>
+  <p>Para ver el puerto: enchufar el USB de Roli y</p>
+  <pre><button class="copiar" type="button">Copiar</button>ls /dev/ttyUSB* /dev/ttyACM*</pre>
+  <p>Tiene que aparecer <code>/dev/ttyUSB0</code>. Si no aparece nada: otro cable USB (hay cables que sólo cargan) u otro puerto de la laptop.</p>
+  <h3>d · La consola de Roli (Bluetooth)</h3>
+  <pre><button class="copiar" type="button">Copiar</button>sudo apt install python3-venv git
+python3 -m venv ~/ble-env
+~/ble-env/bin/pip install bleak
+git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
+  <p class="mut">Si la consola no encuentra a Roli: <code>bash ~/roli/laptop/bt_diagnostico.sh</code> y, si hace falta, <code>bash ~/roli/laptop/bt_arreglar.sh</code> (pide sudo y reiniciar).</p>
 </section>
 
 <!-- ───────────── 4 ───────────── -->
 <section class="card" id="e4">
-  <h2><span class="n">4</span>Los arneses (en la mesa, fuera de Roli)</h2>
-  <p>Un arnés es un grupo de cables ya empalmados. <b>Regla de las puntas:</b> en el Arduino y en los bornes entra un <b>macho</b>; en los módulos (que tienen patitas) va una <b>hembra</b>. Para un arnés se corta un macho-hembra por la mitad.</p>
-  <p><b>El empalme en Y:</b> pelar 1 cm · <b>poner el termocontraíble ANTES</b> · retorcer las puntas · estañar calentando los cables (no la punta del soldador) · no mover 10 s · subir el termocontraíble · <b>tirón de prueba</b>.</p>
-  <div class="lado">
-    <div><h3><span class="cable"><i style="background:var(--rojo)"></i></span>Arnés 1 · ROJO · pin 5V</h3>
-      <p>6 salidas: sensor de atrás · encoder derecho · zumbador · sensor de adelante · Bluetooth · encoder izquierdo (VCC de cada uno).</p></div>
-    <div><h3><span class="cable"><i style="background:var(--negro)"></i></span>Arnés 2 · NEGRO de adelante · un GND</h3>
-      <p>5 salidas: encoder derecho · zumbador · sensor de adelante · Bluetooth · encoder izquierdo (GND de cada uno).</p></div>
-    <div><h3><span class="cable"><i style="background:var(--negro)"></i></span>Arnés 3 · NEGRO de atrás · el otro GND</h3>
-      <p>2 salidas: sensor de atrás · <b>la punta de GND del medidor de batería</b> (etapa 6).</p></div>
-    <div><h3><span class="cable"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i></span>El medidor de batería</h3>
-      <p>Se arma aparte y se prueba con el multímetro <b>antes</b> de acercarlo al Arduino: <a href="#e6">etapa 6</a>.</p></div>
-  </div>
-  <p class="mut">Antes de cortar, presentar los cables sobre Roli para medir el largo (que sobren 3 cm).</p>
+  <h2><span class="n">4</span>¿Carga? Subir la «prueba de componentes»</h2>
+  <p>La <b>prueba de componentes</b> es un programa chiquito que prueba cada pieza con una letra. Se sube <b>ahora</b>, con sólo los puentes puestos, y se usa en cada paso de la etapa 6.</p>
+  <a class="btn" href="firmware/roli_test_componentes/roli_test_componentes.ino" download>⬇ roli_test_componentes.ino</a>
+  <label class="tilde"><input type="checkbox"><span><b>Batería sacada</b>, sólo el cable USB entre Roli y la laptop.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En el IDE: <b>Archivo → Abrir</b> y elegir el archivo bajado. Si pregunta si crea una carpeta con su nombre: <b>Aceptar</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Herramientas → Placa → Arduino Uno</b> y <b>Herramientas → Puerto → /dev/ttyUSB0</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>El botón <b>→</b> (Subir). Tiene que terminar diciendo «Subido» o «Done uploading».</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Herramientas → Monitor Serie</b>, abajo a la derecha <b>9600 baud</b> y <b>«Nueva línea»</b>. Escribir <b>h</b> y Enter: aparece la lista de letras.</span></label>
+  <div class="aviso"><b>¿No subió?</b> Primero se aísla la falla:
+    <br>1) Desenchufar el <b>puente de POWER</b> del Arduino (sólo queda el USB) y subir el ejemplo <b>Blink</b> (Archivo → Ejemplos → 01.Basics → Blink).
+    <br>✔ <b>Ahora carga:</b> el problema está en algún puente (un corto): revisar sus empalmes, de a uno.
+    <br>✘ <b>Tampoco carga:</b> es el cable USB, el puerto o la laptop → la tabla de abajo y la etapa 3.</div>
+  <table>
+    <tr><th>Mensaje o síntoma</th><th>Qué probar</th></tr>
+    <tr><td>No aparece ningún puerto</td><td>Otro cable USB · <code>sudo apt remove brltty</code> · otro puerto de la laptop</td></tr>
+    <tr><td>«Permission denied» en /dev/ttyUSB0</td><td>Falta el permiso (3b) o cerrar la sesión después de darlo</td></tr>
+    <tr><td>«not in sync» / «programmer is not responding»</td><td>Algo en los agujeros <b>0 o 1</b> · placa o puerto equivocados · probar con Blink</td></tr>
+    <tr><td>Cargaba y después de un paso ya no</td><td>El último cable conectado está mal: sacarlo y revisar el paso</td></tr>
+  </table>
 </section>
 
 <!-- ───────────── 5 ───────────── -->
 <section class="card" id="e5">
-  <h2><span class="n">5</span>Módulo por módulo, cable por cable</h2>
-  <p>Para cada módulo: <b>Roli apagado</b> · conectar en este orden: <b>1º GND (negro) → 2º VCC (rojo) → 3º las señales</b> · el que revisa sigue cada cable · <b>volver a subir la prueba</b> (así, si algo rompe la carga, se sabe cuál fue) · probar con su letra.</p>
-  <p class="aviso"><b>La prueba de componentes</b> es un programa aparte que prueba cada cosa con una letra en el Monitor Serie (9600, «Nueva línea»). Se sube primero con la placa sola: <a class="btn sec" href="firmware/roli_test_componentes/roli_test_componentes.ino" download>⬇ roli_test_componentes.ino</a> (cómo subirlo: <a href="#e10">etapa 10</a>). Al terminar todo, se vuelve a subir el programa de Roli.</p>
-
-  <div class="mod"><h3>1 · Sensor de distancia de ADELANTE (el del cuello)</h3>
-    <p class="mut">Las patas del HC-SR04, mirándolo de frente: VCC · Trig · Echo · GND.</p>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>arnés 2</td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1</td></tr>
-      <tr><td>3º</td><td>Trig</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span></td><td><span class="pin">A0</span></td></tr>
-      <tr><td>4º</td><td>Echo</td><td><span class="cable"><i style="background:var(--gris)"></i>gris</span></td><td><span class="pin">A1</span></td></tr></table>
-    <div class="prueba">Letra <b>f</b>: diez distancias en cm, coherentes con la mano. «sin eco» = Trig y Echo cruzados, o le falta el rojo.</div></div>
-
-  <div class="mod"><h3>2 · Sensor de distancia de ATRÁS</h3>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td><b>arnés 3</b></td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1</td></tr>
-      <tr><td>3º</td><td>Trig</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span></td><td><span class="pin">A3</span></td></tr>
-      <tr><td>4º</td><td>Echo</td><td><span class="cable"><i style="background:var(--gris)"></i>gris</span></td><td><span class="pin">A4</span></td></tr></table>
-    <div class="prueba">Letra <b>t</b>: igual que el de adelante.</div></div>
-
-  <div class="mod"><h3>3 · Bluetooth</h3>
-    <p class="mut">Leer lo impreso en la placa: el orden de las patas cambia según el módulo. STATE y EN no se conectan.</p>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>arnés 2</td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1</td></tr>
-      <tr><td>3º</td><td>TXD (el módulo habla)</td><td><span class="cable"><i style="background:var(--verde)"></i>verde</span></td><td><span class="pin">11</span></td></tr>
-      <tr><td>4º</td><td>RXD (el módulo escucha)</td><td><span class="cable"><i style="background:var(--marron)"></i>marrón</span></td><td><span class="pin">12</span></td></tr></table>
-    <div class="prueba">Letra <b>x</b>: 15 segundos escuchando; lo que se manda desde el celular aparece en el Monitor Serie. Si TXD y RXD están al revés no se rompe nada, pero no habla.</div></div>
-
-  <div class="mod"><h3>4 · Zumbador</h3>
-    <p class="mut">La placa dice <b>GND · I/O · VCC</b>: GND y VCC quedan en los extremos y es fácil invertirlos. Mirar antes de enchufar.</p>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>arnés 2</td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1 (el 5V del <b>Arduino</b>)</td></tr>
-      <tr><td>3º</td><td>I/O</td><td><span class="cable"><i style="background:var(--violeta)"></i>violeta</span></td><td><span class="pin">8</span></td></tr></table>
-    <div class="prueba">Letra <b>z</b>: dos pitidos. Suena con «nivel bajo»; el programa ya lo sabe.</div></div>
-
-  <div class="mod"><h3>5 · Encoder IZQUIERDO (rueda del lado del Bluetooth)</h3>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>arnés 2</td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1</td></tr>
-      <tr><td>3º</td><td>DO</td><td><span class="cable"><i style="background:var(--azul)"></i>azul con cinta «I»</span></td><td><span class="pin">2</span></td></tr>
-      <tr><td>—</td><td>AO</td><td colspan="2">nada</td></tr></table></div>
-
-  <div class="mod"><h3>6 · Encoder DERECHO (rueda del lado del zumbador)</h3>
-    <table><tr><th>Orden</th><th>Pata</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>GND</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>arnés 2</td></tr>
-      <tr><td>2º</td><td>VCC</td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td><td>arnés 1</td></tr>
-      <tr><td>3º</td><td>DO</td><td><span class="cable"><i style="background:var(--azul)"></i>azul con cinta «D»</span></td><td><span class="pin">3</span></td></tr>
-      <tr><td>—</td><td>AO</td><td colspan="2">nada</td></tr></table>
-    <div class="prueba">Letra <b>e</b> (para los dos): 10 segundos; girar cada rueda a mano y mirar que su número sube (22 ranuras ≈ 44 cambios por vuelta). El disco tiene que pasar <b>por el medio de la ranura</b> sin rozar.</div></div>
-
-  <div class="mod"><h3>7 · Servo (el cuello)</h3>
-    <p class="mut">Su ficha trae marrón · rojo · amarillo. Se le enchufan tres macho-macho. <b>Su fuerza sale del L298N, no del Arduino.</b></p>
-    <table><tr><th>Orden</th><th>Servo</th><th>Cable</th><th>Va a</th></tr>
-      <tr><td>1º</td><td>marrón (−)</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td><td>borne <b>GND</b> del L298N (el del medio)</td></tr>
-      <tr><td>2º</td><td>rojo (+)</td><td><span class="cable"><i style="background:var(--naranja)"></i>naranja</span></td><td>borne <b>5V</b> del L298N (el que estaba vacío)</td></tr>
-      <tr><td>3º</td><td>amarillo (señal)</td><td><span class="cable"><i style="background:var(--amarillo)"></i>amarillo</span></td><td><span class="pin">7</span></td></tr></table>
-    <div class="prueba">Letra <b>s</b> (con la batería puesta): frente, izquierda, derecha, frente.</div></div>
-
-  <div class="mod"><h3>8 · Motores (no se tocan: sólo se revisan)</h3>
-    <table><tr><th>Arduino</th><th>L298N</th><th>Motor</th></tr>
-      <tr><td><span class="pin">5</span> · <span class="pin">6</span></td><td>IN1 · IN2</td><td>izquierdo (lado del Bluetooth), bornes OUT1–OUT2</td></tr>
-      <tr><td><span class="pin">9</span> · <span class="pin">10</span></td><td>IN3 · IN4</td><td>derecho (lado del zumbador), bornes OUT3–OUT4</td></tr></table>
-    <div class="prueba">Letras <b>i</b> y <b>d</b>, <b>con las ruedas en el aire y la batería puesta</b>: cada rueda gira 1 segundo hacia adelante. Si gira al revés, anotarlo.</div></div>
+  <h2><span class="n">5</span>Los colores de los cables</h2>
+  <p>Los colores son un idioma: si todos lo hablan, cualquiera encuentra una falla. Si no tenés un color, usá otro y escribilo en su cinta.</p>
+  <div>
+    <span class="chip"><i style="background:var(--rojo)"></i><b>Rojo</b> · fuerza 5 V del Arduino (ya está)</span>
+    <span class="chip"><i style="background:var(--negro)"></i><b>Negro</b> · GND, el «−» (ya está)</span>
+    <span class="chip"><i style="background:var(--naranja)"></i><b>Naranja</b> · 5 V del L298N, sólo el servo</span>
+    <span class="chip"><i style="background:var(--violeta)"></i><b>Violeta</b> · zumbador → 8</span>
+    <span class="chip"><i style="background:var(--azul)"></i><b>Azul</b> · encoders → 2 (cinta I) y 3 (cinta D)</span>
+    <span class="chip"><i style="background:var(--verde)"></i><b>Verde</b> · Bluetooth TXD → 11</span>
+    <span class="chip"><i style="background:var(--marron)"></i><b>Marrón</b> · Bluetooth RXD → 12</span>
+    <span class="chip"><i style="background:var(--blanco)"></i><b>Blanco</b> · Trig (el grito) → A0 / A3</span>
+    <span class="chip"><i style="background:var(--gris)"></i><b>Gris</b> · Echo (el eco) → A1 / A4</span>
+    <span class="chip"><i style="background:var(--amarillo)"></i><b>Amarillo</b> · señal del servo → 7</span>
+    <span class="chip"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i><b>Cinta «BAT»</b> · el medio de las resistencias → A2</span>
+  </div>
 </section>
 
 <!-- ───────────── 6 ───────────── -->
-<section class="card peligro" id="e6">
-  <h2><span class="n">6</span>⚠️ El medidor de batería (las dos resistencias y el pin A2)</h2>
-  <p><b>Lo que pasó el 4 y 5 de diciembre:</b> la tira de resistencias quedó armada con el cable de <b>A2 en una PUNTA</b> y el <b>+ de la batería en el MEDIO</b>. Así A2 recibe la batería casi entera (7–8 V) y el pin del Arduino aguanta como mucho 5 V: <b>se puede quemar</b>. Hay que armarlo al revés de como estaba.</p>
-  <div class="lado">
+<section class="card" id="e6">
+  <h2><span class="n">6</span>Cable por cable</h2>
+  <p>Así se hace <b>cada</b> paso:</p>
+  <ol>
+    <li><b>Roli apagado</b> y desenchufado del USB.</li>
+    <li>Mirá la foto: <b>de dónde</b> sale (amarillo) y <b>adónde</b> llega (verde). Leé las letras chiquitas de la placa: tienen que decir lo mismo que la guía.</li>
+    <li>Conectá <b>un solo cable</b>: la hembra en la patita del módulo y el macho en el agujero del Arduino. Que entre <b>hasta el fondo</b>.</li>
+    <li>El que revisa sigue el cable con el dedo y dice en voz alta: «de I/O del zumbador… al 8».</li>
+    <li>USB enchufado, Monitor Serie abierto: <b>escribí la letra de la prueba</b>. Si anda, tildá y pasá al siguiente.</li>
+  </ol>
+
+  <div class="paso" id="p1">
+    <h3><span class="num">Paso 1</span> Zumbador <span class="pin">I/O</span> → <span class="pin">8</span> <span class="cable"><i style="background:var(--violeta)"></i>violeta</span></h3>
+    <div class="dice">El zumbador es el cilindro negro, al lado de la rueda <b>derecha</b>. Tiene tres patitas: <b>GND · I/O · VCC</b>. Las de las puntas ya tienen el negro y el rojo; queda libre <b>la del medio</b>.</div>
+    <div class="flecha">
+      <figure class="foto" data-f="zumbador-encoder" data-v="720 380 420 440" data-m="go|935|690|violeta|I/O (la del medio)|-40|150;ok|880|720||VCC|-140|-40;ok|980|720||GND|70|-40"><figcaption><b class="de">DE ACÁ:</b> la patita del medio, I/O.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="40 700 420 360" data-m="go|150|848|violeta|8|100|-40;info|150|790||7|-80|-50;info|150|887||9|-80|60"><figcaption><b class="a">A ACÁ:</b> el agujero 8 de la fila DIGITAL.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>z</b>: <b>dos pitidos</b>.</span></label>
+  </div>
+
+  <div class="paso" id="p2">
+    <h3><span class="num">Paso 2</span> Encoder IZQUIERDO <span class="pin">DO</span> → <span class="pin">2</span> <span class="cable"><i style="background:var(--azul)"></i>azul, cinta «I»</span></h3>
+    <div class="dice">El encoder es la plaquita azul con una <b>ranura negra</b> por donde pasa el disco de la rueda. El izquierdo está junto al Bluetooth. Tiene el rojo y el negro puestos; de las patitas libres, la que dice <b>DO</b> (o D0) es la que va. La que dice <b>AO</b> queda sin nada.</div>
+    <div class="flecha">
+      <figure class="foto" data-f="bluetooth" data-v="640 360 330 260" data-m="go|805|505|azul|DO|10|90;ok|765|455||rojo y negro|-120|-50"><figcaption><b class="de">DE ACÁ:</b> la patita DO, al lado del rojo y negro.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="40 470 420 320" data-m="go|150|597|azul|2|110|20;no|150|540||0 y 1 NO|110|-50"><figcaption><b class="a">A ACÁ:</b> el agujero 2.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+  </div>
+
+  <div class="paso" id="p3">
+    <h3><span class="num">Paso 3</span> Encoder DERECHO <span class="pin">DO</span> → <span class="pin">3</span> <span class="cable"><i style="background:var(--azul)"></i>azul, cinta «D»</span></h3>
+    <div class="dice">El encoder derecho está del lado del zumbador. Igual que el izquierdo: la patita <b>DO</b>, al lado del rojo y negro.</div>
+    <div class="flecha">
+      <figure class="foto" data-f="zumbador-encoder" data-v="380 420 440 330" data-m="go|566|612|azul|DO|90|60;ok|480|560||rojo y negro|-60|-80"><figcaption><b class="de">DE ACÁ:</b> la patita DO del encoder derecho.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="40 470 420 320" data-m="go|150|637|azul|3|110|30;info|150|597||2|-80|-30"><figcaption><b class="a">A ACÁ:</b> el agujero 3, justo después del 2.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>e</b> (10 segundos): girá cada rueda con la mano; su número tiene que subir. El disco pasa por el <b>medio</b> de la ranura, sin rozar.</span></label>
+  </div>
+
+  <div class="paso" id="p4">
+    <h3><span class="num">Paso 4</span> Bluetooth <span class="pin">TXD</span> → <span class="pin">11</span> <span class="cable"><i style="background:var(--verde)"></i>verde</span></h3>
+    <div class="dice">El Bluetooth es la plaquita verde y azul. Tiene una fila de patitas: dos ya tienen el rojo (VCC) y el negro (GND). <b>Justo al lado del negro</b> está <b>TXD</b>, y después <b>RXD</b>. Leé las letras en la placa para estar seguro.</div>
+    <figure class="foto" data-f="placa-digital" data-v="440 640 700 470" data-m="go|585|1025|verde|TXD|60|70;go|1035|735|verde|11|-60|110;ok|585|945||VCC|-100|-60;ok|585|978||GND|-100|10;info|1068|735||12|60|110" data-flecha="0,1|verde"><figcaption><b class="de">DE</b> TXD del Bluetooth <b class="a">→ A</b> el agujero 11. (En esta foto la fila DIGITAL está abajo, vista desde el otro lado.)</figcaption></figure>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+  </div>
+
+  <div class="paso" id="p5">
+    <h3><span class="num">Paso 5</span> Bluetooth <span class="pin">RXD</span> → <span class="pin">12</span> <span class="cable"><i style="background:var(--marron)"></i>marrón</span></h3>
+    <div class="dice">La patita siguiente, <b>RXD</b>, va al <b>12</b>, el agujero que sigue al 11.</div>
+    <figure class="foto" data-f="placa-digital" data-v="440 640 700 470" data-m="go|585|1060|marron|RXD|70|40;go|1068|735|marron|12|60|110;info|585|1025||TXD (verde)|-60|-90;info|1035|735||11|-70|110" data-flecha="0,1|marron"><figcaption><b class="de">DE</b> RXD del Bluetooth <b class="a">→ A</b> el agujero 12.</figcaption></figure>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>x</b> (15 segundos): desde el celular conectado al Bluetooth, mandá un texto; tiene que aparecer en el Monitor Serie. Si no aparece, TXD y RXD están cruzados: se dan vuelta y no se rompe nada.</span></label>
+  </div>
+
+  <div class="paso" id="p6">
+    <h3><span class="num">Paso 6</span> Sensor de ADELANTE <span class="pin">Trig</span> → <span class="pin">A0</span> <span class="cable"><i style="background:var(--blanco)"></i>blanco</span></h3>
+    <div class="dice">El sensor de adelante es el de los dos «ojos», arriba del servo. Tiene cuatro patitas: <b>Vcc · Trig · Echo · Gnd</b>. Las de las puntas ya están; quedan libres las dos del medio. <b>Trig</b> es la que está al lado de Vcc.</div>
+    <div class="flecha">
+      <figure class="foto" data-f="sensor-adelante" data-v="780 380 360 300" data-m="go|960|565|blanco|Trig|-120|80;ok|925|470||Vcc|-110|-40;ok|1030|470||Gnd|60|-40"><figcaption><b class="de">DE ACÁ:</b> Trig, al lado de Vcc.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="760 460 300 300" data-m="go|940|710|blanco|A0|-140|20;info|940|670||A1|-130|-40"><figcaption><b class="a">A ACÁ:</b> A0, el último de ANALOG IN antes de POWER.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+  </div>
+
+  <div class="paso" id="p7">
+    <h3><span class="num">Paso 7</span> Sensor de ADELANTE <span class="pin">Echo</span> → <span class="pin">A1</span> <span class="cable"><i style="background:var(--gris)"></i>gris</span></h3>
+    <div class="flecha">
+      <figure class="foto" data-f="sensor-adelante" data-v="780 380 360 300" data-m="go|995|565|gris|Echo|60|80;info|960|565||Trig (blanco)|-150|60"><figcaption><b class="de">DE ACÁ:</b> Echo, al lado de Gnd.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="760 460 300 300" data-m="go|940|670|gris|A1|-140|-20;info|940|710||A0|-130|40"><figcaption><b class="a">A ACÁ:</b> A1, el de al lado de A0.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>f</b>: diez distancias en centímetros; acercá y alejá la mano. Si dice «sin eco», Trig y Echo están cruzados.</span></label>
+  </div>
+
+  <div class="paso" id="p8">
+    <h3><span class="num">Paso 8</span> Sensor de ATRÁS <span class="pin">Trig</span> → <span class="pin">A3</span> · <span class="pin">Echo</span> → <span class="pin">A4</span> <span class="cable"><i style="background:var(--blanco)"></i>blanco</span> <span class="cable"><i style="background:var(--gris)"></i>gris</span></h3>
+    <div class="dice">El sensor de atrás está junto al puente H (la placa roja con aletas negras). Mismas cuatro patitas: <b>Vcc · Trig · Echo · Gnd</b>. Mirálo de frente para leer las letras: en esta foto se ve de espaldas. Primero el blanco (Trig → A3), probar, y después el gris (Echo → A4).</div>
+    <div class="flecha">
+      <figure class="foto" data-f="sensor-atras" data-v="560 640 620 360" data-m="info|905|722||las 4 patitas: leé las letras|-280|-90;info|640|880||puente H (L298N)|-60|90"><figcaption><b class="de">DE ACÁ:</b> Trig y Echo del sensor de atrás.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="760 460 300 300" data-m="go|940|593|blanco|A3|-140|-40;go|940|553|gris|A4|-140|-100;info|940|632||A2 (no)|-140|40"><figcaption><b class="a">A ACÁ:</b> A3 (Trig) y A4 (Echo). <b>A2 queda libre</b> para las resistencias.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Trig en A3, probado. Echo en A4, probado. Revisado por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>t</b>: igual que el de adelante.</span></label>
+  </div>
+
+  <div class="paso" id="p9">
+    <h3><span class="num">Paso 9</span> Servo (el cuello) <span class="pin">amarillo</span> → <span class="pin">7</span> <span class="cable"><i style="background:var(--amarillo)"></i>amarillo</span></h3>
+    <div class="dice">El cable del servo tiene tres colores: <b>marrón · rojo · amarillo</b>. El marrón y el rojo ya van al puente H. Falta el <b>amarillo</b> (la señal): seguilo con el dedo desde el servo hasta su ficha, y de ahí un cable al <b>7</b>.</div>
+    <div class="flecha">
+      <figure class="foto" data-f="vista-general" data-v="560 300 420 320" data-m="go|725|520|amarillo|el cable del servo|-40|80"><figcaption><b class="de">DE ACÁ:</b> el amarillo del servo.</figcaption></figure>
+      <div class="medio">→</div>
+      <figure class="foto" data-f="placa-b" data-v="40 640 420 300" data-m="go|150|790|amarillo|7|110|-20;info|150|848||8 (zumbador)|110|60"><figcaption><b class="a">A ACÁ:</b> el agujero 7, justo antes del 8.</figcaption></figure>
+    </div>
+    <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro. El <b>rojo del servo NO</b> va al Arduino: va al borne 5V del puente H.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Prueba <b>s</b> (con la batería puesta): mira al frente, a la izquierda, a la derecha y al frente.</span></label>
+  </div>
+
+  <div class="paso" id="p10">
+    <h3><span class="num">Paso 10</span> Motores: cuatro cables del puente H a <span class="pin">5</span> <span class="pin">6</span> <span class="pin">9</span> <span class="pin">10</span></h3>
+    <div class="dice">En el puente H (la placa roja) hay cuatro patitas juntas que dicen <b>IN1 · IN2 · IN3 · IN4</b>. Si los cables ya están, sólo se revisan; si no, se conectan así:</div>
+    <table><tr><th>Arduino</th><th>Puente H</th><th>Motor</th></tr>
+      <tr><td><span class="pin">5</span> · <span class="pin">6</span></td><td>IN1 · IN2</td><td>izquierdo (lado del Bluetooth)</td></tr>
+      <tr><td><span class="pin">9</span> · <span class="pin">10</span></td><td>IN3 · IN4</td><td>derecho (lado del zumbador)</td></tr></table>
+    <figure class="foto" data-f="placa-b" data-v="40 640 420 340" data-m="go|150|713||5 (IN1)|110|-40;go|150|752||6 (IN2)|110|0;go|150|887||9 (IN3)|110|-10;go|150|925||10 (IN4)|110|40;info|150|790||7 servo|-130|-30;info|150|848||8|-90|20"><figcaption><b class="a">A ACÁ:</b> 5 y 6 (motor izquierdo), 9 y 10 (motor derecho).</figcaption></figure>
+    <label class="tilde"><input type="checkbox"><span>Los cuatro, revisados por otro.</span></label>
+    <label class="tilde"><input type="checkbox"><span>Pruebas <b>i</b> y <b>d</b>, <b>con las ruedas en el aire y la batería puesta</b>: cada rueda gira 1 segundo hacia adelante. Si gira al revés, anotalo.</span></label>
+  </div>
+</section>
+
+<!-- ───────────── 7 ───────────── -->
+<section class="card peligro" id="e7">
+  <h2><span class="n">7</span>⚠️ Las dos resistencias y el pin A2 (el medidor de batería)</h2>
+  <p>Con dos resistencias iguales, Roli puede medir cuánta batería le queda: la batería tiene unos 8 V, pero el Arduino aguanta como mucho 5 V en un pin. Las dos resistencias en fila parten la batería <b>por la mitad</b>, y <b>A2 escucha la mitad</b>, desde el <b>MEDIO</b> de las dos.</p>
+  <p><b>Lo que pasó el 4 y 5 de diciembre:</b> la tira quedó con el cable de <b>A2 en una PUNTA</b> y el <b>+ de la batería en el MEDIO</b>. Así A2 recibe la batería casi entera (7–8 V): <b>se puede quemar</b>. Por eso se desconectaron. Esta vez se arman así:</p>
+<div class="lado bateria">
   <div>
   <h3 class="bien">✔ BIEN: A2 sale del MEDIO</h3>
   <svg viewBox="0 0 380 600" role="img" aria-label="Correcto: arriba el más de la batería, una resistencia, el medio que va a A2, otra resistencia, abajo GND">
@@ -283,7 +372,7 @@
       <text x="310" y="370" text-anchor="middle" fill="#c0392b" font-size="16" font-weight="700">cinta «BAT»</text>
       <rect x="108" y="360" width="44" height="110" rx="20" fill="#d9c7a3" stroke="#8a7350" stroke-width="2"/><rect x="108" y="378" width="44" height="10" fill="#8b4513"/><rect x="108" y="396" width="44" height="10" fill="#111"/><rect x="108" y="414" width="44" height="10" fill="#f77f00"/><rect x="108" y="444" width="44" height="10" fill="#c9a227"/><text x="164" y="422" font-size="22">10 kΩ</text>
       <line x1="130" y1="470" x2="130" y2="510" stroke="#222" stroke-width="8"/>
-      <rect x="20" y="510" width="220" height="80" rx="12" fill="#222"/><text x="130" y="545" fill="#fff" text-anchor="middle" font-weight="700" font-size="26">GND</text><text x="130" y="575" fill="#fff" text-anchor="middle" font-size="17">arnés 3 o borne GND</text>
+      <rect x="20" y="510" width="220" height="80" rx="12" fill="#222"/><text x="130" y="545" fill="#fff" text-anchor="middle" font-weight="700" font-size="26">GND</text><text x="130" y="575" fill="#fff" text-anchor="middle" font-size="17">borne GND del puente H</text>
     </g>
   </svg>
   <p class="bien" style="text-align:center">A2 ↔ GND: 10 kΩ · A2 ↔ +: 10 kΩ · con batería, A2 ≈ 4 V</p>
@@ -308,16 +397,21 @@
   <p class="malo" style="text-align:center">A2 ↔ GND: 20 kΩ · con batería, A2 ≈ la batería entera</p>
   </div>
   </div>
-  <p class="aviso"><b>Sin camino de A2 a GND no hay divisor.</b> Arreglo con las mismas piezas: <b>intercambiar</b> el rojo de la batería que estaba en el medio con el cable de A2 que estaba en la punta.</p>
+  <p class="aviso"><b>Sin camino de A2 a GND no hay divisor.</b> Si se reusan las mismas piezas de antes: <b>intercambiar</b> el rojo de la batería que estaba en el medio con el cable de A2 que estaba en la punta.</p>
+  <h3>Dónde está cada cosa en Roli</h3>
+  <div class="lado">
+    <figure class="foto" data-f="placa-digital" data-v="1200 80 400 520" data-m="info|1530|215||resistencia|-250|-40;info|1450|480||resistencia|-250|40"><figcaption>Las resistencias de antes, sueltas: se rearman (o se usan dos nuevas).</figcaption></figure>
+    <figure class="foto" data-f="sensor-atras" data-v="560 820 520 380" data-m="go|800|1130||+ batería: borne 12V|-230|-150;info|800|1130||leé: 12V · GND · 5V|-240|40"><figcaption>El borne azul de tres tornillos del puente H: <b>12V</b> (el + de la batería), <b>GND</b> (el del medio) y <b>5V</b> (el del servo).</figcaption></figure>
+  </div>
+  <figure class="foto" data-f="placa-b" data-v="740 440 360 340" data-m="go|940|632|bat|A2 ← el MEDIO|-280|-10;info|940|593||A3|-110|-60;info|940|670||A1|-110|60"><figcaption><b class="a">A ACÁ, al final:</b> el agujero A2, entre A1 y A3. <b>Se enchufa último</b>, después de medir.</figcaption></figure>
   <h3>Armarlo, paso a paso</h3>
   <label class="tilde"><input type="checkbox"><span>El cable de <b>A2 desenchufado del Arduino</b> hasta terminar todas las mediciones de abajo.</span></label>
   <label class="tilde"><input type="checkbox"><span>Soldar <b>las dos resistencias en fila</b>, pata con pata. Esa unión es <b>EL MEDIO</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>En <b>EL MEDIO</b>, y sólo ahí, soldar el cable que va a A2. Ponerle la <b>cinta «BAT»</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Una <b>punta</b> de la tira → <b>+ de la batería</b>: el borne <b>12V</b> del L298N (junto al rojo de la batería) o el empalme del rojo grueso cerca del VIN. Es el mismo punto. <b class="malo">Nunca el borne 5V del L298N.</b></span></label>
-  <label class="tilde"><input type="checkbox"><span>La <b>otra punta</b> → <b>GND</b>: el arnés 3 o el borne GND del medio del L298N.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En <b>EL MEDIO</b>, y sólo ahí, soldar el cable que va a A2 (con un <b>macho</b> en la otra punta). Ponerle la <b>cinta «BAT»</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Una <b>punta</b> de la tira → <b>+ de la batería</b>: el borne <b>12V</b> del puente H, junto al rojo grueso de la batería. <b class="malo">Nunca el borne 5V del L298N.</b></span></label>
+  <label class="tilde"><input type="checkbox"><span>La <b>otra punta</b> → <b>GND</b>: el borne GND del medio del puente H (junto al negro de la batería).</span></label>
   <label class="tilde"><input type="checkbox"><span>Termocontraíble sobre toda la tira, dejando ver sólo las tres salidas. Las dos son de 10 kΩ: da lo mismo cuál queda arriba.</span></label>
-
-  <h3>Medir ANTES de enchufar A2 (multímetro)</h3>
+  <h3>Medir ANTES de enchufar A2 (multímetro; lo hace un adulto)</h3>
   <table>
     <tr><th>Cómo</th><th>Entre</th><th class="bien">Bien</th><th class="malo">Mal</th></tr>
     <tr><td>Sin batería ni USB, en <b>Ω</b> (20k)</td><td>punta del cable «BAT» ↔ GND</td><td>≈ 10 kΩ</td><td>≈ 20 kΩ → el cable de A2 está en una punta (como estaba) · ∞ → resistencia abierta · ≈ 0 → corto</td></tr>
@@ -325,88 +419,47 @@
     <tr><td>Con batería, en <b>20 V de continua</b></td><td>punta del cable «BAT» ↔ GND</td><td>la <b>mitad</b> de la batería (3,7–4,2 V)</td><td>igual a la batería → falta el camino a GND · 0 → falta el + o el cable</td></tr>
   </table>
   <label class="tilde"><input type="checkbox"><span>Las tres mediciones dieron <b>bien</b>. Recién ahora: batería sacada, enchufar el cable «BAT» en <span class="pin">A2</span>.</span></label>
-  <div class="prueba aviso">Letra <b>b</b> de la prueba: con batería, A2 ≈ 4 V y la batería ≈ 8 V. Con sólo el USB marca casi 0, y es normal. En el programa de Roli: <code>bateria</code>.</div>
-  <p class="mut">El medidor no tiene nada que ver con que el programa no cargue por USB: A2 es una entrada y no interviene en la carga. Para eso es la etapa 1.</p>
-</section>
-
-<!-- ───────────── 7 ───────────── -->
-<section class="card" id="e7">
-  <h2><span class="n">7</span>La revisión de los cuatro ojos (antes de prender)</h2>
-  <p>Uno lee, otro sigue el cable con el dedo:</p>
-  <label class="tilde"><input type="checkbox"><span>Ningún cable pelado toca otro (sobre todo rojo con negro y naranja con negro).</span></label>
-  <label class="tilde"><input type="checkbox"><span>Nada en los pines <b>0 y 1</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>El <b>naranja</b> va al borne 5V del L298N, <b>no</b> al Arduino.</span></label>
-  <label class="tilde"><input type="checkbox"><span>El <b>rojo</b> sale del pin <b>5V</b> del Arduino, no del VIN ni del 3.3V.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Encoders en <b>2</b> y <b>3</b>, servo en <b>7</b>, zumbador en <b>8</b>, Bluetooth en <b>11</b> y <b>12</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span><b>El cable de A2 sale del MEDIO</b> de las dos resistencias, y las puntas van al + y al GND.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Continuidad entre 5V y GND del Arduino: <b>no suena</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Ningún cable toca una rueda (precintos).</span></label>
+  <div class="prueba aviso">Prueba <b>b</b>: con batería, A2 ≈ 4 V y la batería ≈ 8 V. Con sólo el USB marca casi 0, y es normal. En el programa de Roli: <code>bateria</code>.</div>
 </section>
 
 <!-- ───────────── 8 ───────────── -->
 <section class="card" id="e8">
-  <h2><span class="n">8</span>Primer encendido y medición</h2>
-  <label class="tilde"><input type="checkbox"><span>Poner la batería. <b>Mirar y oler 5 segundos</b>: si algo calienta o huele, se apaga ya.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Multímetro en <b>20 V de continua</b>, punta negra en GND: pin <b>5V</b> del Arduino entre <b>4,8 y 5,2 V</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Borne <b>5V</b> del L298N entre <b>4,8 y 5,2 V</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Pin <b>A2</b>: <b>la mitad</b> de lo que marca el VIN (unos 4 V con baterías cargadas).</span></label>
-  <label class="tilde"><input type="checkbox"><span>Se prenden el led de cada sensor de rueda y el del Bluetooth (parpadea).</span></label>
+  <h2><span class="n">8</span>La revisión de los cuatro ojos (antes de prender)</h2>
+  <p>Uno lee, otro sigue el cable con el dedo:</p>
+  <label class="tilde"><input type="checkbox"><span>Ningún cable pelado toca otro (sobre todo rojo con negro).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Nada en los agujeros <b>0 y 1</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>El rojo del servo va al borne <b>5V</b> del puente H, <b>no</b> al Arduino.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Fila DIGITAL: <b>2</b> y <b>3</b> encoders · <b>5 6 9 10</b> motores · <b>7</b> servo · <b>8</b> zumbador · <b>11</b> y <b>12</b> Bluetooth.</span></label>
+  <label class="tilde"><input type="checkbox"><span>ANALOG: <b>A0 A1</b> sensor de adelante · <b>A2</b> el medio de las resistencias · <b>A3 A4</b> sensor de atrás.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Continuidad entre 5V y GND del Arduino: <b>no suena</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Ningún cable toca una rueda (precintos).</span></label>
 </section>
 
 <!-- ───────────── 9 ───────────── -->
 <section class="card" id="e9">
-  <h2><span class="n">9</span>La laptop (Lubuntu), una sola vez</h2>
-  <h3>a · El Arduino IDE</h3>
-  <p>Bajar el <b>Arduino IDE 2</b> para Linux (AppImage) de <a href="https://www.arduino.cc/en/software">arduino.cc/en/software</a>, y en una terminal, en la carpeta donde quedó:</p>
-  <pre><button class="copiar" type="button">Copiar</button>sudo apt install libfuse2
-chmod +x arduino-ide_*.AppImage
-./arduino-ide_*.AppImage</pre>
-  <h3>b · Permiso para usar el puerto USB</h3>
-  <pre><button class="copiar" type="button">Copiar</button>sudo usermod -aG dialout $USER</pre>
-  <p>Después <b>cerrar la sesión y volver a entrar</b> (o reiniciar). Sin esto, el IDE ve el puerto pero no lo puede abrir.</p>
-  <h3>c · Que aparezca el puerto</h3>
-  <p>La placa de Roli es un clon con chip <b>CH340</b>: Linux ya trae su controlador, no hay que instalar nada. Pero en Ubuntu/Lubuntu un programa para lectores Braille (<code>brltty</code>) a veces se adueña del puerto y lo hace desaparecer. Si pasa:</p>
-  <pre><button class="copiar" type="button">Copiar</button>sudo apt remove brltty</pre>
-  <p>Para ver el puerto: enchufar el USB y</p>
-  <pre><button class="copiar" type="button">Copiar</button>ls /dev/ttyUSB* /dev/ttyACM*</pre>
-  <p>Con el clon aparece <code>/dev/ttyUSB0</code> (un UNO original sería <code>/dev/ttyACM0</code>). Si no aparece nada: otro cable USB (hay cables que sólo cargan) u otro puerto de la laptop.</p>
-  <h3>d · La consola de Roli (Bluetooth)</h3>
-  <pre><button class="copiar" type="button">Copiar</button>sudo apt install python3-venv git
-python3 -m venv ~/ble-env
-~/ble-env/bin/pip install bleak
-git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
-  <p class="mut">Si la consola no encuentra a Roli: <code>bash ~/roli/laptop/bt_diagnostico.sh</code> y, si hace falta, <code>bash ~/roli/laptop/bt_arreglar.sh</code> (pide sudo y reiniciar).</p>
+  <h2><span class="n">9</span>Primer encendido con todo</h2>
+  <label class="tilde"><input type="checkbox"><span>Poner la batería. <b>Mirar y oler 5 segundos</b>: si algo calienta o huele, se apaga ya.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Multímetro en <b>20 V de continua</b>, punta negra en GND: pin <b>5V</b> del Arduino entre <b>4,8 y 5,2 V</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Borne <b>5V</b> del puente H entre <b>4,8 y 5,2 V</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Pin <b>A2</b>: <b>la mitad</b> de la batería (unos 4 V con baterías cargadas).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Se prenden las lucecitas de los encoders y la del Bluetooth parpadea.</span></label>
 </section>
 
 <!-- ───────────── 10 ───────────── -->
 <section class="card" id="e10">
-  <h2><span class="n">10</span>Cargar un programa en Roli</h2>
+  <h2><span class="n">10</span>Cargar el programa de Roli</h2>
+  <p>Igual que la prueba (etapa 4), pero con el programa de verdad. En la línea <code>#define NIVEL 6</code> se elige el nivel (1 a 6) antes de subir.</p>
+  <a class="btn" href="firmware/roli_programa.ino" download>⬇ roli_programa.ino</a>
   <label class="tilde"><input type="checkbox"><span><b>Batería sacada</b>, sólo el USB.</span></label>
-  <label class="tilde"><input type="checkbox"><span>En el IDE: <b>Herramientas → Placa → Arduino Uno</b> y <b>Herramientas → Puerto → /dev/ttyUSB0</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Abrir el programa (Archivo → Abrir). Si el IDE ofrece crear una carpeta con su nombre, <b>aceptar</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Botón <b>→ Subir</b>. Tiene que terminar en «Subido» / «Done uploading».</span></label>
-  <div class="lado">
-    <div><h3>La prueba de componentes</h3>
-      <p>Para las etapas 1 a 8. Después de subirla: <b>Herramientas → Monitor Serie</b>, <b>9600 baud</b> y <b>«Nueva línea»</b>, y escribir una letra (<b>h</b> muestra la ayuda).</p>
-      <a class="btn sec" href="firmware/roli_test_componentes/roli_test_componentes.ino" download>⬇ roli_test_componentes.ino</a></div>
-    <div><h3>El programa de Roli</h3>
-      <p>Para jugar. En la línea <code>#define NIVEL 6</code> se elige el nivel (1 a 6) antes de subir. Al despertar, Roli <b>pita dos veces</b>.</p>
-      <a class="btn" href="firmware/roli_programa.ino" download>⬇ roli_programa.ino</a></div>
-  </div>
-  <h3>Si no sube</h3>
-  <table>
-    <tr><th>Mensaje o síntoma</th><th>Qué probar</th></tr>
-    <tr><td>No aparece ningún puerto</td><td>Otro cable USB · <code>sudo apt remove brltty</code> · otro puerto de la laptop</td></tr>
-    <tr><td>«Permission denied» en /dev/ttyUSB0</td><td>Falta el permiso (9b) o cerrar la sesión después de darlo</td></tr>
-    <tr><td>«not in sync» / «programmer is not responding»</td><td>Algo en los pines <b>0 o 1</b> · placa o puerto equivocados · sacar todo y probar con Blink (etapa 1)</td></tr>
-    <tr><td>Carga sola pero no con los módulos</td><td>El último módulo conectado tiene un corto o un cable en 0/1: sacarlo y revisar sus empalmes</td></tr>
-  </table>
+  <label class="tilde"><input type="checkbox"><span><b>Archivo → Abrir</b> → <code>roli_programa.ino</code> (si pregunta por la carpeta: <b>Aceptar</b>).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Placa <b>Arduino Uno</b>, puerto <b>/dev/ttyUSB0</b>, botón <b>→</b> (Subir): «Subido».</span></label>
+  <label class="tilde"><input type="checkbox"><span>Desenchufar el USB, poner la batería: Roli <b>pita dos veces</b> al despertar.</span></label>
 </section>
 
 <!-- ───────────── 11 ───────────── -->
 <section class="card" id="e11">
   <h2><span class="n">11</span>Probar a Roli entero y empezar a jugar</h2>
-  <p>Con el programa de Roli cargado, la batería puesta y el celular <b>desconectado</b> del Bluetooth:</p>
+  <p>Con el programa de Roli cargado, la batería puesta y el celular <b>desconectado</b> del Bluetooth, en la Terminal de la laptop:</p>
   <pre><button class="copiar" type="button">Copiar</button>bash ~/roli/laptop/roli.sh</pre>
   <table>
     <tr><th>Escribir</th><th>Tiene que pasar</th></tr>
@@ -421,29 +474,54 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
   <p>Todo bien: a calibrar con <code>sesion</code> (lo guía la consola) y a jugar.</p>
   <a class="btn" href="jugar.html">▶ A jugar con Roli</a><a class="btn sec" href="roli_misiones.html">🗺️ Misiones</a><a class="btn sec" href="roli_escuela.html">🏫 Roli en la escuela</a><a class="btn sec" href="roli.html">🤖 Registro de Roli</a>
   <h3>Para el cuaderno de Roli</h3>
-  <p>Agujeros por vuelta del disco ___ · voltios de la batería al empezar ___ · A2 medido ___ · quién soldó cada arnés ___.</p>
+  <p>Agujeros por vuelta del disco ___ · voltios de la batería al empezar ___ · A2 medido ___ · quién conectó cada paso ___.</p>
 </section>
-<p class="sello">armar-1 · 5-dic-2026 · pines de firmware/roli_programa.ino (MAPA_PINES 1)</p>
+<p class="sello">armar-2 · 5-dic-2026 · fotos del robot del 5-dic · pines de firmware/roli_programa.ino (MAPA_PINES 1)</p>
 </main>
 <script>
-/* Dibuja los pines del UNO en el SVG de la etapa 3 (sólo dibujo; no guarda ni pide nada). */
+/* Dibuja las marcas sobre las fotos (sólo dibujo; no guarda ni pide nada) y los botones «Copiar». */
 (() => {
-  const C = { rojo: "#d62828", negro: "#222", amarillo: "#f4c430", blanco: "#f4f4f4", gris: "#8d99ae", azul: "#1d6fd6", verde: "#2a9d55", marron: "#7a4a24", violeta: "#7b3fbf", bat: "url(#rayas)", motor: "#9aa", libre: "#3a6ea5", prohibido: "#c0392b" };
-  const svg = document.querySelector("#e3 svg"), NS = "http://www.w3.org/2000/svg";
-  const defs = document.createElementNS(NS, "defs");
-  defs.innerHTML = '<pattern id="rayas" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="8" fill="#c0392b"/></pattern>';
-  svg.prepend(defs);
-  const pin = (g, x, y, txt, color, etiqueta, abajo) => {
-    const r = document.createElementNS(NS, "rect"); r.setAttribute("x", x - 13); r.setAttribute("y", y - 13); r.setAttribute("width", 26); r.setAttribute("height", 26); r.setAttribute("rx", 4);
-    r.setAttribute("fill", C[color]); r.setAttribute("stroke", "#fff"); r.setAttribute("stroke-width", "2"); g.appendChild(r);
-    const t = document.createElementNS(NS, "text"); t.setAttribute("x", x); t.setAttribute("y", abajo ? y - 20 : y + 32); t.setAttribute("fill", "#fff"); t.textContent = txt; g.appendChild(t);
-    if (etiqueta) { const e = document.createElementNS(NS, "text"); e.setAttribute("x", x); e.setAttribute("y", abajo ? y + 34 : y - 20); e.setAttribute("fill", "#1f2421"); e.setAttribute("font-size", "11"); e.setAttribute("font-family", "system-ui"); e.textContent = etiqueta; g.appendChild(e); }
-  };
-  const dig = [["13", "libre", ""], ["12", "marron", "BT RX"], ["11", "verde", "BT TX"], ["10", "motor", "IN4"], ["9", "motor", "IN3"], ["8", "violeta", "zumb."], ["7", "amarillo", "servo"], ["6", "motor", "IN2"], ["5", "motor", "IN1"], ["4", "libre", ""], ["3", "azul", "enc D"], ["2", "azul", "enc I"], ["1", "prohibido", "nada"], ["0", "prohibido", "nada"]];
-  dig.forEach(([t, c, e], i) => pin(document.getElementById("dig"), 170 + i * 46, 62, t, c, e, false));
-  const ana = [["5V", "rojo", "arnés 1"], ["GND", "negro", "arnés 2"], ["GND", "negro", "arnés 3"], ["VIN", "rojo", "+ bat"], ["A0", "blanco", "Trig ad."], ["A1", "gris", "Echo ad."], ["A2", "bat", "MEDIO"], ["A3", "blanco", "Trig at."], ["A4", "gris", "Echo at."], ["A5", "libre", ""]];
-  ana.forEach(([t, c, e], i) => pin(document.getElementById("ana"), 150 + i * (i > 3 ? 60 : 56) + (i > 3 ? 40 : 0), 268, t, c, e, true));
-  /* botones «Copiar» de los comandos */
+  const NS = "http://www.w3.org/2000/svg";
+  const ALTAS = { "placa-b": 1, "placa-analog": 1 };                 /* fotos paradas (1200×1600); las demás, 1600×1200 */
+  const COL = { rojo: "#d62828", negro: "#222", naranja: "#f77f00", amarillo: "#f4c430", blanco: "#f4f4f4", gris: "#8d99ae", azul: "#1d6fd6", verde: "#2a9d55", marron: "#7a4a24", violeta: "#7b3fbf", bat: "#c0392b" };
+  const el = (n, a, padre) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (padre) padre.appendChild(e); return e; };
+  document.querySelectorAll("figure.foto").forEach((f) => {
+    const nombre = f.dataset.f, src = "armar/" + nombre + ".jpg", [W, H] = ALTAS[nombre] ? [1200, 1600] : [1600, 1200];
+    const [vx, vy, vw, vh] = f.dataset.v.split(" ").map(Number), s = vw / 420;
+    const svg = el("svg", { viewBox: [vx, vy, vw, vh].join(" "), role: "img", "aria-label": (f.querySelector("figcaption") || {}).textContent || "foto de Roli" });
+    el("image", { href: src, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, svg);
+    const marcas = f.dataset.m.split(";").map((m) => { const [k, x, y, c, t, dx, dy] = m.split("|"); return { k, x: +x, y: +y, c, t, dx: +dx || 0, dy: +dy || 0 }; });
+    const capaLin = el("g", {}, svg), capaMarcas = el("g", {}, svg), capaTxt = el("g", {}, svg);
+    if (f.dataset.flecha) {                                            /* «de acá a acá» en la misma foto */
+      const [par, c] = f.dataset.flecha.split("|"), [i, j] = par.split(",").map(Number), a = marcas[i], b = marcas[j];
+      const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.25, my = (a.y + b.y) / 2 + (b.x - a.x) * 0.25;
+      el("path", { d: `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`, fill: "none", stroke: "#fff", "stroke-width": 10 * s, "stroke-linecap": "round" }, capaLin);
+      el("path", { d: `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`, fill: "none", stroke: COL[c] || "#ffd166", "stroke-width": 6 * s, "stroke-dasharray": `${16 * s} ${10 * s}`, "stroke-linecap": "round" }, capaLin);
+    }
+    marcas.forEach((m) => {
+      const r = 15 * s, col = m.k === "ok" ? "#1f8a5b" : m.k === "no" ? "#c0392b" : m.k === "go" ? "#ffd166" : "#fff";
+      if (m.t) {                                                       /* la etiqueta, con su línea */
+        const fs = 17 * s, ancho = (m.t.length * 0.58 + 1.2) * fs, borde = 6 * s;          /* la etiqueta nunca se sale del recorte */
+        const tx = Math.min(Math.max(m.x + m.dx * s, vx + ancho / 2 + borde), vx + vw - ancho / 2 - borde), ty = Math.min(Math.max(m.y + m.dy * s, vy + fs + borde), vy + vh - fs - borde);
+        el("line", { x1: m.x, y1: m.y, x2: tx, y2: ty, stroke: "#000", "stroke-width": 5 * s, opacity: 0.6 }, capaLin);
+        el("line", { x1: m.x, y1: m.y, x2: tx, y2: ty, stroke: col, "stroke-width": 2.5 * s }, capaLin);
+        const caja = el("g", {}, capaTxt);
+        el("rect", { x: tx - ancho / 2, y: ty - fs * 0.9, width: ancho, height: fs * 1.6, rx: 6 * s, fill: m.k === "go" ? "#ffd166" : m.k === "ok" ? "#1f8a5b" : m.k === "no" ? "#c0392b" : "#fff", stroke: m.c && COL[m.c] ? COL[m.c] : "#000", "stroke-width": (m.c ? 4 : 1.5) * s }, caja);
+        const t = el("text", { x: tx, y: ty + fs * 0.35, "text-anchor": "middle", "font-size": fs, "font-weight": 700, "font-family": "system-ui,sans-serif", fill: m.k === "ok" || m.k === "no" ? "#fff" : "#1f2421" }, caja);
+        t.textContent = (m.k === "ok" ? "✓ " : m.k === "no" ? "✕ " : "") + m.t;
+      }
+      if (m.k === "go") {
+        el("circle", { cx: m.x, cy: m.y, r: r * 1.15, fill: "none", stroke: "#ffd166", "stroke-width": 5 * s, class: "late" }, capaMarcas);
+        el("circle", { cx: m.x, cy: m.y, r: r, fill: "none", stroke: "#000", "stroke-width": 7 * s }, capaMarcas);
+        el("circle", { cx: m.x, cy: m.y, r: r, fill: "none", stroke: m.c && COL[m.c] ? COL[m.c] : "#ffd166", "stroke-width": 4 * s }, capaMarcas);
+      } else {
+        el("circle", { cx: m.x, cy: m.y, r: r * 0.75, fill: col, stroke: "#000", "stroke-width": 2 * s, opacity: m.k === "info" ? 0.9 : 1 }, capaMarcas);
+        if (m.k !== "info") { const t = el("text", { x: m.x, y: m.y + 6 * s, "text-anchor": "middle", "font-size": 16 * s, "font-weight": 800, fill: "#fff", "font-family": "system-ui,sans-serif" }, capaMarcas); t.textContent = m.k === "ok" ? "✓" : "✕"; }
+      }
+    });
+    f.prepend(svg);
+    const a = document.createElement("a"); a.className = "entera"; a.href = src; a.target = "_blank"; a.rel = "noopener"; a.textContent = "ver entera"; (f.querySelector("figcaption") || f).appendChild(a);
+  });
   document.querySelectorAll(".copiar").forEach((b) => b.addEventListener("click", () => {
     const txt = b.parentElement.textContent.replace(/^Copiar/, "").trim();
     navigator.clipboard.writeText(txt).then(() => { b.textContent = "Copiado"; setTimeout(() => (b.textContent = "Copiar"), 1500); }, () => {});

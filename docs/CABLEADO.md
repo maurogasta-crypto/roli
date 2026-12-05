@@ -19,8 +19,8 @@ mueve**: hay que subir el programa nuevo (paso 9).
 
 1. Sacar la batería y dejar sólo el USB. 2. Desconectar del Arduino todo lo que no sea el USB; **nada en los pines 0 y 1**.
 3. Continuidad entre 5V y GND del Arduino: no tiene que sonar. 4. Subir **Blink**: si carga, la falla está en algo conectado
-y se busca de a un módulo con `firmware/roli_test_componentes/` (una letra por componente; tabla en `armar.html`, etapa 5); si
-no carga, es la placa, el cable, el puerto o la laptop (`armar.html`, etapas 9 y 10).
+y se busca de a un módulo con `firmware/roli_test_componentes/` (una letra por componente; un paso por cable, con foto, en `armar.html`, etapa 6); si
+no carga, es la placa, el cable, el puerto o la laptop (`armar.html`, etapas 3 y 4).
 
 ## 0 · Antes de empezar
 
