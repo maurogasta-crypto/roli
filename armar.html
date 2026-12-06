@@ -7,13 +7,16 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Armar y revisar a Roli</title>
 <!--
-  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-2 (5-dic-2026).
+  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-3 (6-dic-2026).
   armar-1 (5-dic): «actualiza la visualización de la guía […] prestando especial atención a la conexión de esta resistencia a las
   baterías y al pin en el Arduino Uno […] sensor por sensor, color por color […] hasta la configuración desde la laptop».
   armar-2 (5-dic, con nueve fotos del robot): «que la guía tenga como base el lugar real de la conexión de cada cable, y en cada uno
   de los pasos muestra la imagen correspondiente de dónde a dónde tiene que conectarse cada uno de los cables […] lo único que está
   actualmente conectado son los puentes […] para la alimentación […] el servo alimentándolo directamente desde el puente H […] Falta
   conectar las resistencias […] el paso a paso como para que lo pueda seguir un niño de 10 años».
+  armar-3 (6-dic): «es redundante: una tabla y la secuencia de las fotos separadas […] hay fotos que tienen errores en la indicación y eso puede generar confusión para los niños».
+  Se sacó la tabla de pines (los pasos son la única fuente) y toda marca que no se distinguía con certeza en la foto: el borne 12V/GND/5V
+  (se lee impreso en la placa), los puentes de POWER, el cable del servo y las resistencias «sueltas».
   Las fotos viven en armar/ (reducidas y SIN los datos de la cámara: las originales traían la ubicación GPS). Cada marca es
   [tipo|x|y|color|texto|dx|dy] en píxeles de esa foto: si se cambia una foto, se vuelven a medir sus marcas.
   El medidor de batería: el 4/5-dic estaba armado con la salida a A2 en un EXTREMO de la tira de resistencias, no en el MEDIO
@@ -120,46 +123,25 @@
 <section class="card" id="e1">
   <h2><span class="n">1</span>Así está Roli hoy: conocé las piezas</h2>
   <p><b>Los lados de Roli:</b> el <b>sensor del cuello</b> (los dos «ojos» de metal) es el <b>frente</b>. La rueda que está del lado del <b>Bluetooth</b> (la plaquita verde) es la <b>IZQUIERDA</b>; la del lado del <b>zumbador</b> (el cilindro negro) es la <b>DERECHA</b>.</p>
-  <figure class="foto" data-f="vista-general" data-v="420 0 1180 1100" data-m="info|650|250||Sensor de adelante (sobre el servo)|-20|-170;info|810|690||Bluetooth|-60|170;info|1060|930||Rueda IZQUIERDA|10|-60;info|950|510||Encoder izquierdo|-130|-150;info|1260|340||Arduino UNO|40|-150;info|725|520||Cable del servo|-150|60"><figcaption>Roli visto desde arriba, del lado izquierdo.</figcaption></figure>
+  <figure class="foto" data-f="vista-general" data-v="420 0 1180 1100" data-m="info|650|250||Sensor (frente)|0|-120;info|810|690||Bluetooth|0|-110;info|1060|930||Rueda IZQUIERDA|0|-70"><figcaption>Roli visto desde arriba: el frente (sensor de los «ojos»), el Bluetooth y la rueda izquierda.</figcaption></figure>
   <h3>El Arduino y sus dos filas de agujeros</h3>
   <p>En esta foto el Arduino está acostado: la fila de la <b>izquierda</b> es la <b>DIGITAL</b> (números 0 a 13) y la de la <b>derecha</b> tiene <b>POWER</b> (la fuerza) y <b>ANALOG IN</b> (A0 a A5). Al lado de cada agujero está escrito su nombre, <b>en letra chiquita sobre la placa azul</b>: leelo siempre antes de enchufar.</p>
-  <figure class="foto" data-f="placa-b" data-v="0 280 1200 900" data-m="no|150|540||0 y 1: NUNCA|150|-120;info|150|790||DIGITAL 0 a 13|170|60;info|940|610||ANALOG A0 a A5|-330|-130;ok|960|860||Puente: GND GND 5V|-380|200;info|240|340||Encoder izq.|80|-40;info|850|320||Encoder der.|-310|-30"><figcaption>El Arduino UNO de Roli. Los agujeros negros de los costados son donde se enchufa.</figcaption></figure>
+  <figure class="foto" data-f="placa-b" data-v="0 280 1200 900" data-m=""><figcaption>El Arduino UNO de Roli, de cerca. Los agujeros negros de los costados son donde se enchufa.</figcaption></figure>
   <p class="aviso"><b>Los agujeros 0 y 1 nunca se usan:</b> por ahí habla el cable USB. Con algo enchufado ahí, el programa no se carga.</p>
-  <h3>El mapa completo (para revisar al final)</h3>
-  <table>
-    <tr><th>Pin</th><th>Qué se conecta</th><th>Cable</th></tr>
-    <tr><td><span class="pin">0</span> <span class="pin">1</span></td><td><b>Nada</b>: son del USB. Ocupados, no carga el programa.</td><td>—</td></tr>
-    <tr><td><span class="pin">2</span></td><td>Encoder <b>izquierdo</b> · DO</td><td><span class="cable"><i style="background:var(--azul)"></i>azul «I»</span></td></tr>
-    <tr><td><span class="pin">3</span></td><td>Encoder <b>derecho</b> · DO</td><td><span class="cable"><i style="background:var(--azul)"></i>azul «D»</span></td></tr>
-    <tr><td><span class="pin">5</span> <span class="pin">6</span></td><td>L298N IN1, IN2 (motor izquierdo)</td><td>los que están</td></tr>
-    <tr><td><span class="pin">7</span></td><td>Servo · señal</td><td><span class="cable"><i style="background:var(--amarillo)"></i>amarillo</span></td></tr>
-    <tr><td><span class="pin">8</span></td><td>Zumbador · I/O</td><td><span class="cable"><i style="background:var(--violeta)"></i>violeta</span></td></tr>
-    <tr><td><span class="pin">9</span> <span class="pin">10</span></td><td>L298N IN3, IN4 (motor derecho)</td><td>los que están</td></tr>
-    <tr><td><span class="pin">11</span></td><td>Bluetooth · TXD</td><td><span class="cable"><i style="background:var(--verde)"></i>verde</span></td></tr>
-    <tr><td><span class="pin">12</span></td><td>Bluetooth · RXD</td><td><span class="cable"><i style="background:var(--marron)"></i>marrón</span></td></tr>
-    <tr><td><span class="pin">A0</span> <span class="pin">A1</span></td><td>Sensor de <b>adelante</b> · Trig / Echo</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span> / <span class="cable"><i style="background:var(--gris)"></i>gris</span></td></tr>
-    <tr><td><span class="pin">A2</span></td><td><b>El MEDIO</b> de las dos resistencias (etapa 7)</td><td><span class="cable"><i style="background:repeating-linear-gradient(45deg,#fff 0 4px,var(--mal) 4px 8px)"></i>cinta «BAT»</span></td></tr>
-    <tr><td><span class="pin">A3</span> <span class="pin">A4</span></td><td>Sensor de <b>atrás</b> · Trig / Echo</td><td><span class="cable"><i style="background:var(--blanco)"></i>blanco</span> / <span class="cable"><i style="background:var(--gris)"></i>gris</span></td></tr>
-    <tr><td><span class="pin">5V</span></td><td>Puentes <b>rojos</b> (sensores, Bluetooth, zumbador, encoders; ya están) — <b>nunca el servo</b></td><td><span class="cable"><i style="background:var(--rojo)"></i>rojo</span></td></tr>
-    <tr><td><span class="pin">GND</span> ×2</td><td>Puentes <b>negros</b> (ya están)</td><td><span class="cable"><i style="background:var(--negro)"></i>negro</span></td></tr>
-    <tr><td><span class="pin">VIN</span></td><td><b>no se toca</b>: lo que esté ahí, queda</td><td>—</td></tr>
-    <tr><td>libres</td><td>4, 13 (led de la placa), A5, 3.3V</td><td>—</td></tr>
-  </table>
 </section>
 
 <!-- ───────────── 2 ───────────── -->
 <section class="card" id="e2">
   <h2><span class="n">2</span>Lo que ya está conectado (no se toca, sólo se revisa)</h2>
-  <p>Ya están hechos los <b>puentes de alimentación</b>: cables empalmados y soldados que le llevan la fuerza a cada módulo. Cada módulo tiene su <b>rojo en VCC</b> (el +) y su <b>negro en GND</b> (el −). Los puentes salen del costado POWER del Arduino. <b>El servo no</b>: su fuerza sale del puente H (la placa roja, L298N), para no cansar al Arduino.</p>
+  <p>Ya están hechos los <b>puentes de alimentación</b>: cables empalmados y soldados que le llevan la fuerza a cada módulo. Cada módulo tiene su <b>rojo en VCC</b> (el +) y su <b>negro en GND</b> (el −). Los puentes terminan en el Arduino (5V y GND): seguilos con el dedo. <b>El servo no</b>: su fuerza sale del puente H (la placa roja, L298N), para no cansar al Arduino.</p>
   <div class="lado">
-    <figure class="foto" data-f="placa-analog" data-v="440 700 560 420" data-m="ok|690|860||Puentes: GND · GND · 5V|-220|-120;info|650|790||VIN|-150|-60"><figcaption>Los puentes enchufados en POWER.</figcaption></figure>
     <figure class="foto" data-f="zumbador-encoder" data-v="400 420 700 450" data-m="ok|880|720|rojo|VCC|-150|90;ok|980|720|negro|GND|80|90;ok|480|560||rojo y negro|-40|-100"><figcaption>Zumbador y encoder derecho: rojo y negro puestos.</figcaption></figure>
     <figure class="foto" data-f="bluetooth" data-v="380 380 560 420" data-m="ok|555|640||rojo y negro|-160|110;ok|765|455||rojo y negro|60|-60"><figcaption>Bluetooth y encoder izquierdo: rojo y negro puestos.</figcaption></figure>
     <figure class="foto" data-f="sensor-adelante" data-v="600 340 600 450" data-m="ok|925|470||Vcc|-150|-40;ok|1030|470|negro|Gnd|90|-40"><figcaption>Sensor de adelante: Vcc y Gnd puestos.</figcaption></figure>
   </div>
-  <label class="tilde"><input type="checkbox"><span>En <b>cada</b> módulo, el <b>rojo</b> está en la patita que dice <b>VCC</b> y el <b>negro</b> en la que dice <b>GND</b>. En el zumbador quedan en las <b>puntas</b> (GND · I/O · VCC): es fácil darlos vuelta.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En <b>cada</b> módulo, el <b>rojo</b> está en la patita que dice <b>VCC</b> y el <b>negro</b> en la que dice <b>GND</b>. En el zumbador quedan en las <b>dos puntas</b> y la del medio (I/O) está libre: leé las letras de la placa, porque es fácil darlos vuelta.</span></label>
   <label class="tilde"><input type="checkbox"><span>Si un cable de fuerza no es rojo ni negro (en el sensor de adelante hay uno <b>naranja</b>), seguilo con el dedo: tiene que terminar en el <b>5V del Arduino</b>. El naranja de la guía es <b>sólo para el servo</b>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>El <b>servo</b>: su rojo va al borne <b>5V</b> del L298N y su marrón al <b>GND</b> del medio. Su amarillo todavía <b>no</b> está conectado (es el paso 10).</span></label>
+  <label class="tilde"><input type="checkbox"><span>El <b>servo</b>: su rojo va al borne <b>5V</b> del L298N y su marrón al <b>GND</b> del medio. Su amarillo (la señal) se conecta en el paso 9.</span></label>
   <label class="tilde"><input type="checkbox"><span><b>Prueba del corto</b> (un adulto, con el multímetro en el sonido «pi»): una punta en el <b>5V</b> y otra en un <b>GND</b> del Arduino. <b>No tiene que sonar.</b> Si suena, algún empalme toca a otro: no se sigue hasta encontrarlo.</span></label>
 </section>
 
@@ -245,7 +227,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
 
   <div class="paso" id="p1">
     <h3><span class="num">Paso 1</span> Zumbador <span class="pin">I/O</span> → <span class="pin">8</span> <span class="cable"><i style="background:var(--violeta)"></i>violeta</span></h3>
-    <div class="dice">El zumbador es el cilindro negro, al lado de la rueda <b>derecha</b>. Tiene tres patitas: <b>GND · I/O · VCC</b>. Las de las puntas ya tienen el negro y el rojo; queda libre <b>la del medio</b>.</div>
+    <div class="dice">El zumbador es el cilindro negro, al lado de la rueda <b>derecha</b>. Tiene tres patitas: en las dos <b>puntas</b> ya están el rojo (VCC) y el negro (GND), y queda libre <b>la del medio</b>, que dice <b>I/O</b>.</div>
     <div class="flecha">
       <figure class="foto" data-f="zumbador-encoder" data-v="720 380 420 440" data-m="go|935|690|violeta|I/O (la del medio)|-40|150;ok|880|720||VCC|-140|-40;ok|980|720||GND|70|-40"><figcaption><b class="de">DE ACÁ:</b> la patita del medio, I/O.</figcaption></figure>
       <div class="medio">→</div>
@@ -261,7 +243,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
     <div class="flecha">
       <figure class="foto" data-f="bluetooth" data-v="640 360 330 260" data-m="go|805|505|azul|DO|10|90;ok|765|455||rojo y negro|-120|-50"><figcaption><b class="de">DE ACÁ:</b> la patita DO, al lado del rojo y negro.</figcaption></figure>
       <div class="medio">→</div>
-      <figure class="foto" data-f="placa-b" data-v="40 470 420 320" data-m="go|150|597|azul|2|110|20;no|150|540||0 y 1 NO|110|-50"><figcaption><b class="a">A ACÁ:</b> el agujero 2.</figcaption></figure>
+      <figure class="foto" data-f="placa-b" data-v="40 470 420 320" data-m="go|150|597|azul|2|110|20"><figcaption><b class="a">A ACÁ:</b> el agujero 2.</figcaption></figure>
     </div>
     <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro.</span></label>
   </div>
@@ -319,7 +301,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
     <h3><span class="num">Paso 8</span> Sensor de ATRÁS <span class="pin">Trig</span> → <span class="pin">A3</span> · <span class="pin">Echo</span> → <span class="pin">A4</span> <span class="cable"><i style="background:var(--blanco)"></i>blanco</span> <span class="cable"><i style="background:var(--gris)"></i>gris</span></h3>
     <div class="dice">El sensor de atrás está junto al puente H (la placa roja con aletas negras). Mismas cuatro patitas: <b>Vcc · Trig · Echo · Gnd</b>. Mirálo de frente para leer las letras: en esta foto se ve de espaldas. Primero el blanco (Trig → A3), probar, y después el gris (Echo → A4).</div>
     <div class="flecha">
-      <figure class="foto" data-f="sensor-atras" data-v="560 640 620 360" data-m="info|905|722||las 4 patitas: leé las letras|-280|-90;info|640|880||puente H (L298N)|-60|90"><figcaption><b class="de">DE ACÁ:</b> Trig y Echo del sensor de atrás.</figcaption></figure>
+      <figure class="foto" data-f="sensor-atras" data-v="560 640 620 360" data-m=""><figcaption><b class="de">DE ACÁ:</b> el sensor de atrás, visto de espaldas: <b>girá el robot y leé las letras</b> (Vcc · Trig · Echo · Gnd) en su placa.</figcaption></figure>
       <div class="medio">→</div>
       <figure class="foto" data-f="placa-b" data-v="760 460 300 300" data-m="go|940|593|blanco|A3|-140|-40;go|940|553|gris|A4|-140|-100;info|940|632||A2 (no)|-140|40"><figcaption><b class="a">A ACÁ:</b> A3 (Trig) y A4 (Echo). <b>A2 queda libre</b> para las resistencias.</figcaption></figure>
     </div>
@@ -329,10 +311,8 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
 
   <div class="paso" id="p9">
     <h3><span class="num">Paso 9</span> Servo (el cuello) <span class="pin">amarillo</span> → <span class="pin">7</span> <span class="cable"><i style="background:var(--amarillo)"></i>amarillo</span></h3>
-    <div class="dice">El cable del servo tiene tres colores: <b>marrón · rojo · amarillo</b>. El marrón y el rojo ya van al puente H. Falta el <b>amarillo</b> (la señal): seguilo con el dedo desde el servo hasta su ficha, y de ahí un cable al <b>7</b>.</div>
-    <div class="flecha">
-      <figure class="foto" data-f="vista-general" data-v="560 300 420 320" data-m="go|725|520|amarillo|el cable del servo|-40|80"><figcaption><b class="de">DE ACÁ:</b> el amarillo del servo.</figcaption></figure>
-      <div class="medio">→</div>
+    <div class="dice">El cable del servo tiene tres colores: <b>marrón · rojo · amarillo</b>. El marrón y el rojo ya van al puente H. Falta el <b>amarillo</b> (la señal). Mirá cómo termina el cable del servo: la punta del amarillo se enchufa con un cable <b>macho</b> en el agujero <b>7</b>. Si no lo ves claro, pedile ayuda a un adulto.</div>
+    <div>
       <figure class="foto" data-f="placa-b" data-v="40 640 420 300" data-m="go|150|790|amarillo|7|110|-20;info|150|848||8 (zumbador)|110|60"><figcaption><b class="a">A ACÁ:</b> el agujero 7, justo antes del 8.</figcaption></figure>
     </div>
     <label class="tilde"><input type="checkbox"><span>Conectado y revisado por otro. El <b>rojo del servo NO</b> va al Arduino: va al borne 5V del puente H.</span></label>
@@ -341,10 +321,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
 
   <div class="paso" id="p10">
     <h3><span class="num">Paso 10</span> Motores: cuatro cables del puente H a <span class="pin">5</span> <span class="pin">6</span> <span class="pin">9</span> <span class="pin">10</span></h3>
-    <div class="dice">En el puente H (la placa roja) hay cuatro patitas juntas que dicen <b>IN1 · IN2 · IN3 · IN4</b>. Si los cables ya están, sólo se revisan; si no, se conectan así:</div>
-    <table><tr><th>Arduino</th><th>Puente H</th><th>Motor</th></tr>
-      <tr><td><span class="pin">5</span> · <span class="pin">6</span></td><td>IN1 · IN2</td><td>izquierdo (lado del Bluetooth)</td></tr>
-      <tr><td><span class="pin">9</span> · <span class="pin">10</span></td><td>IN3 · IN4</td><td>derecho (lado del zumbador)</td></tr></table>
+    <div class="dice">En el puente H (la placa roja) hay cuatro patitas juntas que dicen <b>IN1 · IN2 · IN3 · IN4</b>. Si los cables ya están, sólo se revisan; si no: <b>IN1→5 · IN2→6</b> (motor izquierdo, lado del Bluetooth) y <b>IN3→9 · IN4→10</b> (motor derecho, lado del zumbador).</div>
     <figure class="foto" data-f="placa-b" data-v="40 640 420 340" data-m="go|150|713||5 (IN1)|110|-40;go|150|752||6 (IN2)|110|0;go|150|887||9 (IN3)|110|-10;go|150|925||10 (IN4)|110|40;info|150|790||7 servo|-130|-30;info|150|848||8|-90|20"><figcaption><b class="a">A ACÁ:</b> 5 y 6 (motor izquierdo), 9 y 10 (motor derecho).</figcaption></figure>
     <label class="tilde"><input type="checkbox"><span>Los cuatro, revisados por otro.</span></label>
     <label class="tilde"><input type="checkbox"><span>Pruebas <b>i</b> y <b>d</b>, <b>con las ruedas en el aire y la batería puesta</b>: cada rueda gira 1 segundo hacia adelante. Si gira al revés, anotalo.</span></label>
@@ -398,11 +375,8 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
   </div>
   </div>
   <p class="aviso"><b>Sin camino de A2 a GND no hay divisor.</b> Si se reusan las mismas piezas de antes: <b>intercambiar</b> el rojo de la batería que estaba en el medio con el cable de A2 que estaba en la punta.</p>
-  <h3>Dónde está cada cosa en Roli</h3>
-  <div class="lado">
-    <figure class="foto" data-f="placa-digital" data-v="1200 80 400 520" data-m="info|1530|215||resistencia|-250|-40;info|1450|480||resistencia|-250|40"><figcaption>Las resistencias de antes, sueltas: se rearman (o se usan dos nuevas).</figcaption></figure>
-    <figure class="foto" data-f="sensor-atras" data-v="560 820 520 380" data-m="go|800|1130||+ batería: borne 12V|-230|-150;info|800|1130||leé: 12V · GND · 5V|-240|40"><figcaption>El borne azul de tres tornillos del puente H: <b>12V</b> (el + de la batería), <b>GND</b> (el del medio) y <b>5V</b> (el del servo).</figcaption></figure>
-  </div>
+  <h3>Dónde se conecta cada punta</h3>
+  <p><b>El + y el GND de la batería:</b> en el puente H (la placa roja) hay un borne azul de tres tornillos con letras impresas: <b>12V · GND · 5V</b>. <b>Leé las letras de tu placa</b>, no cuentes tornillos. La punta del + va al <b>12V</b> (donde llega el cable rojo grueso de la batería) y la otra al <b>GND</b> (donde llega el negro).</p>
   <figure class="foto" data-f="placa-b" data-v="740 440 360 340" data-m="go|940|632|bat|A2 ← el MEDIO|-280|-10;info|940|593||A3|-110|-60;info|940|670||A1|-110|60"><figcaption><b class="a">A ACÁ, al final:</b> el agujero A2, entre A1 y A3. <b>Se enchufa último</b>, después de medir.</figcaption></figure>
   <h3>Armarlo, paso a paso</h3>
   <label class="tilde"><input type="checkbox"><span>El cable de <b>A2 desenchufado del Arduino</b> hasta terminar todas las mediciones de abajo.</span></label>
@@ -429,8 +403,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
   <label class="tilde"><input type="checkbox"><span>Ningún cable pelado toca otro (sobre todo rojo con negro).</span></label>
   <label class="tilde"><input type="checkbox"><span>Nada en los agujeros <b>0 y 1</b>.</span></label>
   <label class="tilde"><input type="checkbox"><span>El rojo del servo va al borne <b>5V</b> del puente H, <b>no</b> al Arduino.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Fila DIGITAL: <b>2</b> y <b>3</b> encoders · <b>5 6 9 10</b> motores · <b>7</b> servo · <b>8</b> zumbador · <b>11</b> y <b>12</b> Bluetooth.</span></label>
-  <label class="tilde"><input type="checkbox"><span>ANALOG: <b>A0 A1</b> sensor de adelante · <b>A2</b> el medio de las resistencias · <b>A3 A4</b> sensor de atrás.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Cada cable llegó al agujero que dice su paso (etapa 6): el que revisa los repasa en voz alta, en orden.</span></label>
   <label class="tilde"><input type="checkbox"><span>Continuidad entre 5V y GND del Arduino: <b>no suena</b>.</span></label>
   <label class="tilde"><input type="checkbox"><span>Ningún cable toca una rueda (precintos).</span></label>
 </section>
@@ -476,7 +449,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
   <h3>Para el cuaderno de Roli</h3>
   <p>Agujeros por vuelta del disco ___ · voltios de la batería al empezar ___ · A2 medido ___ · quién conectó cada paso ___.</p>
 </section>
-<p class="sello">armar-2 · 5-dic-2026 · fotos del robot del 5-dic · pines de firmware/roli_programa.ino (MAPA_PINES 1)</p>
+<p class="sello">armar-3 · 6-dic-2026 · fotos del robot del 5-dic · pines de firmware/roli_programa.ino (MAPA_PINES 1)</p>
 </main>
 <script>
 /* Dibuja las marcas sobre las fotos (sólo dibujo; no guarda ni pide nada) y los botones «Copiar». */
@@ -490,7 +463,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
     const [vx, vy, vw, vh] = f.dataset.v.split(" ").map(Number), s = vw / 420;
     const svg = el("svg", { viewBox: [vx, vy, vw, vh].join(" "), role: "img", "aria-label": (f.querySelector("figcaption") || {}).textContent || "foto de Roli" });
     el("image", { href: src, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, svg);
-    const marcas = f.dataset.m.split(";").map((m) => { const [k, x, y, c, t, dx, dy] = m.split("|"); return { k, x: +x, y: +y, c, t, dx: +dx || 0, dy: +dy || 0 }; });
+    const marcas = (f.dataset.m || "").split(";").filter(Boolean).map((m) => { const [k, x, y, c, t, dx, dy] = m.split("|"); return { k, x: +x, y: +y, c, t, dx: +dx || 0, dy: +dy || 0 }; });
     const capaLin = el("g", {}, svg), capaMarcas = el("g", {}, svg), capaTxt = el("g", {}, svg);
     if (f.dataset.flecha) {                                            /* «de acá a acá» en la misma foto */
       const [par, c] = f.dataset.flecha.split("|"), [i, j] = par.split(",").map(Number), a = marcas[i], b = marcas[j];

@@ -305,11 +305,15 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
 { const g = leerR("armar.html"), ino = leerR("firmware/roli_programa.ino"), test = leerR("firmware/roli_test_componentes/roli_test_componentes.ino");
   const mapa1 = ino.slice(ino.indexOf("#if MAPA_PINES == 1"), ino.indexOf("#elif MAPA_PINES == 2"));
   const val = (re, txt = ino) => { const m = txt.match(re); return m && m[1]; };
-  const pines = { "Servo · señal": val(/SERVO_PIN = (\w+);/), "Zumbador · I/O": val(/byte ZUMBADOR = (\w+);/), "Encoder <b>izquierdo</b> · DO": val(/ENC_IZQ = (\w+)/), "Encoder <b>derecho</b> · DO": val(/ENC_DER = (\w+);/),
-    "Bluetooth · TXD": val(/miBT\((\d+),/), "Bluetooth · RXD": val(/miBT\(\d+, (\d+)\)/), "<b>El MEDIO</b> de las dos resistencias": val(/PIN_BATERIA = (\w+);/) };
-  for (const [que, pin] of Object.entries(pines)) { const fila = (g.match(new RegExp('<tr><td><span class="pin">' + pin + '</span></td><td>' + que.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))) || [])[0]; ok_(pin && fila, "armar.html: «" + que.replace(/<[^>]+>/g, "") + "» en el pin " + pin + " como el programa"); }
-  ok_(val(/TRIG = (\w+), ECHO = (\w+)/) === "A0" && g.includes('<span class="pin">A0</span> <span class="pin">A1</span></td><td>Sensor de <b>adelante</b>') && val(/TRIG2 = (\w+)/) === "A3" && g.includes('<span class="pin">A3</span> <span class="pin">A4</span></td><td>Sensor de <b>atrás</b>'), "armar.html: los sensores de distancia en A0/A1 y A3/A4 como el programa");
-  ok_(/IN1 = 5, IN2 = 6/.test(mapa1) && /IN3 = 9, IN4 = 10/.test(mapa1) && g.includes("IN1 · IN2") && g.includes("IN3 · IN4"), "armar.html: los motores en 5/6 y 9/10 (MAPA_PINES 1)");
+  // armar-3: ya no hay tabla de pines; la única fuente son los pasos (el encabezado de cada uno lleva su pin).
+  const paso = (etiqueta, ...pines) => { const h = (g.match(new RegExp('<h3><span class="num">Paso \\d+</span> ' + etiqueta + '[^\\n]*')) || [])[0] || ""; return pines.every((p) => h.includes('<span class="pin">' + p + '</span>')); };
+  ok_(paso("Zumbador", val(/byte ZUMBADOR = (\w+);/)), "armar.html: el zumbador va al pin " + val(/byte ZUMBADOR = (\w+);/) + " como el programa");
+  ok_(paso("Encoder IZQUIERDO", val(/ENC_IZQ = (\w+)/)) && paso("Encoder DERECHO", val(/ENC_DER = (\w+);/)), "armar.html: los encoders en " + val(/ENC_IZQ = (\w+)/) + " y " + val(/ENC_DER = (\w+);/));
+  ok_(paso('Bluetooth <span class="pin">TXD</span>', val(/miBT\((\d+),/)) && paso('Bluetooth <span class="pin">RXD</span>', val(/miBT\(\d+, (\d+)\)/)), "armar.html: Bluetooth TXD/RXD en los pines del programa");
+  ok_(paso("Servo", val(/SERVO_PIN = (\w+);/)), "armar.html: el servo en el pin " + val(/SERVO_PIN = (\w+);/));
+  ok_(g.includes('en <span class="pin">' + val(/PIN_BATERIA = (\w+);/) + '</span>') && g.includes("el MEDIO"), "armar.html: el medio de las resistencias a " + val(/PIN_BATERIA = (\w+);/));
+  ok_(!/<tr><td><span class="pin">\d+<\/span><\/td><td>/.test(g), "armar.html no repite una tabla de pines aparte de los pasos");
+  ok_(/IN1 = 5, IN2 = 6/.test(mapa1) && /IN3 = 9, IN4 = 10/.test(mapa1) && g.includes("IN1→5 · IN2→6") && g.includes("IN3→9 · IN4→10"), "armar.html: los motores en 5/6 y 9/10 (MAPA_PINES 1)");
   ok_(g.includes("✔ BIEN: A2 sale del MEDIO") && g.includes("✘ MAL (como estaba): A2 en una punta") && /≈ 20 kΩ/.test(g) && /Nunca el borne 5V del L298N/.test(g), "armar.html: el medidor de batería dibujado bien y mal, con la medición que lo delata (20 kΩ)");
   ok_(/BAT = A2/.test(test) && /SERVO_PIN = 7/.test(test) && /BUZ = 8/.test(test) && /ENC_I = 2, ENC_D = 3/.test(test) && /bt\(11, 12\)/.test(test) && /TRIG_F = A0, ECHO_F = A1, TRIG_B = A3, ECHO_B = A4/.test(test), "la prueba de componentes usa los mismos pines que el programa");
   ok_(g.includes('href="firmware/roli_test_componentes/roli_test_componentes.ino"') && g.includes('href="firmware/roli_programa.ino"'), "armar.html ofrece bajar la prueba de componentes y el programa");
