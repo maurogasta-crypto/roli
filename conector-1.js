@@ -19,7 +19,7 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.4";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.5";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
   base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha"]),
 });
@@ -81,8 +81,9 @@ export async function cargar({ sdk } = {}) {
     salir: () => au.signOut(auth),
     /** Escucha las fichas, los chicos y lo programado, y entrega el `resumen` cada vez que algo cambia. */
     escuchar(cb, hoyFn, alFallar = () => {}) {
-      const st = { fichas: null, ninos: [], asignadas: [], pedidos: [], yo: null };
-      const dar = () => { if (st.fichas) cb(resumen(st, hoyFn())); };
+      const st = { fichas: null, ninos: null, asignadas: null, pedidos: [], yo: null };
+      // 1.5: no avisa hasta tener fichas, chicos y asignaciones (antes la tarjeta decía un instante «hoy no hay ficha»)
+      const dar = () => { if (st.fichas && st.ninos && st.asignadas) cb(resumen(st, hoyFn())); };
       const lista = (s) => s.docs.map((d) => Object.assign(d.data(), { id: d.id }));
       const subs = [
         fs.onSnapshot(fs.collection(db, "fichas"), (s) => { st.fichas = lista(s); dar(); }, alFallar),
