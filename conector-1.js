@@ -21,7 +21,7 @@ import { firebaseConfig } from "./firebase-init.js";
 
 export const VERSION = "conector-1.1";   // 1.1 (7-dic-2026): los pedidos de ficha (`pedirFicha`, `descartarPedido`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -69,6 +69,8 @@ export async function cargar({ sdk } = {}) {
     await cambio("ficha", v.ficha.titulo + " → " + estado, { estado: previo.estado }, q);
   };
   return {
+    /** Los topes de un pedido (cuántos archivos, de qué tamaño), para que la pantalla reduzca antes de mandar. */
+    limites: E.PEDIDO,
     /** Avisa si hay una sesión de la escuela (`{ mail }`) o no (`null`). Devuelve con qué dejar de escuchar. */
     estado: (cb) => au.onAuthStateChanged(auth, (u) => cb(u ? { mail: u.email || "" } : null)),
     entrar: (mail, clave) => au.signInWithEmailAndPassword(auth, mail, clave),
