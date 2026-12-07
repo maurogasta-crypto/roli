@@ -144,6 +144,20 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   ok_(r.enRevision.length === 1 && r.enRevision[0].falta.includes("escribir la clave de respuestas") && r.aprobadas.length === 1, "conector-1: lo que está en revisión dice qué le falta; lo archivado no aparece");
   ok_(r.programadas.length === 2 && r.deHoy.length === 1 && r.deHoy[0].alias === "Yacko" && r.programadas[1].alias === "Kala", "conector-1: lo programado es de hoy en adelante, con el nombre del chico");
   ok_(M.PUNTOS_POR_FICHA === 2 && /programar[^\n]*, 2,/.test(leerR("padres.js")), "conector-1: los puntos de una ficha son los mismos que al programar en padres.html");
+  // pedidos de ficha desde Timón (educacion-6, reglas v6)
+  const rp = M.resumen({ fichas: [{ id: "f1", ...completa, estado: "revision" }], ninos: [{ id: "k1", alias: "Yacko", edad: 10 }, { id: "k2", alias: "Kala", edad: 7 }], asignadas: [],
+    pedidos: [{ id: "p1", tema: "Fracciones con una receta", area: "mat", para: ["k2"], fecha: "2026-12-09", adjuntos: 2, estado: "lista", fichaId: "f1", nota: "armada", por: "Mauro", creado: Date.now() },
+      { id: "p2", tema: "El agua", area: "cie", para: ["k1", "k2"], fecha: "", adjuntos: 0, estado: "pedida", fichaId: "", creado: Date.now() - 1000 }, { id: "p3", tema: "viejo", area: "mat", para: ["k1"], estado: "descartada", creado: 1 }] }, "2026-12-07");
+  ok_(rp.pedidos.length === 2 && rp.pedidos[0].para.join() === "Kala" && rp.pedidos[1].para.join() === "Yacko,Kala" && rp.pedidos[0].estadoNombre === "Lista para revisar", "conector-1: los pedidos muestran para quién son y en qué están; lo viejo descartado no");
+  ok_(rp.enRevision[0].sugerida && rp.enRevision[0].sugerida.fecha === "2026-12-09" && rp.enRevision[0].sugerida.para.join() === "k2", "conector-1: la ficha que sale de un pedido trae el día y los chicos que se pidieron");
+  const vp = (o) => E2.validarPedido({ tema: "El agua", area: "cie", para: ["k1"], ...o }, { ninos: ["k1", "k2"] });
+  ok_(vp({}).ok && !vp({ tema: " " }).ok && !vp({ area: "x" }).ok && !vp({ para: [] }).ok && !vp({ para: ["zz"] }).ok && !vp({ fecha: "2026-13-40" }).ok, "validarPedido: pide contenido, área, chicos que existan y una fecha de verdad");
+  ok_(!vp({ adjuntos: [1, 2, 3, 4, 5].map(() => ({ datos: "data:image/png;base64,AA" })) }).ok && !vp({ adjuntos: [{ datos: "x".repeat(600001) }] }).ok && vp({ adjuntos: [{ datos: "data:application/pdf;base64,AAAA" }] }).ok, "validarPedido: hasta 4 archivos y con tope de tamaño");
+  const llavesRegla = (c) => (reglas.match(new RegExp("match /" + c + "/\\{id\\}[\\s\\S]*?hasOnly\\(\\[([^\\]]+)\\]"))[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
+  ok_(JSON.stringify(Object.keys(E2.docPedidoFicha({ tema: "t", area: "mat", para: ["k"], adjuntos: 0 }, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(llavesRegla("pedidosFichas")), "pedidosFichas: el constructor y la regla dicen los mismos campos");
+  const adjR = reglas.match(/match \/adjuntos\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort();
+  ok_(JSON.stringify(Object.keys(E2.docAdjuntoPedido({ nombre: "a", tipo: "b", datos: "c" }, { uid: "u" })).sort()) === JSON.stringify(adjR) && /datos\.size\(\) <= 600000/.test(reglas) && E2.PEDIDO.archivoMax === 600000, "adjuntos de un pedido: el constructor y la regla dicen lo mismo, con el mismo tope");
+  ok_(/OFRECE|pedirFicha/.test(con) && ["pedirFicha", "descartarPedido"].every((n) => M.OFRECE.base.includes(n)), "conector-1: OFRECE trae lo de los pedidos");
   void E2;
 }
 

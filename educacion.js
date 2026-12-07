@@ -12,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-5";
+export const VERSION = "educacion-6";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -204,6 +204,26 @@ export function mdAHtml(md) {
   }
   return out.join("\n");
 }
+/** Un PEDIDO de ficha (educacion-6, 7-dic-2026, Mauro: «solicitar el armado de una ficha en base a un contenido o un material […] se puede agregar una imagen o documento
+ *  para que llegue con el pedido en la corrida diaria»). Lo escribe un adulto desde Timón; la corrida diaria lo lee y el agente deja UNA ficha en revisión (`fichaId`).
+ *  Los adjuntos van aparte (`pedidosFichas/{id}/adjuntos`): cada uno es un documento con su dato en texto (imagen reducida o archivo en base64). */
+export const PEDIDO = { temaMax: 600, adjuntosMax: 4, imagenLado: 1000, imagenMax: 120000, archivoMax: 600000, estados: { pedida: "Pedida", lista: "Lista para revisar", descartada: "Descartada" } };
+export function validarPedido(o, ctx = {}) {
+  const errores = [], tema = txt(o && o.tema, PEDIDO.temaMax);
+  if (!tema) errores.push("Contá qué contenido o material tiene que tener la ficha.");
+  const area = String((o && o.area) || ""); if (!AREAS[area]) errores.push("Elegí el área.");
+  const ids = new Set(ctx.ninos || []), para = [...new Set(Array.isArray(o && o.para) ? o.para.map(String) : [])];
+  if (!para.length) errores.push("Elegí para quién es (uno de los chicos o los dos).");
+  else if (ids.size) for (const k of para) if (!ids.has(k)) errores.push("«" + k + "» no es un chico cargado.");
+  const fecha = o && o.fecha ? String(o.fecha) : ""; if (fecha && !esFecha(fecha)) errores.push("La fecha no es válida.");
+  const adjuntos = Array.isArray(o && o.adjuntos) ? o.adjuntos : [];
+  if (adjuntos.length > PEDIDO.adjuntosMax) errores.push("Hasta " + PEDIDO.adjuntosMax + " archivos por pedido.");
+  adjuntos.forEach((a, i) => { const esImg = /^data:image\//.test(a && a.datos || ""); if (!a || !a.datos || String(a.datos).length > (esImg ? PEDIDO.imagenMax : PEDIDO.archivoMax)) errores.push("El archivo " + (i + 1) + " está vacío o es demasiado grande."); });
+  return { ok: !errores.length, errores, pedido: { tema, area, para, fecha, adjuntos: adjuntos.length } };
+}
+export const docPedidoFicha = ({ tema, area, para, fecha, adjuntos }, { uid, nombre }, ahora = Date.now()) => ({ tema: txt(tema, PEDIDO.temaMax), area: AREAS[area] ? area : "mat", para: (para || []).map(String).slice(0, 4), fecha: fecha || "", adjuntos: Number(adjuntos) || 0, estado: "pedida", fichaId: "", nota: "", uid, por: txt(nombre, 40), creado: ahora, actualizado: ahora });
+export const docAdjuntoPedido = ({ nombre, tipo, datos }, { uid }, ahora = Date.now()) => ({ nombre: txt(nombre, 120), tipo: txt(tipo, 80), datos: String(datos || ""), uid, creado: ahora });
+
 export const docCambio = (tipo, detalle, antes, { uid, nombre }, ahora = Date.now()) => ({ tipo: txt(tipo, 40), detalle: txt(detalle, 300), antes: txt(antes, 2000), uid, por: txt(nombre, 40), creado: ahora });
 /** Una misión de Roli para la escuela (lo que antes estaba escrito en roli_escuela.html; desde el 5-dic-2026 vive sólo en la base).
  *  `referencia`: de qué misión o guía de Roli sale («Misión 3.1 del nivel 3»). Los comandos van sin tildes, como en la consola. */

@@ -19,9 +19,9 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.0";
+export const VERSION = "conector-1.1";   // 1.1 (7-dic-2026): los pedidos de ficha (`pedirFicha`, `descartarPedido`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -31,7 +31,9 @@ export function resumen(st, hoy) {
   const alias = (id) => (ninos.find((n) => n.id === id) || { alias: "?" }).alias;
   const porOrden = (a, b) => (a.orden || 0) - (b.orden || 0) || String(a.titulo).localeCompare(String(b.titulo));
   const fichas = (st.fichas || []).slice().sort(porOrden);
-  const liviana = (f) => ({ id: f.id, titulo: f.titulo, area: f.area, areaNombre: E.AREAS[f.area] || "", estado: f.estado, por: f.por || "", version: f.version || 1,
+  const pedidos = (st.pedidos || []).slice().sort((a, b) => (b.creado || 0) - (a.creado || 0));
+  const pedidaDe = (id) => pedidos.find((p) => p.fichaId === id && p.estado === "lista");
+  const liviana = (f) => ({ sugerida: pedidaDe(f.id) ? { fecha: pedidaDe(f.id).fecha || "", para: pedidaDe(f.id).para || [], pedido: pedidaDe(f.id).tema } : null, id: f.id, titulo: f.titulo, area: f.area, areaNombre: E.AREAS[f.area] || "", estado: f.estado, por: f.por || "", version: f.version || 1,
     ejercicios7: (f.q7 || []).length, ejercicios10: (f.q10 || []).length, roli: (f.roli && f.roli.mision) || "", falta: E.faltaParaAprobar(f) });
   const programadas = (st.asignadas || []).filter((a) => a.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.kidId).localeCompare(String(b.kidId)))
     .map((a) => ({ id: a.id, fecha: a.fecha, kidId: a.kidId, alias: alias(a.kidId), titulo: a.titulo, fichaId: a.fichaId }));
@@ -43,6 +45,9 @@ export function resumen(st, hoy) {
     aprobadas: fichas.filter((f) => f.estado === "aprobada").map(liviana),
     programadas,
     deHoy: programadas.filter((a) => a.fecha === hoy),
+    // lo pedido desde Timón: lo que sigue esperando a la corrida diaria, y lo reciente (con la ficha que quedó, si ya está)
+    pedidos: pedidos.filter((p) => p.estado === "pedida" || (Date.now() - (p.creado || 0)) < 14 * 864e5).slice(0, 12).map((p) => ({ id: p.id, tema: p.tema, area: p.area, areaNombre: E.AREAS[p.area] || "", para: (p.para || []).map(alias), paraIds: p.para || [], fecha: p.fecha || "", adjuntos: p.adjuntos || 0,
+      estado: p.estado, estadoNombre: (E.PEDIDO.estados[p.estado] || p.estado), fichaId: p.fichaId || "", nota: p.nota || "", por: p.por || "" })),
   };
 }
 
@@ -70,13 +75,14 @@ export async function cargar({ sdk } = {}) {
     salir: () => au.signOut(auth),
     /** Escucha las fichas, los chicos y lo programado, y entrega el `resumen` cada vez que algo cambia. */
     escuchar(cb, hoyFn, alFallar = () => {}) {
-      const st = { fichas: null, ninos: [], asignadas: [], yo: null };
+      const st = { fichas: null, ninos: [], asignadas: [], pedidos: [], yo: null };
       const dar = () => { if (st.fichas) cb(resumen(st, hoyFn())); };
       const lista = (s) => s.docs.map((d) => Object.assign(d.data(), { id: d.id }));
       const subs = [
         fs.onSnapshot(fs.collection(db, "fichas"), (s) => { st.fichas = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.collection(db, "ninos"), (s) => { st.ninos = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.collection(db, "asignadas"), (s) => { st.asignadas = lista(s); dar(); }, alFallar),
+        fs.onSnapshot(fs.collection(db, "pedidosFichas"), (s) => { st.pedidos = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.doc(db, "usuarios", auth.currentUser.uid), (s) => { const u = s.exists() ? s.data() : {}; st.yo = { rol: u.rol || "", nombre: u.nombre || "", activo: u.activo === true }; dar(); }, alFallar),
       ];
       return () => subs.forEach((u) => { try { u(); } catch (e) { /* ya estaba cerrado */ } });
@@ -93,6 +99,18 @@ export async function cargar({ sdk } = {}) {
       await fs.setDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId)), asig);
       await cambio("programar", f.titulo + " · " + fecha + " · " + n.data().alias, null, q);
     },
+    /** Pedir el armado de una ficha: un contenido o material (texto) y, si hace falta, imágenes o documentos ya reducidos (`{ nombre, tipo, datos }`, `datos` = data URL).
+     *  La corrida diaria la arma y la deja EN REVISIÓN: vuelve acá como una ficha para aprobar, con el día y los chicos que se pidieron. */
+    async pedirFicha({ tema, area, para, fecha = "", adjuntos = [] }) {
+      const v = E.validarPedido({ tema, area, para, fecha, adjuntos });
+      if (!v.ok) throw new Error(v.errores.join(" "));
+      const q = await quien();
+      const r = await fs.addDoc(fs.collection(db, "pedidosFichas"), E.docPedidoFicha(v.pedido, q));
+      for (const [i, a] of adjuntos.entries()) await fs.setDoc(fs.doc(db, "pedidosFichas", r.id, "adjuntos", "a" + (i + 1)), E.docAdjuntoPedido(a, q));
+      await cambio("pedido", "se pidió una ficha: " + v.pedido.tema.slice(0, 120), null, q);
+      return r.id;
+    },
+    descartarPedido: async (id) => { const s = await fs.getDoc(fs.doc(db, "pedidosFichas", id)); if (!s.exists()) throw new Error("Ese pedido ya no existe."); await fs.setDoc(fs.doc(db, "pedidosFichas", id), { ...s.data(), estado: "descartada", actualizado: Date.now() }); },
     quitar: async (fecha, kidId) => { const q = await quien(); await fs.deleteDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId))); await cambio("programar", "se quitó la ficha del " + fecha, null, q); },
   };
 }
