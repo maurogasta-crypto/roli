@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -318,6 +318,36 @@ service cloud.firestore {
         && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
         && request.resource.data.comandos is list && request.resource.data.comandos.size() <= 30;
       allow delete: if admin();
+    }
+
+    // v7 (7-dic-2026): la GUÍA COMPLETA de una ficha (etapas con descripciones, pasos y fotos; el mismo id que la ficha). Sin la clave de respuestas. La pintan `guia.html` (con sesión, sin
+    // indexar) y la editan los adultos desde Timón. El agente la propone junto con SU ficha mientras sigue en borrador o revisión y no la cambia después. Fotos: reducidas, un documento cada una.
+    match /guias/{id} {
+      allow read: if lee() || esCasa() || esNino();
+      allow create: if mio() && ahora()
+        && (adulto() || (esAgente() && get(/databases/$(database)/documents/fichas/$(id)).data.estado in ['borrador', 'revision']))
+        && request.resource.data.keys().hasOnly(['titulo', 'intro', 'materiales', 'seguridad', 'etapas', 'version', 'uid', 'por', 'creado', 'actualizado'])
+        && request.resource.data.etapas is list && request.resource.data.etapas.size() > 0 && request.resource.data.etapas.size() <= 16
+        && request.resource.data.materiales is list && request.resource.data.materiales.size() <= 14
+        && request.resource.data.seguridad is list && request.resource.data.seguridad.size() <= 8
+        && request.resource.data.version is number;
+      allow update: if adulto()
+        && request.resource.data.uid == resource.data.uid && request.resource.data.creado == resource.data.creado
+        && request.resource.data.keys().hasOnly(['titulo', 'intro', 'materiales', 'seguridad', 'etapas', 'version', 'uid', 'por', 'creado', 'actualizado'])
+        && request.resource.data.etapas is list && request.resource.data.etapas.size() > 0 && request.resource.data.etapas.size() <= 16
+        && request.resource.data.materiales is list && request.resource.data.materiales.size() <= 14
+        && request.resource.data.seguridad is list && request.resource.data.seguridad.size() <= 8
+        && request.resource.data.version is number;
+      allow delete: if admin();
+
+      match /imagenes/{n} {
+        allow read: if lee() || esCasa() || esNino();
+        allow create: if mio() && ahora()
+          && (adulto() || (esAgente() && get(/databases/$(database)/documents/fichas/$(id)).data.estado in ['borrador', 'revision']))
+          && request.resource.data.keys().hasOnly(['nombre', 'datos', 'uid', 'creado'])
+          && request.resource.data.datos is string && request.resource.data.datos.size() <= 200000;
+        allow update, delete: if false;
+      }
     }
 
     // v6 (7-dic-2026): los PEDIDOS de ficha que se hacen desde Timón (un contenido o material, con imágenes o documentos adjuntos). La corrida diaria los lee y el agente

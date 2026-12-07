@@ -23,6 +23,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(d, "fichas", "fa"), ficha(AGENTE, "revision"));
   await setDoc(doc(d, "fichas", "fb"), ficha(MAURO, "revision"));
   await setDoc(doc(d, "fichas", "fc"), ficha(AGENTE, "aprobada"));
+  await setDoc(doc(d, "fichas", "fa2"), ficha(AGENTE, "revision"));
   await setDoc(doc(d, "usuarios", "colab"), { activo: true, rol: "colaborador", nombre: "C" });
   await setDoc(doc(d, "usuarios", "chico7"), { activo: true, rol: "nino", nombre: "k7", kidId: "k7" });
   await setDoc(doc(d, "usuarios", "chico10"), { activo: true, rol: "nino", nombre: "k10", kidId: "k10" });
@@ -41,6 +42,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(d, "misiones", "m1"), { titulo: "m", comandos: [] });
 });
 const pedido = (uid, extra = {}) => ({ tema: "Fracciones con una receta", area: "mat", para: ["k7"], fecha: "2026-12-09", adjuntos: 1, estado: "pedida", fichaId: "", nota: "", uid, por: "x", creado: 1, actualizado: 1, ...extra });
+const guia = (uid) => ({ titulo: "T", intro: "i", materiales: ["m"], seguridad: ["s"], etapas: [{ titulo: "Uno", texto: "t", pasos: ["a"], aviso: "", imagenes: [] }], version: 1, uid, por: "x", creado: 1, actualizado: 1 });
 const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
 
@@ -133,6 +135,13 @@ const casos = [
   ["el agente sólo marca el pedido como listo con su ficha; no cambia lo que se pidió ni lo crea", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "pedidosFichas", "p1"), pedido("adulto", { estado: "lista", fichaId: "f9", nota: "armada", actualizado: 2 }))); await assertFails(setDoc(doc(db(AGENTE), "pedidosFichas", "p3"), pedido(AGENTE))); }],
   ["el agente no cambia el tema de un pedido", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p4"), pedido("adulto"))); await assertFails(setDoc(doc(db(AGENTE), "pedidosFichas", "p4"), pedido("adulto", { tema: "otra cosa", estado: "lista", actualizado: 2 }))); }],
   ["un adulto descarta un pedido que sigue pedido; no lo edita", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p4"), pedido("adulto", { estado: "descartada", actualizado: 2 }))); await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p5"), pedido("adulto"))); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p5"), pedido("adulto", { tema: "otro" }))); }],
+  // ── v7: la guía completa de cada ficha ──
+  ["un adulto escribe la guía de una ficha y le suma una foto", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), guia("adulto"))); await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "a.jpg", datos: "data:image/jpeg;base64,AA", uid: "adulto", creado: 1 })); }],
+  ["la casa y un chico leen la guía y sus fotos; sin cuenta y un colaborador, no", async () => { for (const u of ["casa", "chico7", "adulto"]) { await assertSucceeds(getDoc(doc(db(u), "guias", "fa"))); await assertSucceeds(getDoc(doc(db(u), "guias", "fa", "imagenes", "i1"))); } await assertFails(getDoc(doc(db(null), "guias", "fa"))); await assertFails(getDoc(doc(db("colab"), "guias", "fa"))); }],
+  ["la casa y un chico no escriben guías", async () => { for (const u of ["casa", "chico7"]) await assertFails(setDoc(doc(db(u), "guias", "fx"), guia(u))); }],
+  ["el agente propone la guía de SU ficha en revisión, no la de una aprobada ni la cambia después", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "f1"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
+  ["un adulto edita la guía sin cambiar de dueño; una foto no se edita ni entra gigante", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("adulto"), intro: "nueva", version: 2, actualizado: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("otro"), version: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "b", datos: "x", uid: "adulto", creado: 2 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i9"), { nombre: "g", datos: "x".repeat(200001), uid: "adulto", creado: 1 })); }],
+  ["una guía vacía o con un campo de más no entra", async () => { await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), etapas: [] })); await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), clave: "x" })); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

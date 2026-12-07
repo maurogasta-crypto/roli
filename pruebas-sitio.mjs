@@ -158,6 +158,24 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   const adjR = reglas.match(/match \/adjuntos\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort();
   ok_(JSON.stringify(Object.keys(E2.docAdjuntoPedido({ nombre: "a", tipo: "b", datos: "c" }, { uid: "u" })).sort()) === JSON.stringify(adjR) && /datos\.size\(\) <= 600000/.test(reglas) && E2.PEDIDO.archivoMax === 600000, "adjuntos de un pedido: el constructor y la regla dicen lo mismo, con el mismo tope");
   ok_(/OFRECE|pedirFicha/.test(con) && ["pedirFicha", "descartarPedido"].every((n) => M.OFRECE.base.includes(n)), "conector-1: OFRECE trae lo de los pedidos");
+  // la guía completa de cada ficha (educacion-7, reglas v7, guia.html)
+  const G = await import("./guia.js"), gh = leerR("guia.html");
+  const g1 = { titulo: "Armar <b>a Roli</b>", intro: "Hola\n\nSegundo párrafo", seguridad: ["Apagado"], materiales: ["cinta"], version: 3, etapas: [{ titulo: "Uno", texto: "t", pasos: ["a <i>x</i>", "b"], aviso: "cuidado", imagenes: [{ id: "f1", pie: "pie" }, { id: "f2", pie: "mala" }, { id: "f3", pie: "falta" }] }] };
+  const ph = G.plantilla(g1, { f1: "data:image/jpeg;base64,AAAA", f2: "javascript:alert(1)" });
+  ok_(!/<b>a Roli|<i>x/.test(ph) && /&lt;b&gt;a Roli/.test(ph) && /<p>Hola<\/p><p>Segundo/.test(ph.replace(/\n/g, "")), "guia.js: todo texto se escapa y la introducción se parte en párrafos");
+  ok_((ph.match(/<img /g) || []).length === 1 && /src="data:image\/jpeg;base64,AAAA"/.test(ph) && !/javascript:/.test(ph), "guia.js: sólo se pintan fotos que son imágenes de verdad (data URL), no direcciones ni scripts");
+  ok_(/⚠️ Antes de empezar/.test(ph) && /type="checkbox"/.test(ph) && /<li><label><input type="checkbox" name="e0p0">/.test(ph), "guia.js: seguridad primero y los pasos se pueden tildar");
+  ok_(/name="robots" content="noindex,nofollow,noarchive"/.test(gh) && !/<h1/.test(gh) && /abrir\(puerta/.test(gh), "guia.html: no se indexa, es una plantilla vacía y pide sesión antes de pintar");
+  ok_(!/localStorage|sessionStorage|indexedDB/.test(leerR("guia.js")), "guia.js: lo tildado no se guarda en el navegador");
+  ok_(["guia.html", "guia.js", "guia.css"].every((f) => new RegExp('"' + f.replace(".", "\\.") + '"').test(leerR("sw.js"))), "sw.js: la plantilla de la guía está en SHELL");
+  ok_(/guia\.html\?ficha=/.test(leerR("fichas.js")), "fichas.js: la ficha del día enlaza a la guía completa cuando existe");
+  const vg = (o, c) => E2.validarGuia({ etapas: [{ titulo: "Uno" }], ...o }, c);
+  ok_(vg({}).ok && !vg({ etapas: [] }).ok && !vg({ etapas: [{ titulo: "" }] }).ok && !vg({ etapas: Array.from({ length: 17 }, () => ({ titulo: "x" })) }).ok && !vg({ etapas: [{ titulo: "x", imagenes: [{ id: "a b" }] }] }).ok, "validarGuia: pide etapas con título, hasta 16, y fotos con nombre sano");
+  const glr = (reglas.match(/match \/guias\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
+  ok_(JSON.stringify(Object.keys(E2.docGuia(E2.validarGuia({ etapas: [{ titulo: "x" }] }).guia, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(glr), "guias: el constructor y la regla dicen los mismos campos");
+  const ilr = (reglas.match(/match \/imagenes\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
+  ok_(JSON.stringify(Object.keys(E2.docImagenGuia({ nombre: "a", datos: "d" }, { uid: "u" })).sort()) === JSON.stringify(ilr) && /datos\.size\(\) <= 200000/.test(reglas) && E2.GUIA.imagenMax === 200000, "fotos de la guía: constructor y regla dicen lo mismo, con el mismo tope");
+  ok_(["abrirFicha", "guardarFicha", "guardarGuia", "subirImagen"].every((n) => M.OFRECE.base.includes(n)), "conector-1: OFRECE trae editar la ficha y su guía");
   void E2;
 }
 

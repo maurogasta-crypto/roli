@@ -19,9 +19,9 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.1";   // 1.1 (7-dic-2026): los pedidos de ficha (`pedirFicha`, `descartarPedido`)
+export const VERSION = "conector-1.2";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -111,6 +111,41 @@ export async function cargar({ sdk } = {}) {
       for (const [i, a] of adjuntos.entries()) await fs.setDoc(fs.doc(db, "pedidosFichas", r.id, "adjuntos", "a" + (i + 1)), E.docAdjuntoPedido(a, q));
       await cambio("pedido", "se pidió una ficha: " + v.pedido.tema.slice(0, 120), null, q);
       return r.id;
+    },
+    /** Una ficha ENTERA para editarla (con la clave: sólo la ven los adultos), su guía completa y las fotos de la guía. */
+    async abrirFicha(id) {
+      const f = await leerFicha(id), g = await fs.getDoc(fs.doc(db, "guias", id)), im = await fs.getDocs(fs.collection(db, "guias", id, "imagenes"));
+      return { ficha: f, guia: g.exists() ? g.data() : null, imagenes: im.docs.map((d) => ({ id: d.id, nombre: d.data().nombre, datos: d.data().datos })) };
+    },
+    /** Guardar lo que se editó de la ficha. Si cambió el contenido sube la versión y queda la anterior en `fichasVersiones` (igual que en padres.html). */
+    async guardarFicha(id, cambios) {
+      const previo = await leerFicha(id), q = await quien();
+      const codigos = (await fs.getDocs(fs.collection(db, "objetivos"))).docs.map((d) => d.id), nombres = (await fs.getDocs(fs.collection(db, "ninos"))).docs.map((d) => d.data().alias);
+      const v = E.validarFicha({ ...previo, ...cambios, estado: previo.estado, version: previo.version || 1 }, { codigos, nombres });
+      if (!v.ok) throw new Error(v.errores.join(" "));
+      const f = v.ficha, contenido = (x) => JSON.stringify([x.titulo, x.objetivos, x.q7, x.q10, E.sanearSvg(x.img), x.roli, x.clave]);
+      if (contenido(previo) !== contenido(f)) f.version = (previo.version || 1) + 1;
+      const ahora = Date.now();
+      await fs.setDoc(fs.doc(db, "fichas", id), E.docFicha(f, q, ahora, previo));
+      if (f.version !== (previo.version || 1)) await fs.addDoc(fs.collection(db, "fichasVersiones"), E.docFichaVersion(id, f, q, ahora));
+      await cambio("ficha", f.titulo + " (editada, v" + f.version + ")", { version: previo.version }, q);
+      return f.version;
+    },
+    /** Una foto para la guía (ya reducida: `datos` es una data URL de hasta `E.GUIA.imagenMax` caracteres). Devuelve su id, para ponerla en una etapa. */
+    async subirImagen(id, { nombre, datos }) {
+      if (!/^data:image\//.test(datos || "") || datos.length > E.GUIA.imagenMax) throw new Error("La imagen es demasiado grande o no es una imagen.");
+      const q = await quien(), iid = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      await fs.setDoc(fs.doc(db, "guias", id, "imagenes", iid), E.docImagenGuia({ nombre, datos }, q));
+      return iid;
+    },
+    /** Guardar la guía completa (etapas con texto, pasos y fotos). Valida que cada foto nombrada esté cargada y que no haya nombres de chicos. */
+    async guardarGuia(id, guia) {
+      const q = await quien(), im = await fs.getDocs(fs.collection(db, "guias", id, "imagenes")), nombres = (await fs.getDocs(fs.collection(db, "ninos"))).docs.map((d) => d.data().alias);
+      const f = await leerFicha(id), v = E.validarGuia({ ...guia, titulo: f.titulo }, { imagenes: im.docs.map((d) => d.id), nombres });
+      if (!v.ok) throw new Error(v.errores.join(" "));
+      const ref = fs.doc(db, "guias", id), prev = await fs.getDoc(ref);
+      await fs.setDoc(ref, E.docGuia(v.guia, q, Date.now(), prev.exists() ? prev.data() : null));
+      await cambio("guia", "guía de la ficha " + id + " (editada)", null, q);
     },
     descartarPedido: async (id) => { const s = await fs.getDoc(fs.doc(db, "pedidosFichas", id)); if (!s.exists()) throw new Error("Ese pedido ya no existe."); await fs.setDoc(fs.doc(db, "pedidosFichas", id), { ...s.data(), estado: "descartada", actualizado: Date.now() }); },
     quitar: async (fecha, kidId) => { const q = await quien(); await fs.deleteDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId))); await cambio("programar", "se quitó la ficha del " + fecha, null, q); },

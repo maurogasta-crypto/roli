@@ -12,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-6";
+export const VERSION = "educacion-7";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -204,6 +204,34 @@ export function mdAHtml(md) {
   }
   return out.join("\n");
 }
+/** La GUÍA COMPLETA de una ficha (educacion-7, 7-dic-2026, Mauro: «tiene que generarse por la ficha un html que contenga las imágenes […] con todas las etapas, fotos,
+ *  descripciones y pasos, para que el adulto pueda ir siguiendo y acompañando con los niños esa actividad»). Vive en la base (`guias/{fichaId}`, con las fotos en
+ *  `guias/{fichaId}/imagenes/{id}`): nada de su contenido está en el HTML, que es una plantilla (`guia.html`) que lo pinta tras iniciar sesión y no se deja indexar.
+ *  El agente la propone junto con la ficha y las personas la editan desde Timón antes de aprobar. NO lleva la clave de respuestas (esa sigue sólo en `fichas`). */
+export const GUIA = { intro: 800, materiales: 14, material: 120, seguridad: 8, aviso: 300, etapas: 16, titulo: 100, texto: 1500, pasos: 14, paso: 300, imagenesPorEtapa: 4, pie: 200, imagenMax: 200000, imagenLado: 1100 };
+export const emptyGuia = () => ({ titulo: "", intro: "", materiales: [], seguridad: [], etapas: [] });
+export function validarGuia(g, ctx = {}) {
+  const errores = [], o = g && typeof g === "object" ? g : {};
+  const lista = (v, max, largo) => (Array.isArray(v) ? v : []).map((x) => txt(x, largo)).filter(Boolean).slice(0, max);
+  const ids = ctx.imagenes ? new Set(ctx.imagenes) : null;
+  const etapas = (Array.isArray(o.etapas) ? o.etapas : []).slice(0, GUIA.etapas).map((e, n) => {
+    const t = txt(e && e.titulo, GUIA.titulo); if (!t) errores.push("La etapa " + (n + 1) + " no tiene título.");
+    const imagenes = (Array.isArray(e && e.imagenes) ? e.imagenes : []).slice(0, GUIA.imagenesPorEtapa).map((im) => ({ id: txt(im && im.id, 60), pie: txt(im && im.pie, GUIA.pie) })).filter((im) => im.id);
+    for (const im of imagenes) { if (!/^[\w-]{1,60}$/.test(im.id)) errores.push("La imagen «" + im.id + "» tiene un nombre raro."); else if (ids && !ids.has(im.id)) errores.push("La etapa " + (n + 1) + " nombra una imagen que no está cargada («" + im.id + "»)."); }
+    return { titulo: t, texto: txt(e && e.texto, GUIA.texto), pasos: lista(e && e.pasos, GUIA.pasos, GUIA.paso), aviso: txt(e && e.aviso, GUIA.aviso), imagenes };
+  });
+  if ((Array.isArray(o.etapas) ? o.etapas.length : 0) > GUIA.etapas) errores.push("Hasta " + GUIA.etapas + " etapas.");
+  const guia = { titulo: txt(o.titulo, GUIA.titulo), intro: txt(o.intro, GUIA.intro), materiales: lista(o.materiales, GUIA.materiales, GUIA.material), seguridad: lista(o.seguridad, GUIA.seguridad, GUIA.aviso), etapas };
+  const prohibidos = (ctx.nombres || []).map((n) => String(n).trim()).filter((n) => n.length >= 3);
+  const todo = [guia.intro, ...guia.materiales, ...guia.seguridad, ...etapas.flatMap((e) => [e.titulo, e.texto, e.aviso, ...e.pasos, ...e.imagenes.map((i) => i.pie)])].join(" \n ").toLowerCase();
+  for (const n of prohibidos) if (new RegExp("(^|[^a-záéíóúñ])" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-záéíóúñ])").test(todo)) errores.push("El texto menciona el nombre «" + n + "»: las guías no llevan nombres de los chicos.");
+  if (!guia.etapas.length) errores.push("Falta al menos una etapa.");
+  return { ok: !errores.length, errores, guia };
+}
+export const docGuia = (g, { uid, nombre }, ahora = Date.now(), previo = null) => ({ titulo: g.titulo || "", intro: g.intro, materiales: g.materiales, seguridad: g.seguridad, etapas: g.etapas, version: previo ? (previo.version || 1) + 1 : 1,
+  uid: previo ? previo.uid : uid, por: previo ? previo.por : txt(nombre, 40), creado: previo ? previo.creado : ahora, actualizado: ahora });
+export const docImagenGuia = ({ nombre, datos }, { uid }, ahora = Date.now()) => ({ nombre: txt(nombre, 120), datos: String(datos || ""), uid, creado: ahora });
+
 /** Un PEDIDO de ficha (educacion-6, 7-dic-2026, Mauro: «solicitar el armado de una ficha en base a un contenido o un material […] se puede agregar una imagen o documento
  *  para que llegue con el pedido en la corrida diaria»). Lo escribe un adulto desde Timón; la corrida diaria lo lee y el agente deja UNA ficha en revisión (`fichaId`).
  *  Los adjuntos van aparte (`pedidosFichas/{id}/adjuntos`): cada uno es un documento con su dato en texto (imagen reducida o archivo en base64). */

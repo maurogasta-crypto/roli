@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Guía de la ficha</title>
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="guia.css">
+<meta name="theme-color" content="#2f6f4f">
+<link rel="icon" href="iconos/padres-192.png">
+</head>
+<!--
+  guia.html — la GUÍA COMPLETA de una ficha, para que el adulto vaya siguiendo y acompañando a los chicos (Mauro, 7-dic-2026). Sello: guia-html-1.
+  Es una PLANTILLA: no lleva nada de la ficha. El contenido (etapas, descripciones, pasos y fotos) está en la base (`guias/{fichaId}`) y se pinta recién
+  después de iniciar sesión; la página no se deja indexar (noindex) y no se guarda en la copia del navegador. Se abre con guia.html?ficha=<id>
+  desde la ficha del día (fichas.html), desde Timón → Escuela y desde padres.html. Entra la sesión de la casa, la de un chico o la de un adulto.
+-->
+<body class="guia">
+<div class="envoltura">
+  <header class="barra">
+    <a class="volver" id="volver" href="javascript:history.back()">← Volver</a>
+    <span class="grow"></span>
+    <button id="imprimir" hidden>🖨️ Imprimir</button>
+  </header>
+  <div id="puerta"></div>
+  <main id="doc" hidden></main>
+</div>
+<script type="module">
+import { abrir } from "./acceso.js";
+import { iniciar } from "./guia.js";
+const puerta = document.getElementById("puerta");
+abrir(puerta, () => { puerta.hidden = true; iniciar(); }, () => { document.getElementById("doc").hidden = true; });
+</script>
+</body>
+</html>

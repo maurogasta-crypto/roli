@@ -1,0 +1,27 @@
+/* guia.css — sello guia-css-1 (7-dic-2026). La guía completa de una ficha: se lee con un adulto al lado, en el celular o en una hoja. Claro/oscuro como estilos.css. */
+body.guia{background:var(--bg)}
+.envoltura{max-width:820px;margin:0 auto;padding:0 .9rem 3rem}
+.barra{display:flex;gap:.6rem;align-items:center;padding:.6rem 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--bd)}
+.barra .grow{flex:1}.volver{color:var(--mut);text-decoration:none}
+#doc h1{font-size:1.5rem;margin:.9rem 0 .2rem}
+#doc .sub{color:var(--mut);margin:0 0 .8rem}
+#doc .intro{font-size:1.05rem}
+.bloque{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:.9rem 1rem;margin:.8rem 0}
+.bloque h2{font-size:1.1rem;margin:.1rem 0 .5rem}
+.seguridad{border-color:var(--mal);background:color-mix(in srgb,var(--mal) 7%,var(--card))}
+.seguridad h2{color:var(--mal)}
+.etapa h2{display:flex;gap:.6rem;align-items:center}
+.etapa h2 .n{display:inline-grid;place-items:center;min-width:2rem;height:2rem;border-radius:99px;background:var(--pri);color:var(--priTx);font-size:1rem}
+.etapa p{margin:.5rem 0;white-space:pre-line}
+.etapa .aviso-et{margin:.6rem 0;padding:.55rem .75rem;border-radius:10px;background:var(--aviso)}
+.chequeo{list-style:none;padding:0;margin:.4rem 0}
+.chequeo li{margin:.25rem 0}
+.chequeo label{display:flex;gap:.6rem;align-items:flex-start;margin:0;padding:.4rem .5rem;border-radius:9px;color:var(--tx);font-size:1rem;cursor:pointer}
+.chequeo label:hover{background:color-mix(in srgb,var(--pri) 8%,transparent)}
+.chequeo input{width:1.3rem;height:1.3rem;min-height:0;margin-top:.1rem;flex:0 0 auto}
+.chequeo input:checked+span{text-decoration:line-through;color:var(--mut)}
+.fotos{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:.7rem 0 .2rem}
+.fotos figure{margin:0}.fotos img{width:100%;height:auto;border-radius:10px;border:1px solid var(--bd);display:block;background:#fff}
+.fotos figcaption{font-size:.88rem;color:var(--mut);margin-top:.3rem}
+.fin{color:var(--mut);font-size:.88rem;text-align:center;margin-top:1.5rem}
+@media print{.barra,#puerta{display:none}.bloque{break-inside:avoid;border-color:#999}body.guia{background:#fff}.chequeo input{appearance:auto}}

@@ -17,9 +17,9 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-4";
+export const VERSION = "fichas-5";   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
-const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false };
+const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set() };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
 const COLORES = ["#ff7a59", "#3b4cf0", "#1fa971", "#b05cff", "#e0a800", "#d6455d"];
 const color = (n) => COLORES[Math.max(0, S.ninos.indexOf(n)) % COLORES.length];   // uno distinto por chico, en el orden de la lista
@@ -32,6 +32,9 @@ async function datos() {
   S.asignadas = a.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => x.fecha.localeCompare(y.fecha));
   S.trabajos = t.docs.map((d) => ({ id: d.id, ...d.data() }));
   S.nino = S.ninos.find((n) => n.id === S.kidId) || { id: S.kidId, alias: "", edad: 0 };
+  // ¿la ficha de hoy (o la próxima) tiene su guía completa? Sólo se pregunta por una (la que se muestra) y si falla, el enlace simplemente no aparece.
+  const hoy0 = E.hoyISO(), mostrada = S.asignadas.find((x) => x.fecha === hoy0) || S.asignadas.filter((x) => x.fecha > hoy0)[0];
+  if (mostrada && mostrada.fichaId && !S.guias.has(mostrada.fichaId)) { try { const g = await F.getDoc(F.doc(F.db, "guias", mostrada.fichaId)); if (g.exists()) S.guias.add(mostrada.fichaId); } catch (e) { /* sin guía o sin permiso: no se muestra */ } }
   if (!S.cfg) { try { const c = await F.getDoc(F.doc(F.db, "config", "general")); S.cfg = c.exists() ? c.data() : {}; } catch (e) { S.cfg = {}; } }
 }
 const hecho = (a) => S.trabajos.some((t) => t.asignadaId === a.id);
@@ -129,7 +132,7 @@ function pintar() {
     + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
-    + '<div class="items">' + items + "</div>" + roli + fin;
+    + '<div class="items">' + items + "</div>" + roli + (S.guias.has(a.fichaId) ? '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa para el adulto que acompaña</a></p>' : "") + fin;
   if (!ya && esHoy && !S.previa) {
     // Cada foto que se saca se SUMA (con la cámara del teléfono llega de a una); se reduce acá, antes de subir.
     if (!$("#foto")) $("#fotoBtn").onclick = camara;
