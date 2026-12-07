@@ -175,6 +175,16 @@ const casos = [
     await assertFails(addDoc(collection(db("casa"), "contenidoVersiones"), v("casa"))); await assertFails(addDoc(collection(db("adulto"), "contenidoVersiones"), v("adulto", { tipo: "ficha" })));
     await assertFails(getDocs(collection(db("chico7"), "contenidoVersiones"))); await assertSucceeds(getDocs(collection(db(AGENTE), "contenidoVersiones")));
   }],
+  ["v8: el chico entrega con su observación y las consignas que hizo; la observación no pasa de 600 letras y el tipo tiene que existir", async () => {
+    const t = (extra) => ({ ...trabajo("chico7", "k7"), ...extra });
+    await assertSucceeds(setDoc(doc(db("chico7"), "trabajos", "tobs"), t({ observacion: "me sorprendió", hechos: [0, 1], area: "cie" })));
+    await assertFails(setDoc(doc(db("chico7"), "trabajos", "tobs2"), t({ observacion: "x".repeat(601) })));
+    await assertFails(setDoc(doc(db("chico7"), "trabajos", "tobs3"), t({ tipo: "otro" })));
+    await assertFails(setDoc(doc(db("chico7"), "trabajos", "tobs4"), t({ hechos: [0, 1, 2, 3, 4, 5, 6, 7, 8] })));
+    await assertSucceeds(setDoc(doc(db("adulto"), "trabajos", "texp"), { ...trabajo("adulto", "k7"), tipo: "exploracion", proyectoId: "p1", observacion: "salimos a mirar" }));
+    await assertSucceeds(setDoc(doc(db("adulto"), "trabajos", "tvida"), { ...trabajo("adulto", "k7"), tipo: "vida" }));
+    await assertFails(setDoc(doc(db("chico7"), "trabajos", "tobs5"), t({ nota: "campo de más" })));
+  }],
   ["una guía vacía o con un campo de más no entra", async () => { await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), etapas: [] })); await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), clave: "x" })); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],

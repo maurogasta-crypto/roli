@@ -19,7 +19,7 @@ export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensam
 export const ESTADOS_FICHA = { borrador: "Borrador", revision: "En revisión", aprobada: "Aprobada", archivada: "Archivada" };
 export const ESTADOS_PROYECTO = ["Idea", "En diseño", "Aprobado", "En curso", "Terminado"];
 export const NIVELES = ["Sin evidencia", "En exploración", "Con ayuda", "Por sí solo"];
-export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea" };
+export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea", exploracion: "Exploración", vida: "Vida cotidiana" };
 
 /* LOS CONTENIDOS NO VIVEN ACÁ (Mauro, 5-dic-2026: «tiene que estar publicado en la base y no en el html público»).
    El programa (`programa/general.documento`), los objetivos (`objetivos/`) y las fichas (`fichas/`) están sólo en la base
@@ -298,14 +298,16 @@ export const docUsuario = ({ activo, rol, nombre, kidId }) => {
 };
 
 /** Lo que crea el chico al terminar. `asignada` trae su id. Sin undefined: Firestore no los acepta. */
-export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respuesta, fotos = [], miniatura, autoeval, minutos, reemplaza }, { uid, nombre }, ahora = Date.now()) {
+export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respuesta, fotos = [], miniatura, autoeval, minutos, reemplaza, observacion, hechos, area, proyectoId }, { uid, nombre }, ahora = Date.now()) {
   const a = asignada || {};
   if (!a.kidId) throw new Error("Falta de quién es el trabajo.");
+  if (!TIPOS_TRABAJO[tipo]) throw new Error("Ese tipo de trabajo no existe.");
   const r = respuesta && typeof respuesta === "object" ? respuesta : { texto: String(respuesta || "") };
   const resp = limpiar({ texto: txt(r.texto, 4000), roli: r.roli && typeof r.roli === "object" ? limpiar({ prediccion: txt(r.roli.prediccion, 300), programa: (r.roli.programa || []).map((x) => txt(x, 80)).slice(0, 30), lecturas: (r.roli.lecturas || []).map((x) => txt(x, 40)).slice(0, 20), error: txt(r.roli.error, 100), ecuacion: txt(r.roli.ecuacion, 200) }) : undefined });
   const m = Number(minutos), e = Number(autoeval);
-  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, FOTOS_POR_TRABAJO), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, uid, por: txt(nombre, 40), creado: ahora });
+  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, FOTOS_POR_TRABAJO), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, observacion: txt(observacion, OBSERVACION_MAX) || undefined, hechos: Array.isArray(hechos) ? [...new Set(hechos.map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < 8))].sort((x, y) => x - y) : undefined, area: AREAS[area || a.area] ? (area || a.area) : undefined, proyectoId: txt(proyectoId, 60) || undefined, uid, por: txt(nombre, 40), creado: ahora });
 }
+export const OBSERVACION_MAX = 600;
 /* ── Las fotos: dentro de Firestore, reducidas en el aparato ANTES de subir (Mauro, 5-dic-2026: «cada día de trabajo por cada
    niño va a tener mínimo unas cuatro fotos; hay que reducir el tamaño de la imagen antes de cargar»).
    El cupo gratuito de Firestore es 1 GiB para TODA la base. Una foto es un JPEG de hasta 1.000 px de lado mayor (baja a 860 y a
@@ -348,6 +350,43 @@ export function nivelesPorObjetivo(evals) {
     Object.assign(out[k][c], { nivel: ultimo === 3 && dias3 < 2 ? 2 : ultimo, pendiente3: ultimo === 3 && dias3 < 2, ultima: m[m.length - 1].dia, ms: m[m.length - 1].ms, seguidos2 });
   }
   return out;
+}
+/* ── El REGISTRO de actividades (educacion-9, 7-dic-2026) ─────────────────────────────────────────
+   Mauro: «la actividad realizada por el niño genera su propia lista, con todos los parámetros para llenar la página; se usa desde la gestión de la escuela, el cumplimiento del
+   programa, la realización de actividades y la búsqueda en la misma tabla de referencias… proyectos, experiencias exploratorias y de la vida cotidiana, con análisis, reflexión y observación».
+   La lista ES `trabajos` (una fila por actividad realizada, con `fichaId`/`fichaVersion`/`asignadaId`/`proyectoId` como relaciones por id); `evaluaciones` le suma lo que un adulto
+   observó y el nivel de logro por objetivo. Esta función los junta en filas planas (sin red ni DOM) para la tabla de la gestión, los filtros y el resumen del programa. */
+export function registroActividades({ trabajos = [], fichas = [], evaluaciones = [], ninos = [], proyectos = [], fotosPorTrabajo = null }) {
+  const reemp = new Set(evaluaciones.map((e) => e.reemplaza).filter(Boolean)), vigentes = evaluaciones.filter((e) => !reemp.has(e.id));
+  const corregidos = new Set(trabajos.map((t) => t.reemplaza).filter(Boolean));
+  const fx = Object.fromEntries(fichas.map((f) => [f.id, f])), nx = Object.fromEntries(ninos.map((n) => [n.id, n])), px = Object.fromEntries(proyectos.map((p) => [p.id, p]));
+  return trabajos.filter((t) => !corregidos.has(t.id)).map((t) => {
+    const ev = vigentes.filter((e) => e.trabajoId === t.id), ficha = fx[t.fichaId], logros = {};
+    for (const e of ev) for (const o of e.objetivos || []) logros[o.codigo] = o.logro;
+    const codigos = [...new Set([...(ficha ? ficha.objetivos || [] : []), ...Object.keys(logros)])];
+    const vals = Object.values(logros), area = t.area || (ficha && ficha.area) || "";
+    return { id: t.id, fecha: t.fecha, kidId: t.kidId, nino: (nx[t.kidId] || {}).alias || t.kidId, edad: (nx[t.kidId] || {}).edad || null, tipo: t.tipo, tipoNombre: TIPOS_TRABAJO[t.tipo] || t.tipo,
+      titulo: t.titulo, area, areaNombre: AREAS[area] || "", fichaId: t.fichaId || "", fichaVersion: t.fichaVersion || null, asignadaId: t.asignadaId || "", proyectoId: t.proyectoId || "", proyecto: (px[t.proyectoId] || {}).titulo || "",
+      objetivos: codigos.map((c) => ({ codigo: c, logro: c in logros ? logros[c] : null })), evaluada: ev.length > 0, logroMedio: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null,
+      minutos: t.minutos || 0, autoeval: t.autoeval || null, fotos: (t.fotos || []).length, texto: (t.respuesta && t.respuesta.texto) || "", observacion: t.observacion || "",
+      consignasHechas: Array.isArray(t.hechos) ? t.hechos.length : null, consignas: (t.enunciado || []).length, comentarioAdulto: ev.map((e) => e.comentario).filter(Boolean).join(" · "), por: t.por || "", creado: t.creado || 0 };
+  }).sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || b.creado - a.creado);
+}
+/** Filtros de la tabla: chico, tipo, área, rango de fechas, objetivo, evaluada o no y un texto que se busca en título, respuesta, observación y comentario. */
+export function filtrarRegistro(filas, { kidId, tipo, area, desde, hasta, objetivo, evaluada, q } = {}) {
+  const b = String(q || "").trim().toLowerCase();
+  return filas.filter((r) => (!kidId || r.kidId === kidId) && (!tipo || r.tipo === tipo) && (!area || r.area === area) && (!desde || r.fecha >= desde) && (!hasta || r.fecha <= hasta)
+    && (!objetivo || r.objetivos.some((o) => o.codigo === objetivo)) && (evaluada === undefined || evaluada === "" || r.evaluada === (evaluada === true || evaluada === "si"))
+    && (!b || [r.titulo, r.texto, r.observacion, r.comentarioAdulto, r.proyecto].join(" ").toLowerCase().includes(b)));
+}
+/** El resumen para mirar el cumplimiento: cuántas actividades, por tipo, área, chico (con minutos y fotos) y por objetivo (cuántas veces y el último logro). */
+export function resumenRegistro(filas) {
+  const por = (k) => filas.reduce((o, r) => { o[r[k]] = (o[r[k]] || 0) + 1; return o; }, {}), ch = {}, ob = {};
+  for (const r of filas) {
+    const c = (ch[r.nino] ||= { actividades: 0, minutos: 0, fotos: 0, conObservacion: 0 }); c.actividades++; c.minutos += r.minutos; c.fotos += r.fotos; if (r.observacion) c.conObservacion++;
+    for (const o of r.objetivos) { const x = (ob[o.codigo] ||= { veces: 0, evaluadas: 0, ultimoLogro: null, ultima: "" }); x.veces++; if (o.logro !== null) { x.evaluadas++; if (r.fecha >= x.ultima) { x.ultima = r.fecha; x.ultimoLogro = o.logro; } } }
+  }
+  return { total: filas.length, sinEvaluar: filas.filter((r) => !r.evaluada).length, porTipo: por("tipoNombre"), porArea: por("areaNombre"), porChico: ch, porObjetivo: ob };
 }
 /** Avisos para los adultos (PROGRAMA.md § 11): sin muestras en 4 semanas, o tres veces seguidas en nivel 2. */
 export function avisosEvolucion(nivelesDelChico, codigosDeSuEdad, ahoraMs = Date.now()) {

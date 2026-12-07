@@ -1,4 +1,5 @@
 /* fichas.js — la ficha del día, vista del chico, con la cara de Casa de Puntos (chicos.css).
+   fichas-7 (7-dic-2026, Mauro): el chico puede escribir una OBSERVACIÓN en cualquier punto de la ficha (`observacion`) y se guarda qué consignas tildó (`hechos`) y el área.
    Sello: fichas-3 (5-dic-2026, Mauro: «La interfaz para la presentación de las fichas de trabajo de cada día de los niños tienen
    que corresponder con la interfaz de casaPuntos que ellos ya utilizan desde la propia apk»). Se abre desde la tarjeta
    «📘 La ficha de hoy» de Casa de Puntos: `fichas.html?chico=<nombre>&desde=puntos` (el nombre, no el id: las dos bases no
@@ -19,7 +20,7 @@ import * as E from "./educacion.js";
 
 export const VERSION = "fichas-6";   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
-const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set() };
+const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set(), obs: "" };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
 const COLORES = ["#ff7a59", "#3b4cf0", "#1fa971", "#b05cff", "#e0a800", "#d6455d"];
 const color = (n) => COLORES[Math.max(0, S.ninos.indexOf(n)) % COLORES.length];   // uno distinto por chico, en el orden de la lista
@@ -132,7 +133,7 @@ function pintar() {
     + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
-    + '<div class="items">' + items + "</div>" + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
+    + '<div class="items">' + items + "</div>" + (esHoy && !ya && !S.previa ? '<section class="obs"><label for="obs">💭 ¿Algo que notaste, te sorprendió o querés contar? <span class="mut">(lo podés escribir en cualquier momento)</span></label><textarea id="obs" maxlength="' + E.OBSERVACION_MAX + '" placeholder="Escribí lo que quieras…">' + esc(S.obs) + "</textarea></section>" : "") + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
   if (!ya && esHoy && !S.previa) {
     // Cada foto que se saca se SUMA (con la cámara del teléfono llega de a una); se reduce acá, antes de subir.
     if (!$("#foto")) $("#fotoBtn").onclick = camara;
@@ -142,6 +143,7 @@ function pintar() {
     };
     $("#fotos").onclick = (ev) => { const b = ev.target.closest("[data-quitar]"); if (b) { S.fotos.splice(Number(b.dataset.quitar), 1); pintarFotos(); } };
     pintarFotos();
+    $("#obs").oninput = (ev) => { S.obs = ev.target.value; };
     $("#entregar").onclick = () => entregar(a);
   }
 }
@@ -151,13 +153,13 @@ async function entregar(a) {
   try {
     const ref = F.doc(F.collection(F.db, "trabajos")), ids = [], ahora = Date.now();
     for (const f of S.fotos) { const r = await F.addDoc(F.collection(F.db, "fotos"), E.docFoto({ kidId: S.kidId, trabajoId: ref.id, datos: f.d }, quien(), ahora)); ids.push(r.id); }
-    await F.setDoc(ref, E.docTrabajo({ asignada: a, respuesta: { texto: $("#resp").value }, fotos: ids, miniatura: S.fotos[0] && S.fotos[0].m, autoeval: S.auto, minutos: Math.round((Date.now() - S.inicio) / 60000) }, quien(), ahora));
-    S.fotos = []; S.hechos = new Set(); S.auto = ""; await datos(); S.msg = "¡Muy bien! Entregado."; S.malMsg = false; pintar();
+    await F.setDoc(ref, E.docTrabajo({ asignada: a, respuesta: { texto: $("#resp").value }, fotos: ids, miniatura: S.fotos[0] && S.fotos[0].m, autoeval: S.auto, observacion: ($("#obs") || { value: S.obs }).value, hechos: [...S.hechos], area: a.area, minutos: Math.round((Date.now() - S.inicio) / 60000) }, quien(), ahora));
+    S.fotos = []; S.hechos = new Set(); S.auto = ""; S.obs = ""; await datos(); S.msg = "¡Muy bien! Entregado."; S.malMsg = false; pintar();
   } catch (e) { S.msg = "No se pudo entregar: " + explicar(e); S.malMsg = true; pintar(); }
 }
 
 async function elegir(id) {
-  S.kidId = id; S.fotos = []; S.hechos = new Set(); S.auto = ""; S.msg = ""; S.inicio = Date.now();
+  S.kidId = id; S.fotos = []; S.hechos = new Set(); S.auto = ""; S.obs = ""; S.msg = ""; S.inicio = Date.now();
   await datos(); pintar();
 }
 

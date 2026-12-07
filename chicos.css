@@ -102,3 +102,4 @@ body.chicos{background:var(--bg);color:var(--ink);font-family:var(--font-body);f
   .chicos .item.pop,.chicos .listo .em{animation:none}
   .chicos .item:active,.chicos .redeem:active{transform:none}
 }
+.chicos .obs{margin:14px 0}.chicos .obs label{display:block;font-weight:800;margin-bottom:6px}

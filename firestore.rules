@@ -282,8 +282,10 @@ service cloud.firestore {
     match /trabajos/{id} {
       allow read: if lee() || esDe(resource.data.kidId);
       allow create: if (adulto() || esDe(request.resource.data.kidId)) && mio() && ahora()
-        && request.resource.data.keys().hasOnly(['kidId', 'fecha', 'asignadaId', 'fichaId', 'fichaVersion', 'tipo', 'titulo', 'enunciado', 'respuesta', 'fotos', 'miniatura', 'autoeval', 'minutos', 'reemplaza', 'uid', 'por', 'creado'])
-        && request.resource.data.tipo in ['ficha', 'roli', 'proyecto', 'asamblea']
+        && request.resource.data.keys().hasOnly(['kidId', 'fecha', 'asignadaId', 'fichaId', 'fichaVersion', 'tipo', 'titulo', 'enunciado', 'respuesta', 'fotos', 'miniatura', 'autoeval', 'minutos', 'reemplaza', 'observacion', 'hechos', 'area', 'proyectoId', 'uid', 'por', 'creado'])
+        && request.resource.data.tipo in ['ficha', 'roli', 'proyecto', 'asamblea', 'exploracion', 'vida']
+        && (!('observacion' in request.resource.data) || (request.resource.data.observacion is string && request.resource.data.observacion.size() <= 600))
+        && (!('hechos' in request.resource.data) || (request.resource.data.hechos is list && request.resource.data.hechos.size() <= 8))
         && request.resource.data.kidId is string && fecha(request.resource.data.fecha)
         && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6
         && (!('miniatura' in request.resource.data) || (request.resource.data.miniatura is string && request.resource.data.miniatura.size() <= 30000));
