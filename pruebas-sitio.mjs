@@ -261,7 +261,7 @@ ok_(imp.ok && imp.fichas.length === 2, "una importación válida pasa: " + (imp.
 const BODEGA = new URL("../bodega/escuela/", import.meta.url);
 if (fs.existsSync(BODEGA)) {
   const lb = (f) => fs.readFileSync(new URL(f, BODEGA), "utf8"), objs = JSON.parse(lb("objetivos.json")).objetivos, fi = E.leerImportacion(lb("fichas-iniciales.json"), { codigos: objs.map((o) => o.codigo) });
-  ok_(objs.length === 22 && objs.every((o) => E.RE_CODIGO.test(o.codigo) && sub(E.docObjetivo(o, who), "objetivos")), "bodega: los 22 objetivos arman documentos válidos");
+  ok_(objs.length === 30 && objs.filter((o) => o.codigo.startsWith("ART")).length === 8 && objs.every((o) => E.RE_CODIGO.test(o.codigo) && sub(E.docObjetivo(o, who), "objetivos")), "bodega: los 30 objetivos (8 de Música y arte) arman documentos válidos");
   ok_(fi.ok && fi.fichas.length === 8 && fi.fichas.every((f) => E.sanearSvg(f.ficha.img).startsWith("<svg")), "bodega: las 8 fichas iniciales validan y sus dibujos sobreviven");
   ok_(sub(E.docPrograma({ documento: lb("PROGRAMA.md") }, who), "programa") && lb("PROGRAMA.md").length < E.DOCUMENTO_MAX, "bodega: el programa entra en un documento");
   if (fs.existsSync(new URL("misiones.json", BODEGA))) { const ms = JSON.parse(lb("misiones.json")).misiones;
