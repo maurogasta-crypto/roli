@@ -232,6 +232,28 @@ export const docGuia = (g, { uid, nombre }, ahora = Date.now(), previo = null) =
   uid: previo ? previo.uid : uid, por: previo ? previo.por : txt(nombre, 40), creado: previo ? previo.creado : ahora, actualizado: ahora });
 export const docImagenGuia = ({ nombre, datos }, { uid }, ahora = Date.now()) => ({ nombre: txt(nombre, 120), datos: String(datos || ""), uid, creado: ahora });
 
+/** Los FUNDAMENTOS de una ficha (educacion-8, 7-dic-2026, Mauro: «la misma ficha tendrá guardado dos contenidos: el que se muestra a los niños y otro que son los argumentos,
+ *  fundamentos pedagógicos y orientaciones para el padre… siempre ligados a la propuesta del programa y a las orientaciones pedagógicas que se buscan en cada ficha y en el proyecto general»).
+ *  Documento `fundamentos/{fichaId}`: SÓLO lo leen los adultos y el agente (los chicos no ven objetivos ni fundamentos). Cada objetivo de la ficha lleva su «cómo lo trabaja». */
+export const FUND = { enfoque: 1500, programa: 1000, objetivos: 3, como: 400, orientaciones: 10, orientacion: 400, observar: 8, observa: 300 };
+export const emptyFundamentos = () => ({ enfoque: "", programa: "", objetivos: [], orientaciones: [], observar: [] });
+export function validarFundamentos(g, ctx = {}) {
+  const errores = [], o = g && typeof g === "object" ? g : {};
+  const lista = (v, max, largo) => (Array.isArray(v) ? v : []).map((x) => txt(x, largo)).filter(Boolean).slice(0, max);
+  const cods = ctx.codigos ? new Set(ctx.codigos) : null;
+  const objetivos = (Array.isArray(o.objetivos) ? o.objetivos : []).slice(0, FUND.objetivos).map((x) => ({ codigo: txt(x && x.codigo, 30), como: txt(x && x.como, FUND.como) })).filter((x) => x.codigo);
+  for (const x of objetivos) { if (cods && !cods.has(x.codigo)) errores.push("«" + x.codigo + "» no es un objetivo del programa."); if (!x.como) errores.push("Falta decir cómo trabaja la ficha el objetivo " + x.codigo + "."); }
+  const f = { enfoque: txt(o.enfoque, FUND.enfoque), programa: txt(o.programa, FUND.programa), objetivos, orientaciones: lista(o.orientaciones, FUND.orientaciones, FUND.orientacion), observar: lista(o.observar, FUND.observar, FUND.observa) };
+  if (!f.enfoque) errores.push("Falta el enfoque: por qué se propone esta ficha.");
+  if (!f.orientaciones.length) errores.push("Falta al menos una orientación para el adulto.");
+  const prohibidos = (ctx.nombres || []).map((n) => String(n).trim()).filter((n) => n.length >= 3);
+  const todo = [f.enfoque, f.programa, ...objetivos.map((x) => x.como), ...f.orientaciones, ...f.observar].join(" \n ").toLowerCase();
+  for (const n of prohibidos) if (new RegExp("(^|[^a-záéíóúñ])" + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-záéíóúñ])").test(todo)) errores.push("El texto menciona el nombre «" + n + "»: los fundamentos no llevan nombres de los chicos.");
+  return { ok: !errores.length, errores, fundamentos: f };
+}
+export const docFundamentos = (f, { uid, nombre }, ahora = Date.now(), previo = null) => ({ enfoque: f.enfoque, programa: f.programa, objetivos: f.objetivos, orientaciones: f.orientaciones, observar: f.observar, version: previo ? (previo.version || 1) + 1 : 1,
+  uid: previo ? previo.uid : uid, por: previo ? previo.por : txt(nombre, 40), creado: previo ? previo.creado : ahora, actualizado: ahora });
+
 /** Un PEDIDO de ficha (educacion-6, 7-dic-2026, Mauro: «solicitar el armado de una ficha en base a un contenido o un material […] se puede agregar una imagen o documento
  *  para que llegue con el pedido en la corrida diaria»). Lo escribe un adulto desde Timón; la corrida diaria lo lee y el agente deja UNA ficha en revisión (`fichaId`).
  *  Los adjuntos van aparte (`pedidosFichas/{id}/adjuntos`): cada uno es un documento con su dato en texto (imagen reducida o archivo en base64). */

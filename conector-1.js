@@ -19,9 +19,9 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.2";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.3";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -73,6 +73,8 @@ export async function cargar({ sdk } = {}) {
     limites: E.PEDIDO,
     /** Los topes de la guía (etapas, pasos, tamaño de cada foto), para armar el editor. */
     limitesGuia: E.GUIA,
+    /** Los topes de los fundamentos pedagógicos de una ficha. */
+    limitesFundamentos: E.FUND,
     /** Avisa si hay una sesión de la escuela (`{ mail }`) o no (`null`). Devuelve con qué dejar de escuchar. */
     estado: (cb) => au.onAuthStateChanged(auth, (u) => cb(u ? { mail: u.email || "" } : null)),
     entrar: (mail, clave) => au.signInWithEmailAndPassword(auth, mail, clave),
@@ -117,7 +119,9 @@ export async function cargar({ sdk } = {}) {
     /** Una ficha ENTERA para editarla (con la clave: sólo la ven los adultos), su guía completa y las fotos de la guía. */
     async abrirFicha(id) {
       const f = await leerFicha(id), g = await fs.getDoc(fs.doc(db, "guias", id)), im = await fs.getDocs(fs.collection(db, "guias", id, "imagenes"));
-      return { ficha: f, guia: g.exists() ? g.data() : null, imagenes: im.docs.map((d) => ({ id: d.id, nombre: d.data().nombre, datos: d.data().datos })) };
+      const fu = await fs.getDoc(fs.doc(db, "fundamentos", id)), os = await fs.getDocs(fs.collection(db, "objetivos"));
+      const textos = Object.fromEntries(os.docs.map((d) => [d.id, d.data().texto || ""]));
+      return { ficha: f, guia: g.exists() ? g.data() : null, fundamentos: fu.exists() ? fu.data() : null, objetivos: (f.objetivos || []).map((c) => ({ codigo: c, texto: textos[c] || "" })), imagenes: im.docs.map((d) => ({ id: d.id, nombre: d.data().nombre, datos: d.data().datos })) };
     },
     /** Guardar lo que se editó de la ficha. Si cambió el contenido sube la versión y queda la anterior en `fichasVersiones` (igual que en padres.html). */
     async guardarFicha(id, cambios) {
@@ -148,6 +152,15 @@ export async function cargar({ sdk } = {}) {
       const ref = fs.doc(db, "guias", id), prev = await fs.getDoc(ref);
       await fs.setDoc(ref, E.docGuia(v.guia, q, Date.now(), prev.exists() ? prev.data() : null));
       await cambio("guia", "guía de la ficha " + id + " (editada)", null, q);
+    },
+    /** Los fundamentos pedagógicos de la ficha (el porqué, cómo se liga al programa y a sus objetivos, orientaciones para el adulto). Sólo los leen los adultos. */
+    async guardarFundamentos(id, fund) {
+      const q = await quien(), f = await leerFicha(id), nombres = (await fs.getDocs(fs.collection(db, "ninos"))).docs.map((d) => d.data().alias);
+      const v = E.validarFundamentos(fund, { codigos: f.objetivos || [], nombres });
+      if (!v.ok) throw new Error(v.errores.join(" "));
+      const ref = fs.doc(db, "fundamentos", id), prev = await fs.getDoc(ref);
+      await fs.setDoc(ref, E.docFundamentos(v.fundamentos, q, Date.now(), prev.exists() ? prev.data() : null));
+      await cambio("fundamentos", "fundamentos de la ficha " + id + " (editados)", null, q);
     },
     descartarPedido: async (id) => { const s = await fs.getDoc(fs.doc(db, "pedidosFichas", id)); if (!s.exists()) throw new Error("Ese pedido ya no existe."); await fs.setDoc(fs.doc(db, "pedidosFichas", id), { ...s.data(), estado: "descartada", actualizado: Date.now() }); },
     quitar: async (fecha, kidId) => { const q = await quien(); await fs.deleteDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId))); await cambio("programar", "se quitó la ficha del " + fecha, null, q); },

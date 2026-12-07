@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -317,6 +317,31 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['titulo', 'area', 'referencia', 'materiales', 'comandos', 'q7', 'q10', 'nota', 'orden', 'activa', 'uid', 'actualizado'])
         && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100
         && request.resource.data.comandos is list && request.resource.data.comandos.size() <= 30;
+      allow delete: if admin();
+    }
+
+    // v8 (7-dic-2026): los FUNDAMENTOS pedagógicos de una ficha (el porqué, cómo se liga al programa y a sus objetivos, orientaciones para el adulto; el mismo id que la ficha).
+    // SÓLO adultos y agente: ni la casa ni los chicos (como los objetivos y la clave). El agente los propone junto con la ficha (borrador o revisión) y no los cambia; las personas los editan.
+    match /fundamentos/{id} {
+      allow read: if lee();
+      allow create: if mio() && ahora()
+        && (adulto() || (esAgente() && get(/databases/$(database)/documents/fichas/$(id)).data.estado in ['borrador', 'revision']))
+        && request.resource.data.keys().hasOnly(['enfoque', 'programa', 'objetivos', 'orientaciones', 'observar', 'version', 'uid', 'por', 'creado', 'actualizado'])
+        && request.resource.data.enfoque is string && request.resource.data.enfoque.size() > 0 && request.resource.data.enfoque.size() <= 1500
+        && request.resource.data.programa is string && request.resource.data.programa.size() <= 1000
+        && request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 3
+        && request.resource.data.orientaciones is list && request.resource.data.orientaciones.size() > 0 && request.resource.data.orientaciones.size() <= 10
+        && request.resource.data.observar is list && request.resource.data.observar.size() <= 8
+        && request.resource.data.version is number;
+      allow update: if adulto()
+        && request.resource.data.uid == resource.data.uid && request.resource.data.creado == resource.data.creado
+        && request.resource.data.keys().hasOnly(['enfoque', 'programa', 'objetivos', 'orientaciones', 'observar', 'version', 'uid', 'por', 'creado', 'actualizado'])
+        && request.resource.data.enfoque is string && request.resource.data.enfoque.size() > 0 && request.resource.data.enfoque.size() <= 1500
+        && request.resource.data.programa is string && request.resource.data.programa.size() <= 1000
+        && request.resource.data.objetivos is list && request.resource.data.objetivos.size() <= 3
+        && request.resource.data.orientaciones is list && request.resource.data.orientaciones.size() > 0 && request.resource.data.orientaciones.size() <= 10
+        && request.resource.data.observar is list && request.resource.data.observar.size() <= 8
+        && request.resource.data.version is number;
       allow delete: if admin();
     }
 

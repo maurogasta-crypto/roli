@@ -171,6 +171,11 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   ok_(/guia\.html\?ficha=/.test(leerR("fichas.js")), "fichas.js: la ficha del día enlaza a la guía completa cuando existe");
   const vg = (o, c) => E2.validarGuia({ etapas: [{ titulo: "Uno" }], ...o }, c);
   ok_(vg({}).ok && !vg({ etapas: [] }).ok && !vg({ etapas: [{ titulo: "" }] }).ok && !vg({ etapas: Array.from({ length: 17 }, () => ({ titulo: "x" })) }).ok && !vg({ etapas: [{ titulo: "x", imagenes: [{ id: "a b" }] }] }).ok, "validarGuia: pide etapas con título, hasta 16, y fotos con nombre sano");
+  const vfu = (o, c) => E2.validarFundamentos({ enfoque: "e", orientaciones: ["o"], ...o }, c);
+  ok_(vfu({}).ok && !vfu({ enfoque: "" }).ok && !vfu({ orientaciones: [] }).ok && !vfu({ objetivos: [{ codigo: "MAT7-1", como: "" }] }).ok && !vfu({ objetivos: [{ codigo: "ZZ9-9", como: "x" }] }, { codigos: ["MAT7-1"] }).ok && !vfu({ enfoque: "Yacko lo hace" }, { nombres: ["Yacko"] }).ok, "validarFundamentos: pide enfoque, orientaciones, el cómo de cada objetivo (que exista) y nada de nombres");
+  const fur = (reglas.match(/match \/fundamentos\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
+  ok_(JSON.stringify(Object.keys(E2.docFundamentos(vfu({}).fundamentos, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(fur), "fundamentos: el constructor y la regla dicen los mismos campos");
+  ok_(/match \/fundamentos\/\{id\}\s*\{\s*allow read: if lee\(\);/.test(reglas), "fundamentos: sólo los lee un adulto o el agente (ni la casa ni los chicos)");
   const glr = (reglas.match(/match \/guias\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
   ok_(JSON.stringify(Object.keys(E2.docGuia(E2.validarGuia({ etapas: [{ titulo: "x" }] }).guia, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(glr), "guias: el constructor y la regla dicen los mismos campos");
   const ilr = (reglas.match(/match \/imagenes\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());

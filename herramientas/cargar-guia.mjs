@@ -1,4 +1,4 @@
-// herramientas/cargar-guia.mjs — la GUÍA completa de una ficha (educacion-7, 7-dic-2026), para que el agente la proponga junto con la ficha.
+// herramientas/cargar-guia.mjs — la GUÍA completa y los FUNDAMENTOS pedagógicos de una ficha (educacion-7, 7-dic-2026), para que el agente la proponga junto con la ficha.
 //
 // Mauro: «tiene que generarse por la ficha un html que contenga las imágenes… todas las etapas con fotos, descripciones y pasos… para que el adulto pueda ir
 // siguiendo y acompañando con los niños esa actividad… guardando los datos en una base de datos para no dejarlos expuestos en los buscadores».
@@ -7,6 +7,9 @@
 //
 //   node herramientas/cargar-guia.mjs <fichaId> <guia.json> [--aplicar]    valida y (con --aplicar) crea la guía y sube sus fotos
 //
+// Los FUNDAMENTOS (educacion-8, Mauro: «la misma ficha tendrá dos contenidos: el que se muestra a los niños y los argumentos, fundamentos pedagógicos y orientaciones para el padre,
+// siempre ligados al programa y a los objetivos de la ficha») van en la misma `guia.json`, en `fundamentos: { enfoque, programa, objetivos: [{codigo, como}], orientaciones[], observar[] }`;
+// van a `fundamentos/{fichaId}`, que SÓLO leen los adultos. Un json con `fundamentos` y sin `etapas` carga sólo los fundamentos.
 // `guia.json`: { intro, materiales[], seguridad[], etapas: [{ titulo, texto, pasos[], aviso, imagenes: [{ archivo, pie }] }] }. Cada `archivo` es una foto (jpg/png/webp) que está
 // en la carpeta hermana con el nombre del json sin extensión (`armamos-a-roli.json` → `armamos-a-roli/<archivo>.jpg`), YA reducida: hasta 200.000 caracteres en base64 (~145 KB).
 // Sin nombres de los chicos (el validador lo rechaza). Necesita FB_ROLI_* o FB_PANEL_* en el entorno (nunca en un archivo).
@@ -33,9 +36,13 @@ const etapas = (crudo.etapas || []).map((e) => ({ ...e, imagenes: (e.imagenes ||
   }
   return { id, pie: m.pie };
 }) }));
-const v0 = E.validarGuia({ ...crudo, etapas }, { imagenes: [...fotos.keys()] });
+const hayGuia = etapas.length > 0, v0 = hayGuia ? E.validarGuia({ ...crudo, etapas }, { imagenes: [...fotos.keys()] }) : { ok: true, guia: null };
 if (!v0.ok) { console.error("La guía no valida:\n  " + v0.errores.join("\n  ")); process.exit(1); }
-console.log(`  guía de «${fichaId}» · ${v0.guia.etapas.length} etapas · ${v0.guia.etapas.reduce((n, e) => n + e.pasos.length, 0)} pasos · ${fotos.size} fotos (${Math.round([...fotos.values()].reduce((n, f) => n + f.datos.length, 0) / 1000)} k)`);
+const vf = crudo.fundamentos ? E.validarFundamentos(crudo.fundamentos, {}) : null;
+if (vf && !vf.ok) { console.error("Los fundamentos no validan:\n  " + vf.errores.join("\n  ")); process.exit(1); }
+if (!hayGuia && !vf) { console.error("El json no trae ni etapas ni fundamentos."); process.exit(1); }
+if (vf) console.log(`  fundamentos · ${vf.fundamentos.objetivos.length} objetivos · ${vf.fundamentos.orientaciones.length} orientaciones`);
+if (hayGuia) console.log(`  guía de «${fichaId}» · ${v0.guia.etapas.length} etapas · ${v0.guia.etapas.reduce((n, e) => n + e.pasos.length, 0)} pasos · ${fotos.size} fotos (${Math.round([...fotos.values()].reduce((n, f) => n + f.datos.length, 0) / 1000)} k)`);
 if (!aplicar) { console.log("(sin --aplicar: no se escribió nada)"); process.exit(0); }
 
 // ── con la red ──
@@ -54,8 +61,14 @@ const crear = async (ruta, doc) => {
 };
 const rf = await fetch(`${base}/fichas/${encodeURIComponent(fichaId)}`, { headers: H }), jf = await rf.json();
 if (!rf.ok) { console.error("No existe la ficha " + fichaId); process.exit(1); }
+const codigosFicha = ((jf.fields && jf.fields.objetivos && jf.fields.objetivos.arrayValue && jf.fields.objetivos.arrayValue.values) || []).map((x) => x.stringValue);
+if (vf) for (const o of vf.fundamentos.objetivos) if (!codigosFicha.includes(o.codigo)) { console.error("«" + o.codigo + "» no es un objetivo de la ficha (" + codigosFicha.join(", ") + ")."); process.exit(1); }
 const titulo = jf.fields && jf.fields.titulo && jf.fields.titulo.stringValue || "";
 const q = { uid, nombre: "Claude" }, ahora = Date.now();
-for (const [id, f] of fotos) await crear(`guias/${encodeURIComponent(fichaId)}/imagenes/${id}`, E.docImagenGuia(f, q, ahora));
-await crear(`guias/${encodeURIComponent(fichaId)}`, E.docGuia({ ...v0.guia, titulo }, q, ahora, null));
-console.log("✓ guía creada: se abre desde Timón → Escuela → ✏️ Editar → «Abrir la guía completa» y desde la ficha del día del adulto.");
+const nombresNinos = (((await (await fetch(`${base}/ninos?pageSize=50`, { headers: H })).json()).documents) || []).map((d) => d.fields && d.fields.alias && d.fields.alias.stringValue).filter(Boolean);
+if (vf) { const w = E.validarFundamentos(crudo.fundamentos, { nombres: nombresNinos }); if (!w.ok) { console.error("Los fundamentos no validan:\n  " + w.errores.join("\n  ")); process.exit(1); } }
+if (hayGuia) { const w = E.validarGuia({ ...crudo, etapas }, { imagenes: [...fotos.keys()], nombres: nombresNinos }); if (!w.ok) { console.error("La guía no valida:\n  " + w.errores.join("\n  ")); process.exit(1); } }
+if (vf) { await crear(`fundamentos/${encodeURIComponent(fichaId)}`, E.docFundamentos(vf.fundamentos, q, ahora, null)); console.log("✓ fundamentos creados (sólo los ven los adultos)."); }
+if (hayGuia) for (const [id, f] of fotos) await crear(`guias/${encodeURIComponent(fichaId)}/imagenes/${id}`, E.docImagenGuia(f, q, ahora));
+if (hayGuia) await crear(`guias/${encodeURIComponent(fichaId)}`, E.docGuia({ ...v0.guia, titulo }, q, ahora, null));
+if (hayGuia) console.log("✓ guía creada: se abre desde Timón → Escuela → ✏️ Editar → «Abrir la guía completa» y desde la ficha del día del adulto.");

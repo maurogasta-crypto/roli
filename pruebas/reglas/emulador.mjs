@@ -43,6 +43,7 @@ await env.withSecurityRulesDisabled(async (c) => {
 });
 const pedido = (uid, extra = {}) => ({ tema: "Fracciones con una receta", area: "mat", para: ["k7"], fecha: "2026-12-09", adjuntos: 1, estado: "pedida", fichaId: "", nota: "", uid, por: "x", creado: 1, actualizado: 1, ...extra });
 const guia = (uid) => ({ titulo: "T", intro: "i", materiales: ["m"], seguridad: ["s"], etapas: [{ titulo: "Uno", texto: "t", pasos: ["a"], aviso: "", imagenes: [] }], version: 1, uid, por: "x", creado: 1, actualizado: 1 });
+const fund = (uid) => ({ enfoque: "e", programa: "p", objetivos: [{ codigo: "MAT7-1", como: "c" }], orientaciones: ["o"], observar: ["x"], version: 1, uid, por: "x", creado: 1, actualizado: 1 });
 const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
 
@@ -141,6 +142,18 @@ const casos = [
   ["la casa y un chico no escriben guías", async () => { for (const u of ["casa", "chico7"]) await assertFails(setDoc(doc(db(u), "guias", "fx"), guia(u))); }],
   ["el agente propone la guía de SU ficha en revisión, no la de una aprobada ni la cambia después", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "f1"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
   ["un adulto edita la guía sin cambiar de dueño; una foto no se edita ni entra gigante", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("adulto"), intro: "nueva", version: 2, actualizado: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("otro"), version: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "b", datos: "x", uid: "adulto", creado: 2 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i9"), { nombre: "g", datos: "x".repeat(200001), uid: "adulto", creado: 1 })); }],
+  ["fundamentos: un adulto los escribe y los edita; el agente los propone sólo de una ficha en revisión; la casa y los chicos ni los leen", async () => {
+    await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), fund("adulto")));
+    await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), { ...fund("adulto"), enfoque: "otro", version: 2, actualizado: 3 }));
+    await assertSucceeds(getDoc(doc(db("adulto"), "fundamentos", "fa"))); await assertSucceeds(getDoc(doc(db(AGENTE), "fundamentos", "fa")));
+    for (const u of ["casa", "chico7"]) { await assertFails(getDoc(doc(db(u), "fundamentos", "fa"))); await assertFails(setDoc(doc(db(u), "fundamentos", "fx"), fund(u))); }
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), fund(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "f1"), fund(AGENTE)));
+    await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "cambiado", actualizado: 9 }));
+  }],
+  ["unos fundamentos sin enfoque, sin orientaciones o con un campo de más no entran", async () => {
+    await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), enfoque: "" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), orientaciones: [] }));
+    await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), clave: "x" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), objetivos: [1, 2, 3, 4] }));
+  }],
   ["una guía vacía o con un campo de más no entra", async () => { await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), etapas: [] })); await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), clave: "x" })); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
