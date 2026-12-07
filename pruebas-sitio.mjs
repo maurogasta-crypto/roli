@@ -344,6 +344,27 @@ ok_(E.diasHabiles("2026-12-04", "2026-12-08").length === 3, "días hábiles (sin
 const carpeta = E.armarCarpeta({ nino: { kidId: "k", alias: "<b>X</b>", edad: 7 }, desde: "2026-12-01", hasta: "2026-12-31", trabajos: [{ id: "t", kidId: "k", tipo: "ficha", fecha: "2026-12-02", titulo: "T", creado: 1, miniatura: "data:image/jpeg;base64,AA" }], evaluaciones: [ev("1", "k", "MAT7-1", 2, "2026-12-02")], objetivos: [{ codigo: "MAT7-1", edad: 7, texto: "Números", equivalencias: {} }, { codigo: "MAT10-1", edad: 10, texto: "Operaciones", equivalencias: {} }] });
 ok_(carpeta.includes("MAT7-1") && !carpeta.includes("<b>X</b>") && carpeta.includes("1 días con ficha"), "la carpeta se arma y escapa el HTML");
 
+// El informe automático (educacion-10): sale sólo de los registros, cuenta tiempo, cumplimiento y evolución, y escapa todo
+{ const nin = [{ id: "k", alias: "<i>A</i>", edad: 7 }, { id: "z", alias: "B", edad: 10 }, { id: "x", alias: "Baja", edad: 7, activo: false }];
+  const objs = [{ codigo: "MAT7-1", edad: 7, texto: "Números" }, { codigo: "LEN7-1", edad: 7, texto: "Leer" }, { codigo: "MAT10-1", edad: 10, texto: "Operaciones" }];
+  const tr = [{ id: "t1", kidId: "k", tipo: "ficha", fecha: "2026-12-02", titulo: "Uno", asignadaId: "a1", fichaId: "f1", minutos: 20, autoeval: 3, observacion: "<script>", fotos: ["p"], creado: 1 },
+    { id: "t2", kidId: "k", tipo: "vida", fecha: "2026-12-09", titulo: "Cocinar", minutos: 40, creado: 2 }, { id: "t3", kidId: "k", tipo: "ficha", fecha: "2026-12-03", titulo: "Mal", asignadaId: "a2", minutos: 5, creado: 3 },
+    { id: "t4", kidId: "k", tipo: "ficha", fecha: "2026-12-03", titulo: "Bien", asignadaId: "a2", minutos: 15, reemplaza: "t3", creado: 4 }, { id: "t5", kidId: "k", tipo: "ficha", fecha: "2026-11-20", titulo: "Antes", minutos: 99, creado: 0 }];
+  const evs = [ev("e0", "k", "MAT7-1", 1, "2026-11-20"), { ...ev("e1", "k", "MAT7-1", 3, "2026-12-02"), trabajoId: "t1" }, { ...ev("e2", "k", "MAT7-1", 3, "2026-12-03"), trabajoId: "t4" }];
+  const asig = [{ id: "a1", kidId: "k", fecha: "2026-12-02" }, { id: "a2", kidId: "k", fecha: "2026-12-03" }, { id: "a3", kidId: "k", fecha: "2026-12-04" }, { id: "a9", kidId: "k", fecha: "2026-12-30" }];
+  const inf = E.informeEscuela({ ninos: nin, trabajos: tr, evaluaciones: evs, objetivos: objs, asignadas: asig, desde: "2026-12-01", hasta: "2026-12-31", hoy: "2026-12-10" });
+  const k = inf.chicos[0];
+  ok_(inf.chicos.length === 2 && k.kidId === "k" && !inf.chicos.some((c) => c.kidId === "x"), "informe: un bloque por chico activo");
+  ok_(k.actividades === 3 && k.minutos === 75 && k.diasActivos === 3 && k.habiles === 8, "informe: cuenta actividades, minutos y días del período (sin las corregidas ni las de antes)");
+  ok_(k.programadas === 3 && k.hechas === 2 && k.cumplimiento === 67, "informe: cumplimiento de lo programado hasta hoy");
+  ok_(k.objetivos.logrados === 1 && k.objetivos.sin === 1 && k.evolucion.length === 1 && k.evolucion[0].de === 1 && k.evolucion[0].a === 3, "informe: objetivos logrados (dos muestras) y la evolución antes → ahora");
+  ok_(k.semanas.length === 2 && k.autoeval[3] === 1 && k.conObservacion === 1, "informe: semana por semana, autoevaluación y la voz del chico");
+  const h = E.informeHTML(inf);
+  ok_(!h.includes("<script>") && !h.includes("<i>A</i>") && h.includes("Cómo se obtienen estos datos") && h.includes("dos muestras en fechas distintas"), "informe: el HTML escapa todo y explica el método");
+  ok_(E.informeEscuela({ ninos: nin, trabajos: tr, evaluaciones: evs, objetivos: objs, asignadas: asig, desde: "2026-12-01", hasta: "2026-12-31", kidId: "z", hoy: "2026-12-10" }).chicos.length === 1, "informe: se puede pedir de un solo chico");
+  let malo = false; try { E.informeEscuela({ desde: "2026-12-31", hasta: "2026-12-01" }); } catch { malo = true; } ok_(malo, "informe: rechaza un período al revés");
+  ok_(/\["informe", "Informe"\]/.test(leerR("padres.js")) && /E\.informeEscuela\(/.test(leerR("padres.js")), "padres.js tiene la pestaña Informe y usa la cuenta de educacion.js"); }
+
 // Documentación
 for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new URL("./" + f, import.meta.url)), "existe " + f);
 // La ficha del día con la cara de Casa de Puntos y su enlace desde allá (Mauro, 5-dic-2026)

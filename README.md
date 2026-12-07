@@ -5,7 +5,7 @@
 | Página | Para qué |
 |---|---|
 | `index.html` | La entrada: la ficha del día, los padres y Roli (estática; `#calibraciones` redirige al registro de Roli) |
-| `padres.html` + `padres.js` | Panel de los padres: Inicio, Cronograma, Fichas, Importar, Revisión, Evolución, Programa, Roli (misiones), Chicos y accesos (**los permisos de toda la plataforma**), Carpeta del orientador, Historial |
+| `padres.html` + `padres.js` | Panel de los padres: Inicio, Cronograma, Fichas, Importar, Revisión, Registro, Evolución, Programa, Roli (misiones), Chicos y accesos (**los permisos de toda la plataforma**), **Informe** (automático, para el orientador o una inspección), Carpeta del orientador, Historial |
 | `fichas.html` + `fichas.js` + `chicos.css` | La ficha del día del chico (sin objetivo ni clave), con fotos y entrega, con la cara de Casa de Puntos; se abre desde su tarjeta «📘 La ficha de hoy» (`?chico=<nombre>&desde=puntos`). Rol **casa**: el chico se elige arriba; los adultos la ven en vista previa |
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
 | `roli_misiones.html` | Las misiones de los niveles (estática) |

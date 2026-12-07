@@ -1,4 +1,4 @@
-/* padres.js — panel de los padres. Sello: padres-7 (7-dic-2026: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
+/* padres.js — panel de los padres. Sello: padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
    padres-5: más de un administrador —se da el rol «admin» desde Accesos— y la persona crea su cuenta
    en la puerta; padres-4: las misiones de «Roli va a la escuela» se editan enteras acá —área,
    referencia, materiales, orden—; padres-3: el programa completo, los objetivos y las fichas viven SÓLO en la
@@ -9,11 +9,11 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js";
 import * as E from "./educacion.js";
 
-const S = { reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
+const S = { inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
 const $ = (s, r = document) => r.querySelector(s);
 const quien = () => ({ uid: ctx.user.uid, nombre: (ctx.persona && ctx.persona.nombre) || "" });
 const COLS = ["ninos", "fichas", "asignadas", "trabajos", "evaluaciones", "objetivos", "proyectos", "decisiones", "misiones", "programa", "usuarios", "cambios", "carpetas"];
-const TABS = [["inicio", "Inicio"], ["cronograma", "Cronograma"], ["fichas", "Fichas"], ["importar", "Importar"], ["revision", "Revisión"], ["registro", "Registro"], ["evolucion", "Evolución"], ["programa", "Programa"], ["roli", "Roli"], ["chicos", "Chicos y accesos"], ["carpeta", "Carpeta orientador"], ["cambios", "Historial"]];
+const TABS = [["inicio", "Inicio"], ["cronograma", "Cronograma"], ["fichas", "Fichas"], ["importar", "Importar"], ["revision", "Revisión"], ["registro", "Registro"], ["evolucion", "Evolución"], ["programa", "Programa"], ["roli", "Roli"], ["chicos", "Chicos y accesos"], ["informe", "Informe"], ["carpeta", "Carpeta orientador"], ["cambios", "Historial"]];
 
 async function leer(c) { const s = await F.getDocs(F.collection(F.db, c)); return s.docs.map((x) => ({ id: x.id, ...x.data() })); }
 async function cargar() {
@@ -149,6 +149,14 @@ const V = {
       + '<div class="card"><h2>Accesos (toda la plataforma)</h2><p class="mut">Un solo lugar para los permisos de la escuela y de Roli. 1) La persona entra a esta página y toca «Crear mi cuenta» (o ya la tiene): ahí ve su código. 2) Pegalo acá con su rol. Sólo un administrador puede hacerlo. <b>admin</b>: todo, también dar accesos y borrar · <b>adulto</b>: la escuela y Roli · <b>colaborador</b>: sólo Roli · <b>nino</b>: sólo su ficha del día · <b>casa</b>: la sesión del aparato de los chicos (la APK de Casa de Puntos): la ficha del día de cada uno, que se elige en pantalla.</p><table>' + (S.d.usuarios || []).map((p) => "<tr><td>" + esc(p.nombre) + "</td><td>" + esc(p.rol) + "</td><td>" + (p.kidId ? esc(nino(p.kidId).alias) : "") + "</td><td>" + (p.activo ? "activo" : "inactivo") + '</td><td class="mut">' + esc(p.id.slice(0, 6)) + "…</td><td>" + (rolDe() === "admin" && p.id !== ctx.user.uid ? '<button class="link" data-a="activar" data-id="' + esc(p.id) + '" data-v="' + (p.activo ? "0" : "1") + '">' + (p.activo ? "quitar acceso" : "devolver acceso") + "</button>" : "") + "</td></tr>").join("") + "</table>"
       + (rolDe() === "admin" ? '<div class="row"><input class="f" id="pU" placeholder="UID de la cuenta"><input class="f" id="pN" placeholder="Nombre"><select id="pR"><option value="adulto">adulto</option><option value="admin">admin (todo, como papá o mamá)</option><option value="colaborador">colaborador (sólo Roli)</option><option value="nino">nino</option><option value="casa">casa (aparato de los chicos)</option></select><select id="pK"><option value="">— chico —</option>' + (S.d.ninos || []).map((n) => '<option value="' + esc(n.id) + '">' + esc(n.alias) + "</option>").join("") + '</select><button data-a="darAcceso" class="pri">Dar acceso</button></div>' : '<p class="mut">Sólo el administrador da accesos.</p>') + "</div>";
   },
+  informe() {
+    const hoy = E.hoyISO(), f = S.inf, desde = f.desde || E.sumarDias(hoy, -90), hasta = f.hasta || hoy;
+    let cuerpo;
+    try { cuerpo = E.informeHTML(E.informeEscuela({ ninos: S.d.ninos || [], trabajos: S.d.trabajos || [], evaluaciones: S.d.evaluaciones || [], objetivos: S.d.objetivos || [], fichas: S.d.fichas || [], proyectos: S.d.proyectos || [], asignadas: S.d.asignadas || [], desde, hasta, kidId: f.kidId, hoy })); }
+    catch (e) { cuerpo = '<p class="err">' + esc(e.message) + "</p>"; }
+    return '<div class="card noprint"><h2>Informe automático</h2><p class="mut">Se arma solo con lo que quedó registrado: lo que hizo cada chico, cuánto tiempo, qué se programó y se cumplió, los logros que observaron los adultos y cómo evolucionaron los objetivos del programa. Sirve para el orientador pedagógico o para mostrar el trabajo en una inspección. Para el resumen narrado de un chico, con observaciones y próximos pasos, está «Carpeta orientador».</p>'
+      + '<div class="row"><select class="f" id="iK"><option value="">Todos los chicos</option>' + ninos().map((n) => '<option value="' + esc(n.id) + '"' + (n.id === f.kidId ? " selected" : "") + ">" + esc(n.alias) + "</option>").join("") + '</select><label>Desde <input type="date" id="iD" value="' + esc(desde) + '"></label><label>Hasta <input type="date" id="iH" value="' + esc(hasta) + '"></label><button class="pri" data-a="aplicarInf">Actualizar</button><button data-a="imprimir">Imprimir / guardar PDF</button></div></div>' + cuerpo;
+  },
   carpeta() {
     const hoy = E.hoyISO();
     return '<div class="card noprint"><h2>Carpeta para el orientador</h2><div class="row"><select id="cK" class="f">' + ninos().map((n) => '<option value="' + esc(n.id) + '">' + esc(n.alias) + "</option>").join("") + '</select><input type="date" id="cD" value="' + E.sumarDias(hoy, -90) + '"><input type="date" id="cH" value="' + hoy + '"></div><label>Observaciones<textarea id="cO"></textarea></label><label>Próximos pasos<textarea id="cP"></textarea></label><div class="row"><button class="pri" data-a="armar">Armar</button><button data-a="imprimir">Imprimir / guardar PDF</button></div><p class="mut">Sin nombre completo ni datos de contacto: sólo cómo se llama al chico.</p></div><div id="carpeta"></div>';
@@ -249,6 +257,7 @@ const ACC = {
     $("#carpeta").innerHTML = E.armarCarpeta({ nino: { ...k, kidId: id }, desde, hasta, trabajos: S.d.trabajos || [], evaluaciones: S.d.evaluaciones || [], objetivos: S.d.objetivos || [], observaciones: $("#cO").value, proximos: $("#cP").value });
     try { await F.addDoc(F.collection(F.db, "carpetas"), E.docCarpeta({ kidId: id, incluye: ["resumen"], formato: "html", desde, hasta }, quien())); } catch (e) { /* el registro es secundario */ }
   },
+  aplicarInf() { S.inf = { kidId: $("#iK").value, desde: $("#iD").value, hasta: $("#iH").value }; pintar(); },
   imprimir: () => window.print(),
 };
 

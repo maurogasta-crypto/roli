@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
+   Sello: educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
    educacion-4: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
    educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
@@ -12,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-7";
+export const VERSION = "educacion-10";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
@@ -428,4 +428,81 @@ export function armarCarpeta({ nino, desde, hasta, trabajos, evaluaciones, objet
     + "<h2>6. Observaciones</h2><p>" + (esc(observaciones) || "—") + "</p>" + (comentarios.length ? "<ul>" + comentarios.map((e) => "<li>" + esc(e.comentario) + "</li>").join("") + "</ul>" : "")
     + "<h2>7. Próximos pasos</h2><p>" + (esc(proximos) || "—") + "</p>"
     + "<h2>8. Bilingüismo y vida democrática</h2><p>Asambleas registradas: " + asambleas + ". Objetivos LEN (bilingüismo) y DEM (asamblea) en las tablas de arriba.</p></article>";
+}
+
+/* ── El INFORME AUTOMÁTICO (educacion-10, 7-dic-2026) ─────────────────────────────────────────────
+   Mauro: «una página que muestre los resúmenes automáticos sobre las actividades realizadas, el tiempo dedicado, las aprobaciones del niño… que sirva para
+   cuantificar la evolución y el trabajo cotidiano de los niños y tener una documentación valorable en caso de tener que mostrar o llevar el planteo ante una inspección».
+   Todo sale de los registros tal como están en la base (nada se teclea): `trabajos` (lo hecho), `asignadas` (lo programado), `evaluaciones` (los logros que observó un adulto) y
+   `objetivos` (el programa). La carpeta del orientador (`armarCarpeta`) es la versión narrada de UN chico; esto es la cuenta, de uno o de todos, y se imprime.
+   `informeEscuela` devuelve los números (los usa también `herramientas/informe.mjs`); `informeHTML` los dibuja. Sin red ni DOM. */
+export function informeEscuela({ ninos = [], trabajos = [], evaluaciones = [], objetivos = [], fichas = [], proyectos = [], asignadas = [], desde, hasta, kidId = "", hoy = hoyISO() }) {
+  if (!esFecha(desde) || !esFecha(hasta) || desde > hasta) throw new Error("El período no es válido.");
+  const corte = hasta < hoy ? hasta : hoy, finMs = ((y, m, d) => new Date(y, m - 1, d, 23, 59, 59, 999).getTime())(...hasta.split("-").map(Number));
+  const enRango = (f) => f >= desde && f <= hasta;
+  const filas = registroActividades({ trabajos, fichas, evaluaciones, ninos, proyectos }).filter((r) => enRango(r.fecha || ""));
+  const reemp = new Set(evaluaciones.map((e) => e.reemplaza).filter(Boolean)), vigentes = evaluaciones.filter((e) => !reemp.has(e.id));
+  const habiles = desde <= corte ? diasHabiles(desde, corte).length : 0;
+  const lista = ninos.filter((n) => n.activo !== false && (!kidId || n.id === kidId)).sort((a, b) => String(a.alias).localeCompare(String(b.alias)));
+  const porCod = Object.fromEntries(objetivos.map((o) => [o.codigo, o]));
+  const chicos = lista.map((n) => {
+    const mias = filas.filter((r) => r.kidId === n.id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creado - b.creado);
+    const dias = new Set(mias.map((r) => r.fecha)), minutos = mias.reduce((s, r) => s + (r.minutos || 0), 0);
+    const semanas = {}; for (const r of mias) { const w = (semanas[lunesDe(r.fecha)] ||= { semana: lunesDe(r.fecha), actividades: 0, minutos: 0, dias: new Set() }); w.actividades++; w.minutos += r.minutos || 0; w.dias.add(r.fecha); }
+    const hechasIds = new Set(mias.map((r) => r.asignadaId).filter(Boolean));
+    const prog = asignadas.filter((a) => a.kidId === n.id && a.fecha >= desde && a.fecha <= corte), hechas = prog.filter((a) => hechasIds.has(a.id)).length;
+    const porTipo = {}, porArea = {};
+    for (const r of mias) { const t = (porTipo[r.tipoNombre] ||= { actividades: 0, minutos: 0 }); t.actividades++; t.minutos += r.minutos || 0; const a = (porArea[r.areaNombre || "Sin área"] ||= { actividades: 0, minutos: 0 }); a.actividades++; a.minutos += r.minutos || 0; }
+    const ev = vigentes.filter((e) => e.kidId === n.id);
+    const cierre = (nivelesPorObjetivo(ev.filter((e) => e.creado <= finMs))[n.id]) || {}, inicio = (nivelesPorObjetivo(ev.filter((e) => fechaDeMs(e.creado) < desde))[n.id]) || {};
+    const evPeriodo = ev.filter((e) => enRango(fechaDeMs(e.creado))), logros = evPeriodo.flatMap((e) => (e.objetivos || []).map((o) => o.logro)).filter((x) => Number.isFinite(x));
+    const objs = objetivos.filter((o) => o.edad === Number(n.edad) && o.activo !== false).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+    const estado = (c) => { const x = cierre[c]; return !x ? "sin" : x.nivel >= 3 ? "logrado" : "proceso"; };
+    const porLinea = {}; for (const o of objs) { const l = (porLinea[lineaDe(o.codigo)] ||= { linea: lineaDe(o.codigo), nombre: LINEAS[lineaDe(o.codigo)] || lineaDe(o.codigo), total: 0, logrados: 0, proceso: 0, sin: 0 }); l.total++; l[estado(o.codigo) === "logrado" ? "logrados" : estado(o.codigo) === "proceso" ? "proceso" : "sin"]++; }
+    const evolucion = Object.entries(cierre).filter(([c, x]) => (inicio[c] ? inicio[c].nivel : 0) !== x.nivel).map(([c, x]) => ({ codigo: c, texto: (porCod[c] || {}).texto || "", de: inicio[c] ? inicio[c].nivel : 0, a: x.nivel, muestras: x.muestras.filter((m) => enRango(m.dia)).length }))
+      .sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+    const auto = { 1: 0, 2: 0, 3: 0 }; for (const r of mias) if (auto[r.autoeval] !== undefined) auto[r.autoeval]++;
+    return { kidId: n.id, alias: n.alias, edad: Number(n.edad) || null, actividades: mias.length, diasActivos: dias.size, habiles, minutos, minutosPorDia: dias.size ? Math.round(minutos / dias.size) : 0,
+      semanas: Object.values(semanas).sort((a, b) => a.semana.localeCompare(b.semana)).map((w) => ({ semana: w.semana, actividades: w.actividades, minutos: w.minutos, dias: w.dias.size })),
+      programadas: prog.length, hechas, cumplimiento: prog.length ? Math.round(hechas / prog.length * 100) : null, porTipo, porArea, fotos: mias.reduce((s, r) => s + r.fotos, 0),
+      evaluadas: mias.filter((r) => r.evaluada).length, logroMedio: logros.length ? Math.round(logros.reduce((a, b) => a + b, 0) / logros.length * 10) / 10 : null, autoeval: auto,
+      conObservacion: mias.filter((r) => r.observacion).length, conComentario: mias.filter((r) => r.texto).length,
+      voz: mias.filter((r) => r.observacion || r.texto).slice(-4).reverse().map((r) => ({ fecha: r.fecha, titulo: r.titulo, texto: r.observacion || r.texto })),
+      objetivos: { total: objs.length, logrados: objs.filter((o) => estado(o.codigo) === "logrado").length, proceso: objs.filter((o) => estado(o.codigo) === "proceso").length, sin: objs.filter((o) => estado(o.codigo) === "sin").length, porLinea: Object.values(porLinea) },
+      evolucion, avisos: avisosEvolucion(cierre, objs.map((o) => o.codigo), finMs).filter((a) => a.tipo !== "sin-evidencia"),
+      muestras: mias.map((r) => ({ fecha: r.fecha, tipo: r.tipoNombre, titulo: r.titulo, area: r.areaNombre, objetivos: r.objetivos, minutos: r.minutos, fotos: r.fotos, evaluada: r.evaluada, fichaId: r.fichaId, fichaVersion: r.fichaVersion })) };
+  });
+  const suma = (k) => chicos.reduce((s, c) => s + c[k], 0);
+  return { desde, hasta, corte, generado: hoy, habiles, chicos, total: { actividades: suma("actividades"), minutos: suma("minutos"), fotos: suma("fotos"), evaluadas: suma("evaluadas"), programadas: suma("programadas"), hechas: suma("hechas") },
+    fichasUsadas: [...new Set(filas.filter((r) => lista.some((n) => n.id === r.kidId)).map((r) => r.fichaId).filter(Boolean))].length };
+}
+const horas = (m) => (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "") : m + " min").trim();
+const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
+/** El informe dibujado: un HTML imprimible (la pestaña «Informe» de padres.html). Todo escapado. */
+export function informeHTML(inf) {
+  const barra = (v, max, t) => '<div class="ibar"><span style="width:' + Math.min(100, pct(v, max)) + '%"></span><em>' + esc(t) + "</em></div>";
+  const tabla = (cab, filas) => filas.length ? '<table class="itab"><tr>' + cab.map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr>" + filas.map((f) => "<tr>" + f.map((x) => "<td>" + x + "</td>").join("") + "</tr>").join("") + "</table>" : '<p class="mut">—</p>';
+  const T = inf.total;
+  const chico = (c) => {
+    const maxSem = Math.max(1, ...c.semanas.map((w) => w.minutos));
+    return '<section class="ichico"><h2>' + esc(c.alias) + (c.edad ? " · programa de " + esc(c.edad) + " años" : "") + "</h2>"
+      + '<div class="icifras">' + [[c.actividades, "actividades"], [c.diasActivos + " / " + c.habiles, "días con actividad / hábiles"], [horas(c.minutos), "de trabajo registrado"], [c.cumplimiento === null ? "—" : c.cumplimiento + " %", "de lo programado, hecho (" + c.hechas + " de " + c.programadas + ")"], [c.objetivos.logrados + " / " + c.objetivos.total, "objetivos logrados (nivel 3)"]].map(([v, t]) => "<div><b>" + esc(v) + "</b><span>" + esc(t) + "</span></div>").join("") + "</div>"
+      + "<h3>Tiempo dedicado, semana por semana</h3>" + (c.semanas.length ? c.semanas.map((w) => barra(w.minutos, maxSem, "Semana del " + w.semana + ": " + w.actividades + " actividades en " + w.dias + " días · " + horas(w.minutos))).join("") : '<p class="mut">Sin actividades en el período.</p>')
+      + '<p class="mut">Promedio por día con actividad: ' + horas(c.minutosPorDia) + ". Los minutos de una ficha se miden solos (desde que el chico la abre hasta que la entrega); los demás los anota el adulto.</p>"
+      + "<h3>Qué hizo</h3>" + tabla(["Tipo", "Actividades", "Tiempo"], Object.entries(c.porTipo).map(([k, v]) => [esc(k), v.actividades, horas(v.minutos)])) + tabla(["Área", "Actividades", "Tiempo"], Object.entries(c.porArea).map(([k, v]) => [esc(k), v.actividades, horas(v.minutos)]))
+      + "<h3>Objetivos del programa</h3><p>" + c.objetivos.logrados + " logrados · " + c.objetivos.proceso + " en proceso · " + c.objetivos.sin + " todavía sin evidencia (de " + c.objetivos.total + " de su edad).</p>"
+      + c.objetivos.porLinea.map((l) => barra(l.logrados + l.proceso, l.total, l.nombre + ": " + l.logrados + " logrados, " + l.proceso + " en proceso de " + l.total)).join("")
+      + "<h3>Evolución en el período</h3>" + tabla(["Objetivo", "", "Antes", "Ahora", "Muestras"], c.evolucion.map((e) => ["<b>" + esc(e.codigo) + "</b>", esc(e.texto), esc(NIVELES[e.de]), esc(NIVELES[e.a]), e.muestras]))
+      + '<p class="mut">' + c.evaluadas + " de " + c.actividades + " actividades tienen la observación de un adulto" + (c.logroMedio !== null ? " · logro medio observado: " + c.logroMedio + " de 3" : "") + ". Cómo le pareció a él: «me costó» " + c.autoeval[1] + " · «más o menos» " + c.autoeval[2] + " · «fácil» " + c.autoeval[3] + ".</p>"
+      + (c.avisos.length ? "<h3>Para atender</h3><ul>" + c.avisos.map((a) => "<li><b>" + esc(a.codigo) + "</b>: " + esc(a.texto) + "</li>").join("") + "</ul>" : "")
+      + "<h3>Su voz</h3><p>" + c.conComentario + " comentarios al terminar y " + c.conObservacion + " observaciones propias.</p>" + (c.voz.length ? "<ul>" + c.voz.map((v) => "<li>" + esc(v.fecha) + " · <i>" + esc(v.titulo) + "</i>: «" + esc(v.texto) + "»</li>").join("") + "</ul>" : "")
+      + "<h3>Registro de evidencias</h3>" + tabla(["Fecha", "Tipo", "Actividad", "Área", "Objetivos (logro)", "Min", "Fotos"], c.muestras.slice(-80).map((m) => [esc(m.fecha), esc(m.tipo), esc(m.titulo) + (m.fichaId ? ' <span class="mut">(ficha ' + esc(m.fichaId) + " v" + esc(m.fichaVersion || 1) + ")</span>" : ""), esc(m.area), m.objetivos.map((o) => esc(o.codigo) + (o.logro === null ? "" : " (" + o.logro + ")")).join(", "), m.minutos, m.fotos]))
+      + (c.muestras.length > 80 ? '<p class="mut">Se muestran las últimas 80; la lista completa está en Registro (CSV).</p>' : "") + "</section>";
+  };
+  return '<article class="informe"><h1>Informe de la escuela en casa</h1><p>Período: <b>' + esc(inf.desde) + "</b> a <b>" + esc(inf.hasta) + "</b> · " + inf.habiles + " días hábiles · generado el " + esc(inf.generado) + "</p>"
+    + '<div class="icifras">' + [[T.actividades, "actividades registradas"], [horas(T.minutos), "de trabajo"], [T.programadas ? pct(T.hechas, T.programadas) + " %" : "—", "de las fichas programadas, hechas"], [T.evaluadas, "actividades con observación de un adulto"], [T.fotos, "fotos de evidencia"], [inf.fichasUsadas, "fichas distintas usadas"]].map(([v, t]) => "<div><b>" + esc(v) + "</b><span>" + esc(t) + "</span></div>").join("") + "</div>"
+    + inf.chicos.map(chico).join("")
+    + '<section class="imetodo"><h2>Cómo se obtienen estos datos</h2><ul><li>Cada actividad hecha es un registro que se crea en el momento (fecha, quién lo cargó, a qué ficha y versión corresponde) y <b>no se edita ni se borra</b>: una corrección es un registro nuevo que reemplaza al anterior, y queda la huella de los dos.</li>'
+    + "<li>Lo programado es la ficha que un adulto asignó para un día; «hecho» es que hay una actividad entregada de esa asignación.</li><li>Los niveles de logro (0 sin evidencia · 1 en exploración · 2 con ayuda · 3 por sí solo) los observa un adulto en cada actividad. <b>El nivel 3 exige dos muestras en fechas distintas</b>; con una sola queda en 2.</li>"
+    + "<li>Los objetivos son los del programa de la escuela para la edad de cada chico; el programa completo, las fichas, sus fundamentos pedagógicos y las versiones anteriores están guardados en la base y se pueden mostrar.</li><li>Este informe se calcula solo a partir de esos registros: no tiene números escritos a mano.</li></ul></section></article>";
 }
