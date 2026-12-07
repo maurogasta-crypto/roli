@@ -143,6 +143,11 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   ok_(r.ninos.map((n) => n.alias).join() === "Kala,Yacko", "conector-1: sólo los chicos activos, por nombre");
   ok_(r.enRevision.length === 1 && r.enRevision[0].falta.includes("escribir la clave de respuestas") && r.aprobadas.length === 1, "conector-1: lo que está en revisión dice qué le falta; lo archivado no aparece");
   ok_(r.programadas.length === 2 && r.deHoy.length === 1 && r.deHoy[0].alias === "Yacko" && r.programadas[1].alias === "Kala", "conector-1: lo programado es de hoy en adelante, con el nombre del chico");
+  { const r6 = M.resumen({ fichas: [], ninos: [{ id: "k1", alias: "Yacko", edad: 10 }], asignadas: [{ id: "a1", fecha: "2026-12-07", kidId: "k1", titulo: "A" }, { id: "a2", fecha: "2026-12-08", kidId: "k1", titulo: "B" }],
+      trabajos: [{ id: "t1", asignadaId: "a1", kidId: "k1", fecha: "2026-12-07", titulo: "A" }, { id: "t0", kidId: "k1", fecha: "2026-12-05", titulo: "Viejo" }, { id: "t9", kidId: "k1", fecha: "2026-12-06", titulo: "Mal" }, { id: "t10", kidId: "k1", fecha: "2026-12-06", titulo: "Bien", reemplaza: "t9" }],
+      evaluaciones: [{ id: "e1", trabajoId: "t0" }] }, "2026-12-07");
+    ok_(r6.deHoy[0].hecha === true && r6.programadas[1].hecha === false, "conector-1.6: lo programado dice si ya está hecho");
+    ok_(r6.porRevisar.map((t) => t.id).join() === "t10,t1" && r6.porRevisar[0].alias === "Yacko", "conector-1.6: lo que falta revisar (sin lo ya observado ni lo corregido)"); }
   ok_(M.PUNTOS_POR_FICHA === 2 && /programar[^\n]*, 2,/.test(leerR("padres.js")), "conector-1: los puntos de una ficha son los mismos que al programar en padres.html");
   // pedidos de ficha desde Timón (educacion-6, reglas v6)
   const rp = M.resumen({ fichas: [{ id: "f1", ...completa, estado: "revision" }], ninos: [{ id: "k1", alias: "Yacko", edad: 10 }, { id: "k2", alias: "Kala", edad: 7 }], asignadas: [],

@@ -19,13 +19,13 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.5";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.6";   // 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
   base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
-/** Lo que Timón muestra, ya armado (regla 3: la cuenta vive acá). `st` = { fichas, ninos, asignadas, yo }. */
+/** Lo que Timón muestra, ya armado (regla 3: la cuenta vive acá). `st` = { fichas, ninos, asignadas, pedidos, trabajos, evaluaciones, yo }. */
 export function resumen(st, hoy) {
   const ninos = (st.ninos || []).filter((n) => n.activo !== false).sort((a, b) => String(a.alias).localeCompare(String(b.alias)));
   const alias = (id) => (ninos.find((n) => n.id === id) || { alias: "?" }).alias;
@@ -35,8 +35,14 @@ export function resumen(st, hoy) {
   const pedidaDe = (id) => pedidos.find((p) => p.fichaId === id && p.estado === "lista");
   const liviana = (f) => ({ sugerida: pedidaDe(f.id) ? { fecha: pedidaDe(f.id).fecha || "", para: pedidaDe(f.id).para || [], pedido: pedidaDe(f.id).tema } : null, id: f.id, titulo: f.titulo, area: f.area, areaNombre: E.AREAS[f.area] || "", estado: f.estado, por: f.por || "", version: f.version || 1,
     ejercicios7: (f.q7 || []).length, ejercicios10: (f.q10 || []).length, roli: (f.roli && f.roli.mision) || "", falta: E.faltaParaAprobar(f) });
+  // 1.6: lo HECHO (hay un trabajo de esa asignación) y lo que falta REVISAR (un trabajo de los últimos 14 días sin la observación de un adulto). Una corrección anula a la que reemplaza.
+  const trab = st.trabajos || [], corregidos = new Set(trab.map((t) => t.reemplaza).filter(Boolean)), vigentes = trab.filter((t) => !corregidos.has(t.id));
+  const evs = st.evaluaciones || [], evAnuladas = new Set(evs.map((e) => e.reemplaza).filter(Boolean)), evaluados = new Set(evs.filter((e) => !evAnuladas.has(e.id)).map((e) => e.trabajoId));
+  const hechas = new Set(vigentes.map((t) => t.asignadaId).filter(Boolean));
   const programadas = (st.asignadas || []).filter((a) => a.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.kidId).localeCompare(String(b.kidId)))
-    .map((a) => ({ id: a.id, fecha: a.fecha, kidId: a.kidId, alias: alias(a.kidId), titulo: a.titulo, fichaId: a.fichaId }));
+    .map((a) => ({ id: a.id, fecha: a.fecha, kidId: a.kidId, alias: alias(a.kidId), titulo: a.titulo, fichaId: a.fichaId, hecha: hechas.has(a.id) }));
+  const porRevisar = vigentes.filter((t) => !evaluados.has(t.id) && t.fecha >= E.sumarDias(hoy, -14) && t.fecha <= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha))
+    .map((t) => ({ id: t.id, fecha: t.fecha, kidId: t.kidId, alias: alias(t.kidId), titulo: t.titulo || "", fichaId: t.fichaId || "", tipo: t.tipo }));
   return {
     hoy,
     yo: st.yo || null,
@@ -45,6 +51,7 @@ export function resumen(st, hoy) {
     aprobadas: fichas.filter((f) => f.estado === "aprobada").map(liviana),
     programadas,
     deHoy: programadas.filter((a) => a.fecha === hoy),
+    porRevisar,
     // lo pedido desde Timón: lo que sigue esperando a la corrida diaria, y lo reciente (con la ficha que quedó, si ya está)
     pedidos: pedidos.filter((p) => p.estado === "pedida" || (Date.now() - (p.creado || 0)) < 14 * 864e5).slice(0, 12).map((p) => ({ id: p.id, tema: p.tema, area: p.area, areaNombre: E.AREAS[p.area] || "", para: (p.para || []).map(alias), paraIds: p.para || [], fecha: p.fecha || "", adjuntos: p.adjuntos || 0,
       estado: p.estado, estadoNombre: (E.PEDIDO.estados[p.estado] || p.estado), fichaId: p.fichaId || "", nota: p.nota || "", por: p.por || "" })),
@@ -81,7 +88,9 @@ export async function cargar({ sdk } = {}) {
     salir: () => au.signOut(auth),
     /** Escucha las fichas, los chicos y lo programado, y entrega el `resumen` cada vez que algo cambia. */
     escuchar(cb, hoyFn, alFallar = () => {}) {
-      const st = { fichas: null, ninos: null, asignadas: null, pedidos: [], yo: null };
+      const st = { fichas: null, ninos: null, asignadas: null, pedidos: [], trabajos: [], evaluaciones: [], yo: null };
+      // 1.6: sólo lo reciente de lo hecho y lo observado (dos consultas por un campo, sin índices compuestos); la miniatura viaja, pero son pocas.
+      const desdeT = E.sumarDias(hoyFn(), -14), desdeE = Date.now() - 30 * 864e5;
       // 1.5: no avisa hasta tener fichas, chicos y asignaciones (antes la tarjeta decía un instante «hoy no hay ficha»)
       const dar = () => { if (st.fichas && st.ninos && st.asignadas) cb(resumen(st, hoyFn())); };
       const lista = (s) => s.docs.map((d) => Object.assign(d.data(), { id: d.id }));
@@ -90,6 +99,8 @@ export async function cargar({ sdk } = {}) {
         fs.onSnapshot(fs.collection(db, "ninos"), (s) => { st.ninos = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.collection(db, "asignadas"), (s) => { st.asignadas = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.collection(db, "pedidosFichas"), (s) => { st.pedidos = lista(s); dar(); }, alFallar),
+        fs.onSnapshot(fs.query(fs.collection(db, "trabajos"), fs.where("fecha", ">=", desdeT)), (s) => { st.trabajos = lista(s); dar(); }, alFallar),
+        fs.onSnapshot(fs.query(fs.collection(db, "evaluaciones"), fs.where("creado", ">=", desdeE)), (s) => { st.evaluaciones = lista(s); dar(); }, alFallar),
         fs.onSnapshot(fs.doc(db, "usuarios", auth.currentUser.uid), (s) => { const u = s.exists() ? s.data() : {}; st.yo = { rol: u.rol || "", nombre: u.nombre || "", activo: u.activo === true }; dar(); }, alFallar),
       ];
       return () => subs.forEach((u) => { try { u(); } catch (e) { /* ya estaba cerrado */ } });
