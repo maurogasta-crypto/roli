@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -420,7 +420,7 @@ service cloud.firestore {
       allow create: if adulto() && mio() && ahora()
         && request.resource.data.keys().hasOnly(['tema', 'area', 'para', 'fecha', 'adjuntos', 'estado', 'fichaId', 'nota', 'uid', 'por', 'creado', 'actualizado'])
         && request.resource.data.tema is string && request.resource.data.tema.size() > 0 && request.resource.data.tema.size() <= 600
-        && request.resource.data.area in ['mat', 'cie', 'len', 'vid']
+        && request.resource.data.area in ['mat', 'cie', 'len', 'vid', 'art']
         && request.resource.data.para is list && request.resource.data.para.size() > 0 && request.resource.data.para.size() <= 4
         && request.resource.data.adjuntos is number && request.resource.data.adjuntos <= 4
         && request.resource.data.estado == 'pedida' && request.resource.data.fichaId == '';

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
+   Sello: educacion-11 (7-dic-2026: el área «Música y arte» —`art`— y la línea de objetivos `ART`, para el trabajo cotidiano con instrumentos y BandoMaps); educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
    educacion-4: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
    educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
@@ -12,10 +12,10 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-10";
+export const VERSION = "educacion-11";
 
-export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
-export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos" };
+export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria", art: "Música y arte" };   // art: educacion-11 (7-dic-2026, Mauro: «el aprendizaje dentro del área musical artística… un trabajo cotidiano con instrumentos»)
+export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos", ART: "Música y educación artística" };
 export const ESTADOS_FICHA = { borrador: "Borrador", revision: "En revisión", aprobada: "Aprobada", archivada: "Archivada" };
 export const ESTADOS_PROYECTO = ["Idea", "En diseño", "Aprobado", "En curso", "Terminado"];
 export const NIVELES = ["Sin evidencia", "En exploración", "Con ayuda", "Por sí solo"];
@@ -90,7 +90,7 @@ export function validarFicha(o, ctx = {}) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, errores: ["La ficha tiene que ser un objeto."], avisos, ficha: null };
   const titulo = txt(o.titulo, 100); if (!titulo) errores.push("Falta el título.");
   if (String(o.titulo || "").trim().length > 100) errores.push("El título pasa de 100 letras.");
-  const area = String(o.area || ""); if (!AREAS[area]) errores.push("El área tiene que ser mat, cie, len o vid.");
+  const area = String(o.area || ""); if (!AREAS[area]) errores.push("El área tiene que ser " + Object.keys(AREAS).join(", ") + ".");
   const objetivos = lista(o.objetivos, 3, 20, "objetivos", errores);
   const codigos = ctx.codigos ? new Set(ctx.codigos) : null;
   for (const c of objetivos) { if (!RE_CODIGO.test(c)) errores.push("«" + c + "» no parece un código de objetivo (ej. MAT7-2)."); else if (codigos && codigos.size && !codigos.has(c)) errores.push("El objetivo «" + c + "» no existe en el programa."); }

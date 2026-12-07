@@ -19,9 +19,9 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.6";   // 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.7";   // 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha", "areas"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -78,6 +78,8 @@ export async function cargar({ sdk } = {}) {
   return {
     /** Los topes de un pedido (cuántos archivos, de qué tamaño), para que la pantalla reduzca antes de mandar. */
     limites: E.PEDIDO,
+    /** Las áreas de la escuela ({ mat: "Matemática", …, art: "Música y arte" }): las mismas de educacion.js. */
+    areas: E.AREAS,
     /** Los topes de la guía (etapas, pasos, tamaño de cada foto), para armar el editor. */
     limitesGuia: E.GUIA,
     /** Los topes de los fundamentos pedagógicos de una ficha. */
