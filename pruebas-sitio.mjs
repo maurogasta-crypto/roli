@@ -127,8 +127,28 @@ const htmls = fs.readdirSync(RAIZ).filter((f) => f.endsWith(".html"));
 for (const f of archivosJs) { try { execFileSync("node", ["--input-type=module", "--check"], { input: leerR(f), stdio: ["pipe", "pipe", "pipe"] }); ok_(true, "parsea " + f); } catch (e) { ok_(false, "parsea " + f + ": " + String(e.stderr).split("\n")[0]); } }
 for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) { try { execFileSync("node", ["--input-type=module", "--check"], { input: m[1], stdio: ["pipe", "pipe", "pipe"] }); ok_(true, "script inline de " + f); } catch (e) { ok_(false, "script inline de " + f); } }
 
+// 1b. El contrato con Timón (conector-1.js, 7-dic-2026): el SDK lo pone Timón (sin dirección escrita acá), la configuración es la de firebase-init.js y la cuenta vive una vez
+{
+  const con = leerR("conector-1.js");
+  ok_(!/gstatic\.com/.test(con) && /cargar\(\{ sdk \} = \{\}\)/.test(con) && /import\(sdk \+ "firebase-app\.js"\)/.test(con), "conector-1: el SDK se recibe, no se escribe");
+  ok_(/from "\.\/firebase-init\.js"/.test(con) && !/apiKey/.test(con), "conector-1: la configuración es la de firebase-init.js (única copia)");
+  ok_(/initializeApp\(firebaseConfig, "escuela"\)/.test(con), "conector-1: abre una app con nombre propio para no pisar la sesión de Timón");
+  const M = await import("./conector-1.js");
+  const E2 = await import("./educacion.js");
+  ok_(M.OFRECE.base.every((n) => /^[a-z]+$/i.test(n)) && ["aprobar", "programar", "quitar", "escuchar"].every((n) => M.OFRECE.base.includes(n)), "conector-1: OFRECE lista lo que usa Timón");
+  const completa = { titulo: "A", area: "cie", objetivos: ["NAT7-1"], q7: ["x"], q10: ["y"], clave: "k", aviso: "propia", estado: "aprobada", orden: 2 };
+  const r = M.resumen({ fichas: [{ id: "f1", ...completa }, { id: "f2", ...completa, estado: "revision", clave: "", titulo: "B", orden: 1 }, { id: "f3", ...completa, estado: "archivada" }],
+    ninos: [{ id: "k2", alias: "Kala", edad: 7 }, { id: "k1", alias: "Yacko", edad: 10 }, { id: "k3", alias: "Viejo", edad: 7, activo: false }],
+    asignadas: [{ id: "2026-12-07_k1", fecha: "2026-12-07", kidId: "k1", titulo: "A", fichaId: "f1" }, { id: "2026-12-01_k1", fecha: "2026-12-01", kidId: "k1", titulo: "A", fichaId: "f1" }, { id: "2026-12-09_k2", fecha: "2026-12-09", kidId: "k2", titulo: "A", fichaId: "f1" }] }, "2026-12-07");
+  ok_(r.ninos.map((n) => n.alias).join() === "Kala,Yacko", "conector-1: sólo los chicos activos, por nombre");
+  ok_(r.enRevision.length === 1 && r.enRevision[0].falta.includes("escribir la clave de respuestas") && r.aprobadas.length === 1, "conector-1: lo que está en revisión dice qué le falta; lo archivado no aparece");
+  ok_(r.programadas.length === 2 && r.deHoy.length === 1 && r.deHoy[0].alias === "Yacko" && r.programadas[1].alias === "Kala", "conector-1: lo programado es de hoy en adelante, con el nombre del chico");
+  ok_(M.PUNTOS_POR_FICHA === 2 && /programar[^\n]*, 2,/.test(leerR("padres.js")), "conector-1: los puntos de una ficha son los mismos que al programar en padres.html");
+  void E2;
+}
+
 // 2. Un solo contacto con el SDK; nada sensible en el navegador; nada de datos reales en el repo
-for (const f of [...archivosJs, ...htmls]) if (f !== "firebase-init.js" && f !== "pruebas-sitio.mjs") ok_(!/gstatic\.com|firebase-app|firebase\/app/.test(leerR(f)), f + " no toca el SDK directo");
+for (const f of [...archivosJs, ...htmls]) if (f !== "firebase-init.js" && f !== "conector-1.js" && f !== "pruebas-sitio.mjs") ok_(!/gstatic\.com|firebase-app|firebase\/app/.test(leerR(f)), f + " no toca el SDK directo");
 for (const f of [...archivosJs, ...htmls]) if (f !== "pruebas-sitio.mjs" && f !== "roli_misiones.html") ok_(!/localStorage|indexedDB/.test(leerR(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "")), f + " no usa localStorage");
 ok_(!/import\s+[^;]*from\s+["']https?:/.test(archivosJs.map((f) => (f === "pruebas-sitio.mjs" ? "" : leerR(f))).join("\n")), "ningún import estático de afuera");
 ok_(/TU-UID-ACA/.test(reglas) && /UID-DEL-AGENTE/.test(reglas), "las reglas traen los marcadores de UID");
