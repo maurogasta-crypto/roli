@@ -254,6 +254,9 @@ export function validarFundamentos(g, ctx = {}) {
 export const docFundamentos = (f, { uid, nombre }, ahora = Date.now(), previo = null) => ({ enfoque: f.enfoque, programa: f.programa, objetivos: f.objetivos, orientaciones: f.orientaciones, observar: f.observar, version: previo ? (previo.version || 1) + 1 : 1,
   uid: previo ? previo.uid : uid, por: previo ? previo.por : txt(nombre, 40), creado: previo ? previo.creado : ahora, actualizado: ahora });
 
+/** La versión ANTERIOR de una guía o de unos fundamentos, guardada antes de cada edición (educacion-8): `contenidoVersiones` sólo se crea, nunca se cambia. */
+export const docContenidoVersion = (fichaId, tipo, version, contenido, { uid, nombre }, ahora = Date.now()) => ({ fichaId, tipo, version: Number(version) || 1, datos: JSON.stringify(contenido).slice(0, 299000), uid, por: txt(nombre, 40), creado: ahora });
+
 /** Un PEDIDO de ficha (educacion-6, 7-dic-2026, Mauro: «solicitar el armado de una ficha en base a un contenido o un material […] se puede agregar una imagen o documento
  *  para que llegue con el pedido en la corrida diaria»). Lo escribe un adulto desde Timón; la corrida diaria lo lee y el agente deja UNA ficha en revisión (`fichaId`).
  *  Los adjuntos van aparte (`pedidosFichas/{id}/adjuntos`): cada uno es un documento con su dato en texto (imagen reducida o archivo en base64). */

@@ -17,7 +17,7 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-5";   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
+export const VERSION = "fichas-6";   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set() };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -132,7 +132,7 @@ function pintar() {
     + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
-    + '<div class="items">' + items + "</div>" + roli + (S.guias.has(a.fichaId) ? '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa para el adulto que acompaña</a></p>' : "") + fin;
+    + '<div class="items">' + items + "</div>" + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
   if (!ya && esHoy && !S.previa) {
     // Cada foto que se saca se SUMA (con la cámara del teléfono llega de a una); se reduce acá, antes de subir.
     if (!$("#foto")) $("#fotoBtn").onclick = camara;

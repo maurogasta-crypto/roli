@@ -19,9 +19,9 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.3";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.4";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -150,6 +150,7 @@ export async function cargar({ sdk } = {}) {
       const f = await leerFicha(id), v = E.validarGuia({ ...guia, titulo: f.titulo }, { imagenes: im.docs.map((d) => d.id), nombres });
       if (!v.ok) throw new Error(v.errores.join(" "));
       const ref = fs.doc(db, "guias", id), prev = await fs.getDoc(ref);
+      if (prev.exists()) await fs.addDoc(fs.collection(db, "contenidoVersiones"), E.docContenidoVersion(id, "guia", prev.data().version, prev.data(), q));
       await fs.setDoc(ref, E.docGuia(v.guia, q, Date.now(), prev.exists() ? prev.data() : null));
       await cambio("guia", "guía de la ficha " + id + " (editada)", null, q);
     },
@@ -159,8 +160,20 @@ export async function cargar({ sdk } = {}) {
       const v = E.validarFundamentos(fund, { codigos: f.objetivos || [], nombres });
       if (!v.ok) throw new Error(v.errores.join(" "));
       const ref = fs.doc(db, "fundamentos", id), prev = await fs.getDoc(ref);
+      if (prev.exists()) await fs.addDoc(fs.collection(db, "contenidoVersiones"), E.docContenidoVersion(id, "fundamentos", prev.data().version, prev.data(), q));
       await fs.setDoc(ref, E.docFundamentos(v.fundamentos, q, Date.now(), prev.exists() ? prev.data() : null));
       await cambio("fundamentos", "fundamentos de la ficha " + id + " (editados)", null, q);
+    },
+    /** Cuántas veces se programó y se registró una ficha (por chico), para resumir o analizar: lo que sale de `asignadas` y `trabajos` con su `fichaId`. */
+    async usoDeFicha(id) {
+      const ninos = Object.fromEntries((await fs.getDocs(fs.collection(db, "ninos"))).docs.map((d) => [d.id, d.data().alias || d.id]));
+      const asig = (await fs.getDocs(fs.query(fs.collection(db, "asignadas"), fs.where("fichaId", "==", id)))).docs.map((d) => d.data());
+      const trab = (await fs.getDocs(fs.query(fs.collection(db, "trabajos"), fs.where("fichaId", "==", id)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+      const corregidos = new Set(trab.map((t) => t.reemplaza).filter(Boolean));   // un trabajo corregido cuenta una sola vez (el nuevo)
+      const por = {};
+      for (const a of asig) (por[ninos[a.kidId] || a.kidId] ||= { programadas: 0, registros: 0, ultima: "" }).programadas++;
+      for (const t of trab.filter((x) => !corregidos.has(x.id))) { const r = (por[ninos[t.kidId] || t.kidId] ||= { programadas: 0, registros: 0, ultima: "" }); r.registros++; if ((t.fecha || "") > r.ultima) r.ultima = t.fecha; }
+      return { programadas: asig.length, registros: trab.length - corregidos.size, porChico: por };
     },
     descartarPedido: async (id) => { const s = await fs.getDoc(fs.doc(db, "pedidosFichas", id)); if (!s.exists()) throw new Error("Ese pedido ya no existe."); await fs.setDoc(fs.doc(db, "pedidosFichas", id), { ...s.data(), estado: "descartada", actualizado: Date.now() }); },
     quitar: async (fecha, kidId) => { const q = await quien(); await fs.deleteDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId))); await cambio("programar", "se quitó la ficha del " + fecha, null, q); },

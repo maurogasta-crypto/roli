@@ -176,6 +176,13 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   const fur = (reglas.match(/match \/fundamentos\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
   ok_(JSON.stringify(Object.keys(E2.docFundamentos(vfu({}).fundamentos, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(fur), "fundamentos: el constructor y la regla dicen los mismos campos");
   ok_(/match \/fundamentos\/\{id\}\s*\{\s*allow read: if lee\(\);/.test(reglas), "fundamentos: sólo los lee un adulto o el agente (ni la casa ni los chicos)");
+  const cvr = (reglas.match(/match \/contenidoVersiones\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
+  ok_(JSON.stringify(Object.keys(E2.docContenidoVersion("f", "guia", 1, {}, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(cvr), "contenidoVersiones: el constructor y la regla dicen los mismos campos");
+  const gjs = fs.readFileSync("guia.js", "utf8");
+  ok_(/onSnapshot\(F\.doc\(F\.db, "guias"/.test(gjs) && /onSnapshot\(F\.doc\(F\.db, "fundamentos"/.test(gjs) && !/getDoc\(F\.doc\(F\.db, "guias"/.test(gjs), "guia.js escucha la guía, sus fotos y los fundamentos en TIEMPO REAL (no los lee una sola vez)");
+  const cc = fs.readFileSync("herramientas/contenido-ficha.mjs", "utf8");
+  ok_(/"ver"/.test(cc) && /"uso"/.test(cc) && /"cambiar"/.test(cc) && /contenidoVersiones/.test(cc) && /fichasVersiones/.test(cc) && !/estado:\s*"aprobada"/.test(cc), "contenido-ficha.mjs: ver, uso y cambiar (deja la versión anterior y nunca cambia el estado)");
+  ok_(/usoDeFicha/.test(fs.readFileSync("conector-1.js", "utf8")), "el conector ofrece el uso de una ficha (cuántas veces se programó y se registró)");
   const glr = (reglas.match(/match \/guias\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
   ok_(JSON.stringify(Object.keys(E2.docGuia(E2.validarGuia({ etapas: [{ titulo: "x" }] }).guia, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(glr), "guias: el constructor y la regla dicen los mismos campos");
   const ilr = (reglas.match(/match \/imagenes\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());

@@ -24,6 +24,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(d, "fichas", "fb"), ficha(MAURO, "revision"));
   await setDoc(doc(d, "fichas", "fc"), ficha(AGENTE, "aprobada"));
   await setDoc(doc(d, "fichas", "fa2"), ficha(AGENTE, "revision"));
+  await setDoc(doc(d, "fichas", "fzz"), ficha(AGENTE, "archivada"));
   await setDoc(doc(d, "usuarios", "colab"), { activo: true, rol: "colaborador", nombre: "C" });
   await setDoc(doc(d, "usuarios", "chico7"), { activo: true, rol: "nino", nombre: "k7", kidId: "k7" });
   await setDoc(doc(d, "usuarios", "chico10"), { activo: true, rol: "nino", nombre: "k10", kidId: "k10" });
@@ -140,19 +141,39 @@ const casos = [
   ["un adulto escribe la guía de una ficha y le suma una foto", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), guia("adulto"))); await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "a.jpg", datos: "data:image/jpeg;base64,AA", uid: "adulto", creado: 1 })); }],
   ["la casa y un chico leen la guía y sus fotos; sin cuenta y un colaborador, no", async () => { for (const u of ["casa", "chico7", "adulto"]) { await assertSucceeds(getDoc(doc(db(u), "guias", "fa"))); await assertSucceeds(getDoc(doc(db(u), "guias", "fa", "imagenes", "i1"))); } await assertFails(getDoc(doc(db(null), "guias", "fa"))); await assertFails(getDoc(doc(db("colab"), "guias", "fa"))); }],
   ["la casa y un chico no escriben guías", async () => { for (const u of ["casa", "chico7"]) await assertFails(setDoc(doc(db(u), "guias", "fx"), guia(u))); }],
-  ["el agente propone la guía de SU ficha en revisión, no la de una aprobada ni la cambia después", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "f1"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
+  ["el agente propone la guía de una ficha en revisión o aprobada, no la de una archivada ni la cambia sin subir la versión", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "fzz"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
   ["un adulto edita la guía sin cambiar de dueño; una foto no se edita ni entra gigante", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("adulto"), intro: "nueva", version: 2, actualizado: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("otro"), version: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "b", datos: "x", uid: "adulto", creado: 2 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i9"), { nombre: "g", datos: "x".repeat(200001), uid: "adulto", creado: 1 })); }],
-  ["fundamentos: un adulto los escribe y los edita; el agente los propone sólo de una ficha en revisión; la casa y los chicos ni los leen", async () => {
+  ["fundamentos: un adulto los escribe y los edita; el agente los propone sólo de una ficha viva (no archivada); la casa y los chicos ni los leen", async () => {
     await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), fund("adulto")));
     await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), { ...fund("adulto"), enfoque: "otro", version: 2, actualizado: 3 }));
     await assertSucceeds(getDoc(doc(db("adulto"), "fundamentos", "fa"))); await assertSucceeds(getDoc(doc(db(AGENTE), "fundamentos", "fa")));
     for (const u of ["casa", "chico7"]) { await assertFails(getDoc(doc(db(u), "fundamentos", "fa"))); await assertFails(setDoc(doc(db(u), "fundamentos", "fx"), fund(u))); }
-    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), fund(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "f1"), fund(AGENTE)));
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), fund(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fzz"), fund(AGENTE)));
     await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "cambiado", actualizado: 9 }));
   }],
   ["unos fundamentos sin enfoque, sin orientaciones o con un campo de más no entran", async () => {
     await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), enfoque: "" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), orientaciones: [] }));
     await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), clave: "x" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), objetivos: [1, 2, 3, 4] }));
+  }],
+  ["v8: el agente edita (si se lo piden) una guía y unos fundamentos ya guardados subiendo la versión en 1, sin cambiar dueño; de a dos versiones no", async () => {
+    await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia(AGENTE), intro: "editada", version: 2, actualizado: 4 }));
+    await assertFails(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia(AGENTE), intro: "salto", version: 4, actualizado: 5 }));
+    await assertFails(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia("otro"), version: 3, actualizado: 5 }));
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "mejor", version: 2, actualizado: 4 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "x", version: 2, actualizado: 5 }));
+  }],
+  ["v8: el agente edita el contenido de una ficha aprobada (no su estado ni su dueño) subiendo la versión en 1 y deja la anterior en fichasVersiones", async () => {
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), titulo: "otro título", version: 2, actualizado: 5 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), titulo: "otro", version: 2, actualizado: 6 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), titulo: "x", version: 2, actualizado: 6, por: "otro" }));
+    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fzz"), { ...ficha(AGENTE, "archivada"), titulo: "x", version: 2, actualizado: 6 }));
+    await assertSucceeds(addDoc(collection(db(AGENTE), "fichasVersiones"), { fichaId: "fc", version: 1, contenido: { titulo: "t" }, uid: AGENTE, creado: 1 }));
+  }],
+  ["v8: contenidoVersiones guarda la versión anterior de una guía o fundamentos; sólo se crea, la leen adultos y agente", async () => {
+    const v = (uid, extra = {}) => ({ fichaId: "fa", tipo: "guia", version: 1, datos: "{}", uid, por: "x", creado: 1, ...extra });
+    await assertSucceeds(addDoc(collection(db("adulto"), "contenidoVersiones"), v("adulto"))); await assertSucceeds(addDoc(collection(db(AGENTE), "contenidoVersiones"), v(AGENTE)));
+    await assertFails(addDoc(collection(db("casa"), "contenidoVersiones"), v("casa"))); await assertFails(addDoc(collection(db("adulto"), "contenidoVersiones"), v("adulto", { tipo: "ficha" })));
+    await assertFails(getDocs(collection(db("chico7"), "contenidoVersiones"))); await assertSucceeds(getDocs(collection(db(AGENTE), "contenidoVersiones")));
   }],
   ["una guía vacía o con un campo de más no entra", async () => { await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), etapas: [] })); await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), clave: "x" })); }],
   // ── borrar ──
