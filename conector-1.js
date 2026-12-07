@@ -21,7 +21,7 @@ import { firebaseConfig } from "./firebase-init.js";
 
 export const VERSION = "conector-1.2";   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen"]),
+  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -71,6 +71,8 @@ export async function cargar({ sdk } = {}) {
   return {
     /** Los topes de un pedido (cuántos archivos, de qué tamaño), para que la pantalla reduzca antes de mandar. */
     limites: E.PEDIDO,
+    /** Los topes de la guía (etapas, pasos, tamaño de cada foto), para armar el editor. */
+    limitesGuia: E.GUIA,
     /** Avisa si hay una sesión de la escuela (`{ mail }`) o no (`null`). Devuelve con qué dejar de escuchar. */
     estado: (cb) => au.onAuthStateChanged(auth, (u) => cb(u ? { mail: u.email || "" } : null)),
     entrar: (mail, clave) => au.signInWithEmailAndPassword(auth, mail, clave),
