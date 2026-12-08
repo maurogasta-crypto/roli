@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-11 (7-dic-2026: el área «Música y arte» —`art`— y la línea de objetivos `ART`, para el trabajo cotidiano con instrumentos y BandoMaps); educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
+   Sello: educacion-12 (7-dic-2026: SELLOS DE TIEMPO —`canonico`, `textoSellado`, `huella`, `manifiestoSellos`, `leerManifiesto`, `docSello`, y el 🔒 en el informe—); educacion-11 (7-dic-2026: el área «Música y arte» —`art`— y la línea de objetivos `ART`, para el trabajo cotidiano con instrumentos y BandoMaps); educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
    educacion-4: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
    educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
@@ -12,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-11";
+export const VERSION = "educacion-12";
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria", art: "Música y arte" };   // art: educacion-11 (7-dic-2026, Mauro: «el aprendizaje dentro del área musical artística… un trabajo cotidiano con instrumentos»)
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos", ART: "Música y educación artística" };
@@ -436,7 +436,8 @@ export function armarCarpeta({ nino, desde, hasta, trabajos, evaluaciones, objet
    Todo sale de los registros tal como están en la base (nada se teclea): `trabajos` (lo hecho), `asignadas` (lo programado), `evaluaciones` (los logros que observó un adulto) y
    `objetivos` (el programa). La carpeta del orientador (`armarCarpeta`) es la versión narrada de UN chico; esto es la cuenta, de uno o de todos, y se imprime.
    `informeEscuela` devuelve los números (los usa también `herramientas/informe.mjs`); `informeHTML` los dibuja. Sin red ni DOM. */
-export function informeEscuela({ ninos = [], trabajos = [], evaluaciones = [], objetivos = [], fichas = [], proyectos = [], asignadas = [], desde, hasta, kidId = "", hoy = hoyISO() }) {
+export function informeEscuela({ ninos = [], trabajos = [], evaluaciones = [], objetivos = [], fichas = [], proyectos = [], asignadas = [], sellos = [], desde, hasta, kidId = "", hoy = hoyISO() }) {
+  const sellado = indiceSellos(sellos);   // educacion-12: qué registro tiene su sello de tiempo
   if (!esFecha(desde) || !esFecha(hasta) || desde > hasta) throw new Error("El período no es válido.");
   const corte = hasta < hoy ? hasta : hoy, finMs = ((y, m, d) => new Date(y, m - 1, d, 23, 59, 59, 999).getTime())(...hasta.split("-").map(Number));
   const enRango = (f) => f >= desde && f <= hasta;
@@ -469,11 +470,13 @@ export function informeEscuela({ ninos = [], trabajos = [], evaluaciones = [], o
       conObservacion: mias.filter((r) => r.observacion).length, conComentario: mias.filter((r) => r.texto).length,
       voz: mias.filter((r) => r.observacion || r.texto).slice(-4).reverse().map((r) => ({ fecha: r.fecha, titulo: r.titulo, texto: r.observacion || r.texto })),
       objetivos: { total: objs.length, logrados: objs.filter((o) => estado(o.codigo) === "logrado").length, proceso: objs.filter((o) => estado(o.codigo) === "proceso").length, sin: objs.filter((o) => estado(o.codigo) === "sin").length, porLinea: Object.values(porLinea) },
+      sellados: mias.filter((r) => sellado["trabajos_" + r.id + ".json"]).length,
       evolucion, avisos: avisosEvolucion(cierre, objs.map((o) => o.codigo), finMs).filter((a) => a.tipo !== "sin-evidencia"),
-      muestras: mias.map((r) => ({ fecha: r.fecha, tipo: r.tipoNombre, titulo: r.titulo, area: r.areaNombre, objetivos: r.objetivos, minutos: r.minutos, fotos: r.fotos, evaluada: r.evaluada, fichaId: r.fichaId, fichaVersion: r.fichaVersion })) };
+      muestras: mias.map((r) => ({ id: r.id, sello: sellado["trabajos_" + r.id + ".json"] || null, fecha: r.fecha, tipo: r.tipoNombre, titulo: r.titulo, area: r.areaNombre, objetivos: r.objetivos, minutos: r.minutos, fotos: r.fotos, evaluada: r.evaluada, fichaId: r.fichaId, fichaVersion: r.fichaVersion })) };
   });
   const suma = (k) => chicos.reduce((s, c) => s + c[k], 0);
-  return { desde, hasta, corte, generado: hoy, habiles, chicos, total: { actividades: suma("actividades"), minutos: suma("minutos"), fotos: suma("fotos"), evaluadas: suma("evaluadas"), programadas: suma("programadas"), hechas: suma("hechas") },
+  return { desde, hasta, corte, generado: hoy, habiles, chicos, total: { actividades: suma("actividades"), minutos: suma("minutos"), fotos: suma("fotos"), evaluadas: suma("evaluadas"), programadas: suma("programadas"), hechas: suma("hechas"), sellados: suma("sellados") },
+    sellos: sellos.filter((x) => x.tsaHora || x.creado).map((x) => ({ id: x.id, n: x.n || 0, hora: x.tsaHora || "", bitcoin: x.otsEstado === "bitcoin", huella: x.huella || "" })).sort((a, b) => a.id.localeCompare(b.id)),
     fichasUsadas: [...new Set(filas.filter((r) => lista.some((n) => n.id === r.kidId)).map((r) => r.fichaId).filter(Boolean))].length };
 }
 const horas = (m) => (m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "") : m + " min").trim();
@@ -496,7 +499,7 @@ export function informeHTML(inf) {
       + '<p class="mut">' + c.evaluadas + " de " + c.actividades + " actividades tienen la observación de un adulto" + (c.logroMedio !== null ? " · logro medio observado: " + c.logroMedio + " de 3" : "") + ". Cómo le pareció a él: «me costó» " + c.autoeval[1] + " · «más o menos» " + c.autoeval[2] + " · «fácil» " + c.autoeval[3] + ".</p>"
       + (c.avisos.length ? "<h3>Para atender</h3><ul>" + c.avisos.map((a) => "<li><b>" + esc(a.codigo) + "</b>: " + esc(a.texto) + "</li>").join("") + "</ul>" : "")
       + "<h3>Su voz</h3><p>" + c.conComentario + " comentarios al terminar y " + c.conObservacion + " observaciones propias.</p>" + (c.voz.length ? "<ul>" + c.voz.map((v) => "<li>" + esc(v.fecha) + " · <i>" + esc(v.titulo) + "</i>: «" + esc(v.texto) + "»</li>").join("") + "</ul>" : "")
-      + "<h3>Registro de evidencias</h3>" + tabla(["Fecha", "Tipo", "Actividad", "Área", "Objetivos (logro)", "Min", "Fotos"], c.muestras.slice(-80).map((m) => [esc(m.fecha), esc(m.tipo), esc(m.titulo) + (m.fichaId ? ' <span class="mut">(ficha ' + esc(m.fichaId) + " v" + esc(m.fichaVersion || 1) + ")</span>" : ""), esc(m.area), m.objetivos.map((o) => esc(o.codigo) + (o.logro === null ? "" : " (" + o.logro + ")")).join(", "), m.minutos, m.fotos]))
+      + "<h3>Registro de evidencias</h3>" + tabla(["Fecha", "Tipo", "Actividad", "Área", "Objetivos (logro)", "Min", "Fotos", "Sello"], c.muestras.slice(-80).map((m) => [esc(m.fecha), esc(m.tipo), esc(m.titulo) + (m.fichaId ? ' <span class="mut">(ficha ' + esc(m.fichaId) + " v" + esc(m.fichaVersion || 1) + ")</span>" : ""), esc(m.area), m.objetivos.map((o) => esc(o.codigo) + (o.logro === null ? "" : " (" + o.logro + ")")).join(", "), m.minutos, m.fotos, m.sello ? '<span title="' + esc(m.sello.id + " · " + m.sello.hora) + '">🔒 ' + esc(m.sello.id.slice(0, 10)) + "</span>" : '<span class="mut">—</span>']))
       + (c.muestras.length > 80 ? '<p class="mut">Se muestran las últimas 80; la lista completa está en Registro (CSV).</p>' : "") + "</section>";
   };
   return '<article class="informe"><h1>Informe de la escuela en casa</h1><p>Período: <b>' + esc(inf.desde) + "</b> a <b>" + esc(inf.hasta) + "</b> · " + inf.habiles + " días hábiles · generado el " + esc(inf.generado) + "</p>"
@@ -504,5 +507,57 @@ export function informeHTML(inf) {
     + inf.chicos.map(chico).join("")
     + '<section class="imetodo"><h2>Cómo se obtienen estos datos</h2><ul><li>Cada actividad hecha es un registro que se crea en el momento (fecha, quién lo cargó, a qué ficha y versión corresponde) y <b>no se edita ni se borra</b>: una corrección es un registro nuevo que reemplaza al anterior, y queda la huella de los dos.</li>'
     + "<li>Lo programado es la ficha que un adulto asignó para un día; «hecho» es que hay una actividad entregada de esa asignación.</li><li>Los niveles de logro (0 sin evidencia · 1 en exploración · 2 con ayuda · 3 por sí solo) los observa un adulto en cada actividad. <b>El nivel 3 exige dos muestras en fechas distintas</b>; con una sola queda en 2.</li>"
-    + "<li>Los objetivos son los del programa de la escuela para la edad de cada chico; el programa completo, las fichas, sus fundamentos pedagógicos y las versiones anteriores están guardados en la base y se pueden mostrar.</li><li>Este informe se calcula solo a partir de esos registros: no tiene números escritos a mano.</li></ul></section></article>";
+    + "<li>Los objetivos son los del programa de la escuela para la edad de cada chico; el programa completo, las fichas, sus fundamentos pedagógicos y las versiones anteriores están guardados en la base y se pueden mostrar.</li><li>Este informe se calcula solo a partir de esos registros: no tiene números escritos a mano.</li>"
+    + "<li><b>Sello de tiempo (🔒)</b>: cada noche se calcula la huella SHA-256 de cada registro nuevo (actividad, foto y observación del adulto, tal como quedaron guardados) y la lista de huellas del día se sella con dos métodos independientes: una <b>autoridad de sellado de tiempo</b> (RFC 3161: Sectigo o DigiCert) y <b>OpenTimestamps</b> (anclado en la cadena de Bitcoin). Prueba que ese registro existía, exactamente así, a más tardar en esa fecha, y que no cambió después. Se verifica sin depender de esta escuela: con <code>sha256sum</code>, <code>openssl ts -verify</code> y opentimestamps.org, sobre la carpeta que se exporta de cada sello."
+    + (inf.sellos && inf.sellos.length ? " En este período: " + inf.sellos.length + " sellos, " + (T.sellados || 0) + " de " + T.actividades + " actividades selladas." : "") + "</li></ul></section></article>";
 }
+
+// ── Sellos de tiempo (educacion-12, 7-dic-2026, Mauro: «una validación irrefutable de la temporalidad de un archivo al momento de guardarlo… que los documentos que se
+// guarden como prueba del avance de los niños tengan este sello»). Cada noche la corrida (herramientas/sellar.mjs) arma la HUELLA de cada registro nuevo y sella la LISTA del día
+// con dos métodos: una autoridad RFC 3161 y OpenTimestamps (Bitcoin). Acá vive lo que se puede rehacer sin red: el texto exacto que se sella y cómo se lee.
+export const SELLO = Object.freeze({ formato: "sello-1", colecciones: Object.freeze(["trabajos", "fotos", "evaluaciones"]), margenDias: 3, manifiestoMax: 900000,
+  tsa: Object.freeze(["http://timestamp.sectigo.com", "http://timestamp.digicert.com"]),
+  calendarios: Object.freeze(["https://alice.btc.calendar.opentimestamps.org", "https://bob.btc.calendar.opentimestamps.org"]) });
+/** JSON canónico: claves ordenadas, sin `undefined`. El mismo objeto da SIEMPRE el mismo texto (y la misma huella). */
+export function canonico(v) {
+  if (v === null || v === undefined) return "null";
+  if (typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canonico).join(",") + "]";
+  return "{" + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + canonico(v[k])).join(",") + "}";
+}
+/** El nombre con que un registro aparece en la lista (y en la carpeta exportada). */
+export const nombreSellado = (coleccion, id) => coleccion + "_" + id + ".json";
+/** El texto EXACTO de un registro que se sella: su colección, su id y sus campos (sin el id repetido), en JSON canónico y con un salto final. */
+export function textoSellado(coleccion, id, datos) { const d = { ...(datos || {}) }; delete d.id; return canonico({ coleccion, id, datos: d }) + "\n"; }
+/** SHA-256 en hexadecimal (la del navegador o la de node 19+; las dos dan lo mismo). */
+export async function huella(texto) {
+  const b = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** La lista del día, en el formato de `sha256sum` (se comprueba con `sha256sum -c`): una línea «huella  nombre» por registro, ordenada por nombre. */
+export function manifiestoSellos(entradas) {
+  const vistas = new Set();
+  return entradas.filter((e) => /^[0-9a-f]{64}$/.test(e.huella) && !vistas.has(e.nombre) && vistas.add(e.nombre)).sort((a, b) => (a.nombre < b.nombre ? -1 : 1)).map((e) => e.huella + "  " + e.nombre + "\n").join("");
+}
+/** Lee una lista sellada: [{ huella, nombre, coleccion, id }]. */
+export function leerManifiesto(texto) {
+  return String(texto || "").split("\n").map((l) => /^([0-9a-f]{64})  (([a-z]+)_(.+)\.json)$/.exec(l)).filter(Boolean).map((m) => ({ huella: m[1], nombre: m[2], coleccion: m[3], id: m[4] }));
+}
+/** nombre → { id, hora, bitcoin } de los sellos (para marcar 🔒 en el informe). */
+export function indiceSellos(sellos) {
+  const out = {};
+  for (const s of [...(sellos || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)))) for (const e of leerManifiesto(s.manifiesto)) if (!out[e.nombre]) out[e.nombre] = { id: s.id, hora: s.tsaHora || "", bitcoin: s.otsEstado === "bitcoin", huella: e.huella };
+  return out;
+}
+/** El documento `sellos/{id}`. `tsa` = { url, hora, tsr (base64) } o null; `ots` = [{ cal, nonce (hex), resp (base64), completo }]. Hace falta al menos un método. */
+export function docSello({ manifiesto, huellaLista, n, desde, hasta, tsa, ots }, { uid }, ahora = Date.now()) {
+  if (!manifiesto || manifiesto.length > SELLO.manifiestoMax) throw new Error("La lista del día está vacía o es demasiado grande.");
+  if (!/^[0-9a-f]{64}$/.test(huellaLista || "")) throw new Error("Falta la huella de la lista.");
+  const o = (ots || []).filter((x) => x && x.cal && x.resp).map((x) => ({ cal: String(x.cal), nonce: String(x.nonce || ""), resp: String(x.resp), completo: !!x.completo }));
+  if (!(tsa && tsa.tsr) && !o.length) throw new Error("Ningún método de sellado respondió: no se guarda nada.");
+  return { formato: SELLO.formato, manifiesto, huella: huellaLista, n: Number(n) || 0, desde: Number(desde) || 0, hasta: Number(hasta) || 0,
+    tsa: tsa && tsa.tsr ? String(tsa.url) : "", tsaHora: tsa && tsa.tsr ? String(tsa.hora || "") : "", tsr: tsa && tsa.tsr ? String(tsa.tsr) : "",
+    ots: o, otsEstado: !o.length ? "sin" : o.some((x) => x.completo) ? "bitcoin" : "pendiente", uid, creado: ahora, actualizado: ahora };
+}
+/** El id de un sello: el corte en UTC, legible y ordenable (20261208T031500Z). */
+export const idSello = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");

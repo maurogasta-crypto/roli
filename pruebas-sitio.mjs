@@ -427,4 +427,36 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const fotos = [...new Set([...g.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]))];
   ok_(fotos.length >= 6 && fotos.every((f) => fs.existsSync(new URL("./armar/" + f + ".jpg", import.meta.url))), "armar.html: las " + fotos.length + " fotos que usa están en armar/");
   ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
+// ── educacion-12 / sellar-1 (8-dic-2026): los SELLOS DE TIEMPO de las evidencias ──
+{
+  const Sx = await import("./educacion.js"), R = await import("./herramientas/sello-red.mjs"), cr = await import("node:crypto");
+  const sha = (t) => cr.createHash("sha256").update(t).digest("hex");
+  const t1 = Sx.textoSellado("trabajos", "abc", { id: "abc", b: 2, a: "ñandú", vacio: undefined, n: { z: 1, y: [2, { d: 1, c: 0 }] } });
+  const t2 = Sx.textoSellado("trabajos", "abc", { n: { y: [2, { c: 0, d: 1 }], z: 1 }, a: "ñandú", b: 2 });
+  ok_(t1 === t2 && t1.endsWith("\n") && !t1.includes("undefined") && !/"id":"abc".*"id":"abc"/.test(t1), "sello: el mismo registro da SIEMPRE el mismo texto (claves ordenadas, sin el id repetido)");
+  ok_((await Sx.huella(t1)) === sha(t1), "sello: la huella del navegador es la de sha256sum (UTF-8)");
+  const ents = [{ nombre: "trabajos_b.json", huella: sha("b") }, { nombre: "fotos_a.json", huella: sha("a") }, { nombre: "fotos_a.json", huella: sha("x") }, { nombre: "mala.json", huella: "no" }];
+  const man = Sx.manifiestoSellos(ents), lm = Sx.leerManifiesto(man);
+  ok_(man === sha("a") + "  fotos_a.json\n" + sha("b") + "  trabajos_b.json\n" && lm.length === 2 && lm[1].coleccion === "trabajos" && lm[1].id === "b", "sello: la lista es la de sha256sum, ordenada, sin repetidos ni huellas inválidas, y se vuelve a leer");
+  const docS = Sx.docSello({ manifiesto: man, huellaLista: sha(man), n: 2, desde: 0, hasta: 5, tsa: { url: "u", hora: "h", tsr: "x" }, ots: [] }, { uid: "a" }, 9);
+  const llS = (reglas.match(/match \/sellos\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/) || [, ""])[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort();
+  ok_(JSON.stringify(Object.keys(docS).sort()) === JSON.stringify(llS) && docS.otsEstado === "sin", "sello: docSello arma exactamente los campos de la regla v10");
+  let tiro = false; try { Sx.docSello({ manifiesto: man, huellaLista: sha(man), n: 2, tsa: null, ots: [] }, { uid: "a" }); } catch { tiro = true; }
+  ok_(tiro, "sello: si ningún método respondió, no se guarda nada");
+  ok_(/match \/sellos\/\{id\}[\s\S]*?allow create: if esAgente\(\)[\s\S]*?allow delete: if false;/.test(reglas) && /affectedKeys\(\)\.hasOnly\(\['ots', 'otsEstado', 'actualizado'\]\)/.test(reglas), "sello: lo crea sólo el agente, sólo cambia el anclaje en Bitcoin y nadie lo borra");
+  const inf = Sx.informeEscuela({ ninos: [{ id: "k", alias: "x", edad: 7 }], trabajos: [{ id: "t1", kidId: "k", fecha: "2026-12-07", tipo: "ficha", titulo: "a", creado: 1 }, { id: "t2", kidId: "k", fecha: "2026-12-07", tipo: "ficha", titulo: "b", creado: 1 }], sellos: [{ id: "20261208T030000Z", manifiesto: sha("t") + "  trabajos_t1.json\n", tsaHora: "2026-12-08T03:00:00Z", otsEstado: "pendiente", n: 1 }], desde: "2026-12-01", hasta: "2026-12-07", hoy: "2026-12-08" });
+  ok_(inf.total.sellados === 1 && inf.chicos[0].muestras.find((m) => m.id === "t1").sello.id === "20261208T030000Z" && !inf.chicos[0].muestras.find((m) => m.id === "t2").sello && Sx.informeHTML(inf).includes("🔒") && Sx.informeHTML(inf).includes("RFC 3161"), "sello: el informe marca 🔒 lo sellado y explica cómo se verifica");
+  // La red, sin red: el pedido RFC 3161 y una respuesta de verdad guardada (pruebas/sello/prueba.json: una lista inventada, sin datos de nadie).
+  const P = JSON.parse(fs.readFileSync(new URL("./pruebas/sello/prueba.json", import.meta.url), "utf8")), dg = Buffer.from(P.huella, "hex");
+  const q = R.pedidoTSA(dg, Buffer.alloc(8, 0x80));
+  ok_(q[0] === 0x30 && q.length === 69 && q.includes(dg) && q.includes(Buffer.from("608648016503040201", "hex")) && q.subarray(-3).equals(Buffer.from([1, 1, 0xff])) && q[q.indexOf(Buffer.from([2, 8])) + 2] < 0x80, "sello: el pedido RFC 3161 (v1, SHA-256, nonce positivo, con certificado)");
+  const l = R.leerTSA(Buffer.from(P.tsa.tsr, "base64"), dg);
+  ok_(sha(P.manifiesto) === P.huella && l.ok && l.hora === P.tsa.hora && !R.leerTSA(Buffer.from(P.tsa.tsr, "base64"), Buffer.alloc(32)).ok, "sello: se lee una respuesta RFC 3161 real (hora y huella) y se rechaza con otra huella");
+  const rec = P.ots.map((x) => R.recorrerOTS(Buffer.from(x.resp, "base64"), cr.createHash("sha256").update(Buffer.concat([dg, Buffer.from(x.nonce, "hex")])).digest()));
+  ok_(rec.length === 2 && rec.every((r) => r.compromiso && r.tipo === "83dfe30d2ef90c8e"), "sello: cada calendario de OpenTimestamps dejó su atestación pendiente sobre nuestra huella");
+  const f = R.archivoOTS(dg, P.ots);
+  ok_(f.subarray(0, 31).equals(Buffer.from("004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e89294", "hex")) && f[31] === 1 && f[32] === 0x08 && f.subarray(33, 65).equals(dg) && f[65] === 0xff, "sello: el .ots es el formato estándar (magia, versión, sha256, huella y una rama por calendario)");
+  const sa = fs.readFileSync(new URL("./herramientas/sellar.mjs", import.meta.url), "utf8");
+  ok_(!/localStorage/.test(sa) && /NUNCA a un repo/.test(sa) && /if \(!aplicar\)/.test(sa), "sello: la herramienta no escribe sin --aplicar y avisa que lo exportado con registros no va a un repo");
+}
 console.log(`\n${ok} pasadas, ${mal} fallidas`); process.exit(mal ? 1 : 0);

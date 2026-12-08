@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -304,6 +304,27 @@ service cloud.firestore {
         && request.resource.data.datos is string && request.resource.data.datos.size() <= 120000;
       allow update: if false;
       allow delete: if admin();
+    }
+
+    // v10 (8-dic-2026): los SELLOS DE TIEMPO (herramientas/sellar.mjs). Cada documento es la lista de huellas SHA-256 de los registros nuevos de trabajos, fotos y
+    // evaluaciones, sellada con una autoridad RFC 3161 (`tsr`) y con OpenTimestamps (`ots`). Lo crea sólo el agente; lo único que cambia después es el anclaje
+    // en Bitcoin de OpenTimestamps (`ots`, `otsEstado`), que se comprueba solo; la lista, su huella y el sello RFC 3161 no cambian nunca. Nadie lo borra.
+    match /sellos/{id} {
+      allow read: if lee();
+      allow create: if esAgente()
+        && request.resource.data.keys().hasOnly(['formato', 'manifiesto', 'huella', 'n', 'desde', 'hasta', 'tsa', 'tsaHora', 'tsr', 'ots', 'otsEstado', 'uid', 'creado', 'actualizado'])
+        && request.resource.data.formato == 'sello-1'
+        && request.resource.data.manifiesto is string && request.resource.data.manifiesto.size() > 0 && request.resource.data.manifiesto.size() <= 900000
+        && request.resource.data.huella is string && request.resource.data.huella.size() == 64
+        && request.resource.data.tsr is string && request.resource.data.tsr.size() <= 40000
+        && request.resource.data.ots is list && request.resource.data.ots.size() <= 4
+        && request.resource.data.otsEstado in ['pendiente', 'bitcoin', 'sin']
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if esAgente()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ots', 'otsEstado', 'actualizado'])
+        && request.resource.data.ots is list && request.resource.data.ots.size() == resource.data.ots.size()
+        && request.resource.data.otsEstado in ['pendiente', 'bitcoin'];
+      allow delete: if false;
     }
 
     // El objetivo (con su texto, guardado acá aunque el programa cambie) y el nivel de logro 0 a 3.

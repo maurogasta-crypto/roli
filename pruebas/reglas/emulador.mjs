@@ -45,6 +45,7 @@ await env.withSecurityRulesDisabled(async (c) => {
 const pedido = (uid, extra = {}) => ({ tema: "Fracciones con una receta", area: "mat", para: ["k7"], fecha: "2026-12-09", adjuntos: 1, estado: "pedida", fichaId: "", nota: "", uid, por: "x", creado: 1, actualizado: 1, ...extra });
 const guia = (uid) => ({ titulo: "T", intro: "i", materiales: ["m"], seguridad: ["s"], etapas: [{ titulo: "Uno", texto: "t", pasos: ["a"], aviso: "", imagenes: [] }], version: 1, uid, por: "x", creado: 1, actualizado: 1 });
 const fund = (uid) => ({ enfoque: "e", programa: "p", objetivos: [{ codigo: "MAT7-1", como: "c" }], orientaciones: ["o"], observar: ["x"], version: 1, uid, por: "x", creado: 1, actualizado: 1 });
+const sello = (uid, extra = {}) => ({ formato: "sello-1", manifiesto: "a".repeat(64) + "  trabajos_t1.json\n", huella: "b".repeat(64), n: 1, desde: 0, hasta: 1, tsa: "http://timestamp.sectigo.com", tsaHora: "2026-12-08T03:00:00Z", tsr: "MII=", ots: [{ cal: "c", nonce: "n", resp: "r", completo: false }], otsEstado: "pendiente", uid, creado: 1, actualizado: 1, ...extra });
 const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const trabajo = (uid, kidId, extra = {}) => ({ kidId, fecha: "2026-12-07", asignadaId: "2026-12-07_" + kidId, tipo: "ficha", titulo: "t", enunciado: ["a"], respuesta: { texto: "r" }, fotos: [], uid, por: "x", creado: Date.now(), ...extra });
 
@@ -187,6 +188,11 @@ const casos = [
     await assertFails(setDoc(doc(db("chico7"), "trabajos", "tobs5"), t({ nota: "campo de más" })));
   }],
   ["una guía vacía o con un campo de más no entra", async () => { await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), etapas: [] })); await assertFails(setDoc(doc(db("adulto"), "guias", "fz"), { ...guia("adulto"), clave: "x" })); }],
+  // ── v10 (8-dic-2026): sellos de tiempo ──
+  ["v10: el agente crea un sello; un adulto lo lee; la casa y un chico no", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "sellos", "s1"), sello(AGENTE))); await assertSucceeds(getDoc(doc(db("adulto"), "sellos", "s1"))); await assertFails(getDoc(doc(db("casa"), "sellos", "s1"))); await assertFails(getDoc(doc(db("chico7"), "sellos", "s1"))); }],
+  ["v10: un adulto no crea sellos; el agente no los crea a nombre de otro, con un campo de más ni con otra forma", async () => { await assertFails(setDoc(doc(db("adulto"), "sellos", "s2"), sello("adulto"))); await assertFails(setDoc(doc(db(AGENTE), "sellos", "s3"), sello("adulto"))); await assertFails(setDoc(doc(db(AGENTE), "sellos", "s4"), { ...sello(AGENTE), extra: 1 })); await assertFails(setDoc(doc(db(AGENTE), "sellos", "s5"), sello(AGENTE, { huella: "corta" }))); }],
+  ["v10: el agente sólo completa el anclaje en Bitcoin; la lista, la huella y el sello RFC 3161 no cambian", async () => { await assertSucceeds(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [{ cal: "c", nonce: "n", resp: "otra", completo: true }], otsEstado: "bitcoin", actualizado: 2 })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { manifiesto: "otra lista" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { tsr: "otro" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [] })); await assertFails(updateDoc(doc(db(MAURO), "sellos", "s1"), { otsEstado: "pendiente" })); }],
+  ["v10: nadie borra un sello, ni Mauro", async () => { await assertFails(deleteDoc(doc(db(MAURO), "sellos", "s1"))); await assertFails(deleteDoc(doc(db(AGENTE), "sellos", "s1"))); }],
   // ── borrar ──
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],
