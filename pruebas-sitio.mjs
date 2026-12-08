@@ -463,6 +463,11 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const fotos = [...new Set([...g.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]))];
   ok_(fotos.length >= 6 && fotos.every((f) => fs.existsSync(new URL("./armar/" + f + ".jpg", import.meta.url))), "armar.html: las " + fotos.length + " fotos que usa están en armar/");
   ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
+// El cierre de la ficha (8-dic-2026, Mauro: «no quedó implementado el cierre del trabajo de la ficha por parte de los niños»): la guía lleva al cierre y una ficha pendiente se puede cerrar.
+{ const fj = leerR("fichas.js"), gj = leerR("guia.js");
+  ok_(/fichas\.html\?desde=puntos/.test(gj) && /#cerrar/.test(gj) && /Terminé: cerrar la ficha/.test(gj), "guia.js: al final de la guía, «Terminé: cerrar la ficha» lleva al cierre");
+  ok_(/id="cerrar"/.test(fj) && /pendiente = a\.fecha < hoy/.test(fj) && /!hecho\(x\)/.test(fj), "fichas.js: una ficha pendiente de los últimos 7 días sigue visible y se puede cerrar");
+  ok_(/id="resp"/.test(fj) && /data-auto/.test(fj) && /id="fotoBtn"/.test(fj) && /id="entregar"/.test(fj), "fichas.js: el cierre trae comentario, foto, cómo te fue y Terminé"); }
 // La hoja de calibración (hoja-roli.html, 8-dic-2026): cada orden que nombra existe en el firmware.
 { const h = leerR("hoja-roli.html"), ino = leerR("firmware/roli_programa.ino");
   for (const o of ["calibrar recto", "desvio izq", "calibrar ender", "ruedas oir", "calibrar ruedas", "avanzar 50", "girar der 90", "calibrar giro", "calibrar guardar", "calibrar cero", "calibrar exportar", "bocina"]) ok_(h.includes("<code>" + o), "hoja-roli.html nombra «" + o + "»");

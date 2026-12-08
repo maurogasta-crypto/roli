@@ -4,7 +4,7 @@
 import * as F from "./firebase-init.js";
 import { esc, explicar } from "./acceso.js";
 
-export const VERSION = "guia-3";
+export const VERSION = "guia-4";   // guia-4 (8-dic-2026, Mauro): al final de la guía, «Terminé: cerrar la ficha» (comentario, foto y cómo te fue)
 const $ = (s) => document.querySelector(s);
 const imgOk = (d) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d || "");
 const parrafos = (t) => String(t || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => "<p>" + esc(p) + "</p>").join("");
@@ -49,6 +49,9 @@ export async function iniciar() {
     if (!E.g && !fund) { doc.innerHTML = '<div class="bloque">Esta ficha todavía no tiene una guía completa.</div>'; return; }
     doc.innerHTML = E.g ? plantilla(E.g, E.fotos, fund) : "<h1>Fundamentos de la ficha</h1>" + fund;
     for (const c of doc.querySelectorAll("input[type=checkbox]")) if (ticks.has(c.name)) c.checked = true;
+    // Al final de la guía, el camino a cerrar la ficha (los chicos trabajan desde acá y ahí no había cómo terminar)
+    const ch = new URLSearchParams(location.search).get("chico");
+    doc.insertAdjacentHTML("beforeend", '<div class="bloque cierre noimp" style="text-align:center"><p><b>¿Terminaste?</b> Contá lo que hiciste, sacá una foto y elegí cómo te fue.</p><a class="btn" style="display:inline-block;padding:14px 22px;border-radius:14px;background:#2f6f4f;color:#fff;text-decoration:none;font-weight:800;font-size:1.1rem" href="fichas.html?desde=puntos' + (ch ? "&chico=" + encodeURIComponent(ch) : "") + '#cerrar">✅ Terminé: cerrar la ficha</a></div>');
     document.title = ((E.g && E.g.titulo) || "Guía") + " · guía completa";
     $("#imprimir").hidden = false; $("#imprimir").onclick = () => window.print();
   }

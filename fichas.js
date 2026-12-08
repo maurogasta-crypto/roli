@@ -18,7 +18,7 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-6";   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
+export const VERSION = "fichas-8";   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set(), obs: "" };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -110,19 +110,21 @@ function selector() {
 }
 
 function pintar() {
-  const hoy = E.hoyISO(), a = S.asignadas.find((x) => x.fecha === hoy) || S.asignadas.filter((x) => x.fecha > hoy)[0], app = $("#app");
+  const hoy = E.hoyISO(), desde7 = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  // la de hoy; si no, la más reciente SIN ENTREGAR de los últimos 7 días (no se pierde); si no, la próxima
+  const a = S.asignadas.find((x) => x.fecha === hoy) || S.asignadas.filter((x) => x.fecha < hoy && x.fecha >= desde7 && !hecho(x)).sort((x, y) => y.fecha.localeCompare(x.fecha))[0] || S.asignadas.filter((x) => x.fecha > hoy)[0], app = $("#app");
   app.hidden = false;
   const cab = selector() + (S.previa ? '<div class="previa">👀 Vista previa para adultos: así la ve ' + esc(S.nino.alias || "el chico") + ".</div>" : "")
     + (S.msg ? '<div class="msj-chico' + (S.malMsg ? " mal" : "") + '">' + esc(S.msg) + "</div>" : "");
   const volver = '<a class="volver" href="https://maurogasta-crypto.github.io/casapuntos/">← Volver a Casa de Puntos</a>';
   if (!a) { app.innerHTML = cab + '<section class="board listo"><div class="em">🌞</div><h2>¡Hola' + (S.nino.alias ? ", " + esc(S.nino.alias) : "") + '!</h2><p class="mut">Hoy no tenés ficha. ¡Buen día!</p></section>'; return; }
-  const esHoy = a.fecha === hoy, ya = hecho(a), svg = E.sanearSvg(a.img), puntos = Number(a.puntos) || 0;
+  const pendiente = a.fecha < hoy, esHoy = a.fecha === hoy || pendiente, ya = hecho(a), svg = E.sanearSvg(a.img), puntos = Number(a.puntos) || 0;
   const items = a.items.map((x, i) => '<button class="item' + (S.hechos.has(i) ? " done" : "") + '" data-i="' + i + '" aria-pressed="' + S.hechos.has(i) + '"><span class="num">' + (i + 1) + "</span><span>" + esc(x) + "</span></button>").join("");
   const roli = a.roli && a.roli.mision ? '<section class="roli"><h3>🤖 Con Roli: ' + esc(a.roli.mision) + "</h3>" + (a.roli.comandos.length ? '<div class="cmds">' + a.roli.comandos.map((c) => "<code>" + esc(c) + "</code>").join("") + "</div>" : "") + (a.roli.nota ? '<p class="mut">' + esc(a.roli.nota) + "</p>" : "") + "</section>" : "";
   const listos = a.items.filter((_, i) => S.hechos.has(i)).length;
   let fin = "";
   if (ya) fin = '<section class="board listo"><div class="em">✅</div><h2>¡Listo! Ya entregaste esta ficha.</h2>' + (puntos ? '<p class="mut">Ahora marcala en Casa de Puntos: ' + puntos + " puntos.</p>" : "") + volver + "</section>";
-  else if (esHoy && !S.previa) fin = '<section class="log"><h2>Cuando termines</h2>'
+  else if (esHoy && !S.previa) fin = '<section class="log" id="cerrar"><h2>Cuando termines</h2>'
     + '<label class="mut" for="resp">Lo que hiciste (si querés, escribilo)</label><textarea id="resp"></textarea>'
     + (camaraAdentro() ? '<button type="button" class="foto-btn" id="fotoBtn"><span id="fotoTxt"></span></button>'
       : '<label class="foto-btn" id="fotoBtn"><input type="file" id="foto" accept="image/*" capture="environment" multiple><span id="fotoTxt"></span></label>') + '<div class="fotos" id="fotos"></div>'
@@ -130,10 +132,10 @@ function pintar() {
     + '<button class="redeem" id="entregar">✅ Terminé' + (puntos ? " · " + puntos + " puntos" : "") + "</button></section>";
   else if (esHoy && S.previa) fin = '<p class="mut">(En la vista previa no se entrega.)</p>';
   app.innerHTML = cab
-    + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
+    + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (pendiente ? "Quedó pendiente: " + esc(fechaLinda(a.fecha)) : esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
-    + '<div class="items">' + items + "</div>" + (esHoy && !ya && !S.previa ? '<section class="obs"><label for="obs">💭 ¿Algo que notaste, te sorprendió o querés contar? <span class="mut">(lo podés escribir en cualquier momento)</span></label><textarea id="obs" maxlength="' + E.OBSERVACION_MAX + '" placeholder="Escribí lo que quieras…">' + esc(S.obs) + "</textarea></section>" : "") + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
+    + '<div class="items">' + items + "</div>" + (esHoy && !ya && !S.previa ? '<section class="obs"><label for="obs">💭 ¿Algo que notaste, te sorprendió o querés contar? <span class="mut">(lo podés escribir en cualquier momento)</span></label><textarea id="obs" maxlength="' + E.OBSERVACION_MAX + '" placeholder="Escribí lo que quieras…">' + esc(S.obs) + "</textarea></section>" : "") + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + (S.nino && S.nino.alias ? "&chico=" + encodeURIComponent(S.nino.alias) : "") + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
   if (!ya && esHoy && !S.previa) {
     // Cada foto que se saca se SUMA (con la cámara del teléfono llega de a una); se reduce acá, antes de subir.
     if (!$("#foto")) $("#fotoBtn").onclick = camara;
@@ -161,6 +163,7 @@ async function entregar(a) {
 async function elegir(id) {
   S.kidId = id; S.fotos = []; S.hechos = new Set(); S.auto = ""; S.obs = ""; S.msg = ""; S.inicio = Date.now();
   await datos(); pintar();
+  if (location.hash === "#cerrar" && !S.yaBajo) { S.yaBajo = true; const c = $("#cerrar"); if (c) c.scrollIntoView(); }   // desde «Terminé» de la guía
 }
 
 export async function iniciar() {
