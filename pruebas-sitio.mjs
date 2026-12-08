@@ -322,6 +322,30 @@ ok_(/allow update: if edita\(\)/.test(bloque("programa")) && /allow create, upda
   ok_(tiro && E.docMusica({ modalidad: "libre", canciones: Array(12).fill(0).map((_, i) => "c" + i) }).canciones.length === E.MUSICA.canciones, "docMusica: una propuesta inventada no entra y las canciones tienen tope");
   ok_(["miChico", "musicaDeHoy", "registrarClase", "modalidades"].every((n) => M.OFRECE.musica.includes(n)) && !/cambio\(/.test(leerR("conector-1.js").split("async registrarClase")[1].split("/** Avisa")[0]), "conector-1.8: BandoMaps entra por OFRECE.musica y la clase no escribe en `cambios` (el chico no puede)");
   ok_(/textoMusica/.test(leerR("padres.js")), "padres: la clase de música se lee en Revisión y en el Registro"); }
+// conector-1.9 (8-dic-2026): la clase con UNA sesión compartida (la casa elige el chico). Un SDK de mentira en una carpeta temporal.
+{ const os = await import("node:os"), path = await import("node:path"), url = await import("node:url");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sdk-")), w = (f, t) => fs.writeFileSync(path.join(dir, f), t);
+  w("firebase-app.js", "export const getApps = () => []; export const initializeApp = (c, n) => ({ n });");
+  w("firebase-auth.js", "export const getAuth = () => globalThis.__AUTH; export const onAuthStateChanged = () => () => {}; export const signInWithEmailAndPassword = async () => {}; export const signOut = async () => {};");
+  w("firebase-firestore.js", `const B = () => globalThis.__BASE;
+    export const getFirestore = () => ({}); export const doc = (db, ...p) => p.join("/"); export const collection = (db, ...p) => p.join("/");
+    export const getDoc = async (r) => { const d = B()[r]; return { id: r.split("/").pop(), exists: () => !!d, data: () => d }; };
+    export const getDocs = async (c) => ({ docs: Object.keys(B()).filter((k) => k.startsWith(c + "/") && k.split("/").length === 2).map((k) => ({ id: k.split("/")[1], data: () => B()[k] })) });
+    export const addDoc = async (c, d) => { globalThis.__ESCRITO.push([c, d]); return { id: "nuevo" }; };`);
+  globalThis.__AUTH = { currentUser: { uid: "u-casa", email: "" } }; globalThis.__ESCRITO = [];
+  globalThis.__BASE = { "usuarios/u-casa": { rol: "casa", activo: true, nombre: "casa" }, "ninos/k1": { alias: "Ana" }, "ninos/k2": { alias: "Beto" }, "ninos/k3": { alias: "Otro", activo: false }, "usuarios/u-nino": { rol: "nino", kidId: "k2", activo: true } };
+  const api = await (await import("./conector-1.js?prueba19")).cargar({ sdk: url.pathToFileURL(dir).href + "/" });
+  const m = await api.miChico();
+  ok_(m.compartida && m.kidId === null && m.chicos.map((c) => c.alias).join() === "Ana,Beto", "conector-1.9: con la cuenta de la casa, miChico() da los chicos activos para elegir");
+  let sinChico = ""; try { await api.registrarClase({ fecha: "2026-12-08", minutos: 10, musica: { modalidad: "libre" } }); } catch (e) { sinChico = e.message; }
+  await api.registrarClase({ fecha: "2026-12-08", minutos: 12, comentario: "bien", autoeval: 3, musica: { modalidad: "libre", instrumento: "acordeon" }, kidId: "k1" });
+  const [col, t] = globalThis.__ESCRITO[0] || [];
+  ok_(/Elegí quién/.test(sinChico) && globalThis.__ESCRITO.length === 1 && col === "trabajos" && t.kidId === "k1" && t.tipo === "musica" && t.fichaId === "musica-libre" && t.uid === "u-casa", "conector-1.9: la casa guarda la clase a nombre del chico elegido (y sin elegir, no guarda)");
+  let ajeno = ""; try { await api.miChico("k9"); } catch (e) { ajeno = e.message; }
+  globalThis.__AUTH.currentUser.uid = "u-nino"; let otro = ""; try { await api.miChico("k1"); } catch (e) { otro = e.message; }
+  const propio = await api.miChico();
+  ok_(/no está/.test(ajeno) && /otro chico/.test(otro) && propio.kidId === "k2" && propio.compartida === false, "conector-1.9: un chico inventado no entra, y la cuenta de un chico sigue siendo sólo suya");
+  fs.rmSync(dir, { recursive: true, force: true }); }
 ok_(/allow update, delete: if false/.test(bloque("programaVersiones")), "programaVersiones: no se edita");
 const md = E.mdAHtml("# T <script>\n| a | b |\n|---|---|\n| <img src=x onerror=y> | **n** |\n- [ ] uno\n> cita");
 ok_(!/<script|<img/.test(md) && /<table>/.test(md) && /<b>n<\/b>/.test(md) && /<li>uno<\/li>/.test(md), "el programa se muestra escapado (markdown seguro)");

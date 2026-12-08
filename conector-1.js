@@ -19,7 +19,7 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.8";   // 1.8 (8-dic-2026): BandoMaps manda la CLASE DE MÚSICA (`OFRECE.musica`: `miChico`, `musicaDeHoy`, `registrarClase`, `modalidades`), con la cuenta del chico; 1.7 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.9";   // 1.9 (8-dic-2026): la clase de música también con UNA sesión compartida (la cuenta de la casa, o la de un adulto): `miChico(kidId)` y `registrarClase({ kidId })`, el chico se elige; 1.8 (8-dic-2026): BandoMaps manda la CLASE DE MÚSICA (`OFRECE.musica`: `miChico`, `musicaDeHoy`, `registrarClase`, `modalidades`), con la cuenta del chico; 1.7 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
   // 1.8: lo que usa BandoMaps (la app de música), con la cuenta del CHICO (rol nino): sólo crea su clase como un `trabajo` de tipo `musica`.
   musica: Object.freeze(["estado", "entrar", "salir", "miChico", "musicaDeHoy", "registrarClase", "modalidades"]),
@@ -88,13 +88,23 @@ export async function cargar({ sdk } = {}) {
     limitesFundamentos: E.FUND,
     /** 1.8 · Las propuestas de música ({ entrenamiento: { ficha, nombre }, … }): cada una es una ficha de la escuela con su guía y sus fundamentos. */
     modalidades: E.MUSICA.modalidades,
-    /** 1.8 · De quién es esta sesión: { kidId, alias } si es la cuenta de un chico; si no, un error que lo dice. */
-    async miChico() {
+    /** 1.8/1.9 · De quién es esta sesión. Cuenta de un chico: { kidId, alias, compartida: false }. Cuenta de la casa o de un adulto (1.9, Mauro 8-dic:
+     *  «es una sola sesión y cada uno elige quién es»): sin `kidId`, { kidId: null, alias: "", compartida: true, chicos: [{ kidId, alias }] } para elegir;
+     *  con `kidId`, ese chico (si está cargado y activo). Si no, un error que lo dice. */
+    async miChico(kidId) {
       const u = await yoDoc();
       if (u.activo !== true) throw new Error("Esta cuenta de la escuela todavía no está habilitada.");
-      if (u.rol !== "nino" || !u.kidId) throw new Error("Para guardar la clase hace falta la cuenta de la escuela del chico (no la de un adulto ni la de la casa).");
-      const n = await fs.getDoc(fs.doc(db, "ninos", u.kidId));
-      return { kidId: u.kidId, alias: n.exists() ? n.data().alias || "" : "" };
+      if (u.rol === "nino" && u.kidId) {
+        if (kidId && kidId !== u.kidId) throw new Error("Esta es la cuenta de otro chico.");
+        const n = await fs.getDoc(fs.doc(db, "ninos", u.kidId));
+        return { kidId: u.kidId, alias: n.exists() ? n.data().alias || "" : "", compartida: false };
+      }
+      if (!["casa", "adulto", "admin"].includes(u.rol)) throw new Error("Esta cuenta de la escuela no puede guardar clases.");
+      const chicos = (await fs.getDocs(fs.collection(db, "ninos"))).docs.map((d) => ({ kidId: d.id, alias: d.data().alias || "", activo: d.data().activo !== false }))
+        .filter((c) => c.activo).map(({ kidId: k, alias }) => ({ kidId: k, alias })).sort((a, b) => a.alias.localeCompare(b.alias));
+      if (!kidId) return { kidId: null, alias: "", compartida: true, chicos };
+      const c = chicos.find((x) => x.kidId === kidId); if (!c) throw new Error("Ese chico no está en la escuela.");
+      return { ...c, compartida: true, chicos };
     },
     /** 1.8 · Si hoy hay programada una ficha de música para este chico: { asignadaId, fichaId, fichaVersion, titulo, modalidad }; si no, null. */
     async musicaDeHoy(fecha, kidId) {
@@ -105,9 +115,10 @@ export async function cargar({ sdk } = {}) {
     },
     /** 1.8 · «Terminé la clase» en BandoMaps: un `trabajo` de tipo `musica` (área Música y arte) a nombre del chico, ligado a la ficha de la propuesta
      *  —o a la de hoy, si hay una de música programada—. `musica` = { modalidad, instrumento, herramientas, ejercicios, canciones, inicio, fin } (`docMusica`).
-     *  Se sella esa noche con las demás evidencias. Devuelve el id. */
-    async registrarClase({ fecha, minutos, comentario = "", autoeval, musica }) {
-      const yo = await this.miChico(), q = await quien();
+     *  Se sella esa noche con las demás evidencias. Devuelve el id. 1.9: con la sesión compartida (casa o adulto), `kidId` dice de quién es (obligatorio). */
+    async registrarClase({ fecha, minutos, comentario = "", autoeval, musica, kidId }) {
+      const yo = await this.miChico(kidId), q = await quien();
+      if (!yo.kidId) throw new Error("Elegí quién tomó la clase.");
       const mod = E.MUSICA.modalidades[musica && musica.modalidad]; if (!mod) throw new Error("Elegí qué propuesta fue.");
       const hoy = await this.musicaDeHoy(fecha, yo.kidId).catch(() => null);
       const deHoy = hoy && (!hoy.modalidad || hoy.modalidad === musica.modalidad) ? hoy : null;
