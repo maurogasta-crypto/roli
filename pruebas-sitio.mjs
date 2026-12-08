@@ -311,6 +311,17 @@ ok_(!/semilla-fichas|fetch\(/.test(leerR("padres.js") + leerR("fichas.js")), "la
 ok_(sub(E.docPrograma({ orientacion: "o", documento: "# P" }, who), "programa") && sub(E.docProgramaVersion({ version: 2, documento: "# P" }, who), "programaVersiones"), "docPrograma y docProgramaVersion ⊆ regla");
 let e3 = false; try { E.docPrograma({ documento: "x".repeat(E.DOCUMENTO_MAX + 1) }, who); } catch { e3 = true; } ok_(e3 && /documento\.size\(\) <= 200000/.test(bloque("programa")) && E.DOCUMENTO_MAX === 200000, "el programa tiene el mismo tope en el código y en la regla");
 ok_(/allow update: if edita\(\)/.test(bloque("programa")) && /allow create, update: if edita\(\)/.test(bloque("objetivos")) && /allow delete: if admin\(\);/.test(bloque("objetivos")), "programa y objetivos: los cambia quien edita (v11, el agente a pedido); borrar, sólo un administrador");
+// v13 / educacion-13 / conector-1.8 (8-dic-2026): la clase de música de BandoMaps
+{ const E = await import("./educacion.js"), M = await import("./conector-1.js"), b = bloque("trabajos");
+  ok_(E.TIPOS_TRABAJO.musica && /'vida', 'musica'\]/.test(b) && /'musica', 'uid'/.test(b), "trabajos: el tipo «musica» y su campo están en el constructor y en la regla");
+  const mods = Object.keys(E.MUSICA.modalidades), enRegla = (b.match(/musica\.modalidad in \[([^\]]+)\]/) || [, ""])[1].match(/'([a-z]+)'/g) || [];
+  ok_(mods.join() === enRegla.map((x) => x.slice(1, -1)).join(), "las propuestas de música son las mismas en educacion.js y en la regla");
+  const campos = Object.keys(E.docMusica({ modalidad: "libre", instrumento: "x", herramientas: { a: 1 }, ejercicios: [{ id: "e", a: 1, f: 0 }], canciones: ["c"], inicio: 1, fin: 2 }));
+  ok_(campos.every((c) => new RegExp("musica\\.keys\\(\\)\\.hasOnly\\(\\[[^\\]]*'" + c + "'").test(b)), "docMusica arma sólo los campos que la regla deja");
+  let tiro = false; try { E.docMusica({ modalidad: "otra" }); } catch { tiro = true; }
+  ok_(tiro && E.docMusica({ modalidad: "libre", canciones: Array(12).fill(0).map((_, i) => "c" + i) }).canciones.length === E.MUSICA.canciones, "docMusica: una propuesta inventada no entra y las canciones tienen tope");
+  ok_(["miChico", "musicaDeHoy", "registrarClase", "modalidades"].every((n) => M.OFRECE.musica.includes(n)) && !/cambio\(/.test(leerR("conector-1.js").split("async registrarClase")[1].split("/** Avisa")[0]), "conector-1.8: BandoMaps entra por OFRECE.musica y la clase no escribe en `cambios` (el chico no puede)");
+  ok_(/textoMusica/.test(leerR("padres.js")), "padres: la clase de música se lee en Revisión y en el Registro"); }
 ok_(/allow update, delete: if false/.test(bloque("programaVersiones")), "programaVersiones: no se edita");
 const md = E.mdAHtml("# T <script>\n| a | b |\n|---|---|\n| <img src=x onerror=y> | **n** |\n- [ ] uno\n> cita");
 ok_(!/<script|<img/.test(md) && /<table>/.test(md) && /<b>n<\/b>/.test(md) && /<li>uno<\/li>/.test(md), "el programa se muestra escapado (markdown seguro)");

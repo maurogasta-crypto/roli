@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    educacion.js — la lógica del programa educativo, SIN DOM NI RED.
-   Sello: educacion-12 (7-dic-2026: SELLOS DE TIEMPO —`canonico`, `textoSellado`, `huella`, `manifiestoSellos`, `leerManifiesto`, `docSello`, y el 🔒 en el informe—); educacion-11 (7-dic-2026: el área «Música y arte» —`art`— y la línea de objetivos `ART`, para el trabajo cotidiano con instrumentos y BandoMaps); educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
+   Sello: educacion-13 (8-dic-2026: la CLASE DE MÚSICA que llega de BandoMaps —tipo `musica`, campo `musica`, `MUSICA`, `docMusica`, `textoMusica`—); educacion-12 (7-dic-2026: SELLOS DE TIEMPO —`canonico`, `textoSellado`, `huella`, `manifiestoSellos`, `leerManifiesto`, `docSello`, y el 🔒 en el informe—); educacion-11 (7-dic-2026: el área «Música y arte» —`art`— y la línea de objetivos `ART`, para el trabajo cotidiano con instrumentos y BandoMaps); educacion-10 (7-dic-2026: el INFORME automático —`informeEscuela`, `informeHTML`— para el orientador o una inspección); educacion-5 (5-dic-2026: el rol «casa», la sesión de la casa en el aparato de los chicos;
    educacion-4: las misiones de «Roli va a la escuela» también viven en la base: `referencia` y `orden`;
    educacion-3: los contenidos salen del código y viven sólo en la base; el presupuesto de las fotos;
    educacion-2: `docUsuario`). Se prueba con `node pruebas-sitio.mjs`.
@@ -19,7 +19,7 @@ export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensam
 export const ESTADOS_FICHA = { borrador: "Borrador", revision: "En revisión", aprobada: "Aprobada", archivada: "Archivada" };
 export const ESTADOS_PROYECTO = ["Idea", "En diseño", "Aprobado", "En curso", "Terminado"];
 export const NIVELES = ["Sin evidencia", "En exploración", "Con ayuda", "Por sí solo"];
-export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea", exploracion: "Exploración", vida: "Vida cotidiana" };
+export const TIPOS_TRABAJO = { ficha: "Ficha", roli: "Roli", proyecto: "Proyecto", asamblea: "Asamblea", exploracion: "Exploración", vida: "Vida cotidiana", musica: "Música" };
 
 /* LOS CONTENIDOS NO VIVEN ACÁ (Mauro, 5-dic-2026: «tiene que estar publicado en la base y no en el html público»).
    El programa (`programa/general.documento`), los objetivos (`objetivos/`) y las fichas (`fichas/`) están sólo en la base
@@ -298,16 +298,51 @@ export const docUsuario = ({ activo, rol, nombre, kidId }) => {
 };
 
 /** Lo que crea el chico al terminar. `asignada` trae su id. Sin undefined: Firestore no los acepta. */
-export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respuesta, fotos = [], miniatura, autoeval, minutos, reemplaza, observacion, hechos, area, proyectoId }, { uid, nombre }, ahora = Date.now()) {
+export function docTrabajo({ asignada, tipo = "ficha", titulo, enunciado, respuesta, fotos = [], miniatura, autoeval, minutos, reemplaza, observacion, hechos, area, proyectoId, musica }, { uid, nombre }, ahora = Date.now()) {
   const a = asignada || {};
   if (!a.kidId) throw new Error("Falta de quién es el trabajo.");
   if (!TIPOS_TRABAJO[tipo]) throw new Error("Ese tipo de trabajo no existe.");
   const r = respuesta && typeof respuesta === "object" ? respuesta : { texto: String(respuesta || "") };
   const resp = limpiar({ texto: txt(r.texto, 4000), roli: r.roli && typeof r.roli === "object" ? limpiar({ prediccion: txt(r.roli.prediccion, 300), programa: (r.roli.programa || []).map((x) => txt(x, 80)).slice(0, 30), lecturas: (r.roli.lecturas || []).map((x) => txt(x, 40)).slice(0, 20), error: txt(r.roli.error, 100), ecuacion: txt(r.roli.ecuacion, 200) }) : undefined });
   const m = Number(minutos), e = Number(autoeval);
-  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, FOTOS_POR_TRABAJO), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, observacion: txt(observacion, OBSERVACION_MAX) || undefined, hechos: Array.isArray(hechos) ? [...new Set(hechos.map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < 8))].sort((x, y) => x - y) : undefined, area: AREAS[area || a.area] ? (area || a.area) : undefined, proyectoId: txt(proyectoId, 60) || undefined, uid, por: txt(nombre, 40), creado: ahora });
+  return limpiar({ kidId: a.kidId, fecha: a.fecha, asignadaId: a.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion, tipo, titulo: txt(titulo || a.titulo, 100), enunciado: (enunciado || a.items || []).map((x) => txt(x, 400)).slice(0, 8), respuesta: resp, fotos: fotos.slice(0, FOTOS_POR_TRABAJO), miniatura: miniatura || undefined, autoeval: [1, 2, 3].includes(e) ? e : undefined, minutos: Number.isFinite(m) && m >= 0 && m <= 600 ? Math.round(m) : undefined, reemplaza: reemplaza || undefined, observacion: txt(observacion, OBSERVACION_MAX) || undefined, hechos: Array.isArray(hechos) ? [...new Set(hechos.map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < 8))].sort((x, y) => x - y) : undefined, area: AREAS[area || a.area] ? (area || a.area) : undefined, proyectoId: txt(proyectoId, 60) || undefined, musica: tipo === "musica" ? docMusica(musica) : undefined, uid, por: txt(nombre, 40), creado: ahora });
 }
 export const OBSERVACION_MAX = 600;
+/* ── La clase de música que llega de BandoMaps (educacion-13, 8-dic-2026, Mauro: «un registro de la clase tomada, del tiempo de lo que trabajó, que se
+   guarde como evolución dentro de la escuela… registro sellado del proceso… que se suscriba a una propuesta de aprendizaje musical —experimentación libre,
+   entrenamiento, etcétera— que vaya junto con una ficha para los padres»). Es un `trabajo` de tipo `musica` (área `art`) con su detalle en `musica`; lo crea
+   el chico con SU cuenta desde BandoMaps al tocar «Terminé la clase» (`registrarClase` de conector-1.js). Se sella cada noche como cualquier evidencia.
+   Cada propuesta es una FICHA de la escuela (con guía y fundamentos para los padres); acá están sólo sus ids. */
+export const MUSICA = Object.freeze({
+  modalidades: Object.freeze({
+    entrenamiento: Object.freeze({ ficha: "musica-cotidiana", nombre: "Entrenamiento" }),
+    cancion: Object.freeze({ ficha: "musica-cancion", nombre: "Canción" }),
+    libre: Object.freeze({ ficha: "musica-libre", nombre: "Experimentación libre" }),
+    clase: Object.freeze({ ficha: "musica-clase", nombre: "Clase con el profe" }),
+  }),
+  herramientas: 12, ejercicios: 20, canciones: 8,
+});
+const ent = (x, max = 100000) => { const n = Math.round(Number(x)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
+const clave = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+/** El detalle de la clase, con la forma de la regla (`musica`, a lo sumo 8 campos): modalidad, instrumento, minutos por herramienta, ejercicios con aciertos
+ *  y fallos, canciones tocadas, y la hora de empezar y terminar. */
+export function docMusica({ modalidad, instrumento, herramientas = {}, ejercicios = [], canciones = [], inicio, fin } = {}) {
+  if (!MUSICA.modalidades[modalidad]) throw new Error("Esa propuesta de música no existe.");
+  const h = Object.fromEntries(Object.entries(herramientas || {}).map(([k, v]) => [clave(k), Math.round(Number(v) * 10) / 10]).filter(([k, v]) => k && Number.isFinite(v) && v > 0).sort((a, b) => b[1] - a[1]).slice(0, MUSICA.herramientas).map(([k, v]) => [k, Math.min(v, 600)]));
+  const ej = (ejercicios || []).map((e) => ({ id: clave(e.id), a: ent(e.a), f: ent(e.f) })).filter((e) => e.id && e.a + e.f > 0).sort((x, y) => (y.a + y.f) - (x.a + x.f)).slice(0, MUSICA.ejercicios);
+  const ini = Number(inicio), fn = Number(fin);
+  return limpiar({ modalidad, instrumento: txt(instrumento, 40) || undefined, herramientas: h, ejercicios: ej, canciones: [...new Set((canciones || []).map((c) => txt(c, 80)).filter(Boolean))].slice(0, MUSICA.canciones),
+    inicio: Number.isFinite(ini) && ini > 0 ? Math.round(ini) : undefined, fin: Number.isFinite(fn) && fn > 0 ? Math.round(fn) : undefined });
+}
+/** Una línea para leer la clase (Revisión, Registro, informe): «Entrenamiento · acordeon 18 min, cancion 7 min · 34 bien / 5 mal · canciones: …». */
+export function textoMusica(m) {
+  if (!m || typeof m !== "object") return "";
+  const mod = (MUSICA.modalidades[m.modalidad] || {}).nombre || m.modalidad || "";
+  const h = Object.entries(m.herramientas || {}).map(([k, v]) => k + " " + Math.round(v) + " min").join(", ");
+  const a = (m.ejercicios || []).reduce((s, e) => s + (e.a || 0), 0), f = (m.ejercicios || []).reduce((s, e) => s + (e.f || 0), 0);
+  return [mod + (m.instrumento ? " (" + m.instrumento + ")" : ""), h, a + f ? a + " bien / " + f + " mal en " + (m.ejercicios || []).length + " ejercicio(s)" : "", (m.canciones || []).length ? "canciones: " + m.canciones.join(", ") : ""].filter(Boolean).join(" · ");
+}
+
 /* ── Las fotos: dentro de Firestore, reducidas en el aparato ANTES de subir (Mauro, 5-dic-2026: «cada día de trabajo por cada
    niño va a tener mínimo unas cuatro fotos; hay que reducir el tamaño de la imagen antes de cargar»).
    El cupo gratuito de Firestore es 1 GiB para TODA la base. Una foto es un JPEG de hasta 1.000 px de lado mayor (baja a 860 y a
@@ -368,7 +403,7 @@ export function registroActividades({ trabajos = [], fichas = [], evaluaciones =
     return { id: t.id, fecha: t.fecha, kidId: t.kidId, nino: (nx[t.kidId] || {}).alias || t.kidId, edad: (nx[t.kidId] || {}).edad || null, tipo: t.tipo, tipoNombre: TIPOS_TRABAJO[t.tipo] || t.tipo,
       titulo: t.titulo, area, areaNombre: AREAS[area] || "", fichaId: t.fichaId || "", fichaVersion: t.fichaVersion || null, asignadaId: t.asignadaId || "", proyectoId: t.proyectoId || "", proyecto: (px[t.proyectoId] || {}).titulo || "",
       objetivos: codigos.map((c) => ({ codigo: c, logro: c in logros ? logros[c] : null })), evaluada: ev.length > 0, logroMedio: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null,
-      minutos: t.minutos || 0, autoeval: t.autoeval || null, fotos: (t.fotos || []).length, texto: (t.respuesta && t.respuesta.texto) || "", observacion: t.observacion || "",
+      minutos: t.minutos || 0, autoeval: t.autoeval || null, fotos: (t.fotos || []).length, texto: (t.respuesta && t.respuesta.texto) || "", observacion: t.observacion || "", musica: t.musica ? textoMusica(t.musica) : "",
       consignasHechas: Array.isArray(t.hechos) ? t.hechos.length : null, consignas: (t.enunciado || []).length, comentarioAdulto: ev.map((e) => e.comentario).filter(Boolean).join(" · "), por: t.por || "", creado: t.creado || 0 };
   }).sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || b.creado - a.creado);
 }

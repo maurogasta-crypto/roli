@@ -19,8 +19,10 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.7";   // 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.8";   // 1.8 (8-dic-2026): BandoMaps manda la CLASE DE MÚSICA (`OFRECE.musica`: `miChico`, `musicaDeHoy`, `registrarClase`, `modalidades`), con la cuenta del chico; 1.7 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
+  // 1.8: lo que usa BandoMaps (la app de música), con la cuenta del CHICO (rol nino): sólo crea su clase como un `trabajo` de tipo `musica`.
+  musica: Object.freeze(["estado", "entrar", "salir", "miChico", "musicaDeHoy", "registrarClase", "modalidades"]),
   base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha", "areas"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
@@ -84,6 +86,36 @@ export async function cargar({ sdk } = {}) {
     limitesGuia: E.GUIA,
     /** Los topes de los fundamentos pedagógicos de una ficha. */
     limitesFundamentos: E.FUND,
+    /** 1.8 · Las propuestas de música ({ entrenamiento: { ficha, nombre }, … }): cada una es una ficha de la escuela con su guía y sus fundamentos. */
+    modalidades: E.MUSICA.modalidades,
+    /** 1.8 · De quién es esta sesión: { kidId, alias } si es la cuenta de un chico; si no, un error que lo dice. */
+    async miChico() {
+      const u = await yoDoc();
+      if (u.activo !== true) throw new Error("Esta cuenta de la escuela todavía no está habilitada.");
+      if (u.rol !== "nino" || !u.kidId) throw new Error("Para guardar la clase hace falta la cuenta de la escuela del chico (no la de un adulto ni la de la casa).");
+      const n = await fs.getDoc(fs.doc(db, "ninos", u.kidId));
+      return { kidId: u.kidId, alias: n.exists() ? n.data().alias || "" : "" };
+    },
+    /** 1.8 · Si hoy hay programada una ficha de música para este chico: { asignadaId, fichaId, fichaVersion, titulo, modalidad }; si no, null. */
+    async musicaDeHoy(fecha, kidId) {
+      const s = await fs.getDoc(fs.doc(db, "asignadas", E.idAsignada(fecha, kidId))); if (!s.exists()) return null;
+      const a = s.data(), mod = Object.entries(E.MUSICA.modalidades).find(([, m]) => m.ficha === a.fichaId);
+      if (a.area !== "art" && !mod) return null;
+      return { asignadaId: s.id, fichaId: a.fichaId, fichaVersion: a.fichaVersion || null, titulo: a.titulo || "", modalidad: mod ? mod[0] : null };
+    },
+    /** 1.8 · «Terminé la clase» en BandoMaps: un `trabajo` de tipo `musica` (área Música y arte) a nombre del chico, ligado a la ficha de la propuesta
+     *  —o a la de hoy, si hay una de música programada—. `musica` = { modalidad, instrumento, herramientas, ejercicios, canciones, inicio, fin } (`docMusica`).
+     *  Se sella esa noche con las demás evidencias. Devuelve el id. */
+    async registrarClase({ fecha, minutos, comentario = "", autoeval, musica }) {
+      const yo = await this.miChico(), q = await quien();
+      const mod = E.MUSICA.modalidades[musica && musica.modalidad]; if (!mod) throw new Error("Elegí qué propuesta fue.");
+      const hoy = await this.musicaDeHoy(fecha, yo.kidId).catch(() => null);
+      const deHoy = hoy && (!hoy.modalidad || hoy.modalidad === musica.modalidad) ? hoy : null;
+      const asignada = { kidId: yo.kidId, fecha, id: deHoy ? deHoy.asignadaId : undefined, fichaId: deHoy ? deHoy.fichaId : mod.ficha, fichaVersion: deHoy ? deHoy.fichaVersion || undefined : undefined, area: "art" };
+      const t = E.docTrabajo({ asignada, tipo: "musica", titulo: (deHoy && deHoy.titulo) || "Música · " + mod.nombre, enunciado: [], respuesta: { texto: comentario }, minutos, autoeval, area: "art", musica }, q);
+      const r = await fs.addDoc(fs.collection(db, "trabajos"), t);
+      return r.id;
+    },
     /** Avisa si hay una sesión de la escuela (`{ mail }`) o no (`null`). Devuelve con qué dejar de escuchar. */
     estado: (cb) => au.onAuthStateChanged(auth, (u) => cb(u ? { mail: u.email || "" } : null)),
     entrar: (mail, clave) => au.signInWithEmailAndPassword(auth, mail, clave),

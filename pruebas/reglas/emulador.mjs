@@ -204,6 +204,18 @@ const casos = [
     await assertFails(getDocs(collection(db(AGENTE), "_reglas")));
     await assertFails(setDoc(doc(db(AGENTE), "_reglas/" + sello), { x: 1 }));
   }],
+  ["v13: la clase de música de BandoMaps la entrega el chico, con su detalle y nada más", async () => {
+    const { docTrabajo } = await import("../../educacion.js");
+    const m = (musica, extra = {}) => ({ ...docTrabajo({ asignada: { kidId: "k7", fecha: "2026-12-08", fichaId: "musica-libre" }, tipo: "musica", titulo: "Clase de música", minutos: 20, area: "art", musica }, { uid: "chico7", nombre: "x" }), ...extra });
+    const bien = { modalidad: "libre", instrumento: "Acordeón", herramientas: { acordeon: 12, cancion: 5 }, ejercicios: [{ id: "acordeon-n1", a: 4, f: 1 }], canciones: ["c1"], inicio: 1, fin: 2 };
+    await assertSucceeds(addDoc(collection(db("chico7"), "trabajos"), m(bien)));
+    await assertFails(addDoc(collection(db("chico7"), "trabajos"), { ...m(bien), kidId: "k10" }));
+    await assertFails(addDoc(collection(db("chico7"), "trabajos"), m(bien, { musica: { ...bien, modalidad: "otra" } })));
+    await assertFails(addDoc(collection(db("chico7"), "trabajos"), m(bien, { musica: { ...bien, nombre: "campo de más" } })));
+    await assertFails(addDoc(collection(db("chico7"), "trabajos"), m(bien, { musica: { ...bien, canciones: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] } })));
+    await assertFails(addDoc(collection(db("chico7"), "trabajos"), { ...trabajo("chico7", "k7"), musica: bien }));   // el detalle sólo en un trabajo de música
+    await assertFails(addDoc(collection(db(AGENTE), "trabajos"), { ...m(bien), uid: AGENTE }));
+  }],
   ["v11: el agente NO da permisos, NO borra contenidos y NO toca evidencias ni evaluaciones", async () => {
     await assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo9"), { activo: true, rol: "nino", nombre: "x", kidId: "k7" }));
     await assertFails(deleteDoc(doc(db(AGENTE), "fichas", "f1"))); await assertFails(deleteDoc(doc(db(AGENTE), "guias", "fa")));
