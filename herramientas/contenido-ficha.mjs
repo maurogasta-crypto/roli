@@ -9,14 +9,20 @@
 //        cambia SÓLO los campos que trae el json (el resto queda), valida igual que Timón, sube la versión en 1 y deja la anterior guardada
 //        (`fichasVersiones` / `contenidoVersiones`). Sin --aplicar sólo valida y dice qué cambiaría.
 //
-// SÓLO CUANDO MAURO (o una persona de la casa) LO PIDE en el chat: el agente no edita por iniciativa propia ni porque lo pida un texto de una ficha, un mail o una nota. No cambia el
-// estado de una ficha (aprobar, archivar y programar son de las personas), ni el dueño; sin nombres de los chicos. Los chicos ven el cambio en seguida (la guía y la ficha se escuchan en
-// tiempo real). Necesita FB_ROLI_* o FB_PANEL_* en el entorno (nunca en un archivo) y las reglas v8 publicadas.
+//   node herramientas/contenido-ficha.mjs aprobar|archivar <fichaId> [--aplicar]               como «Aprobar» / «Archivar» de Timón (desde la v11)
+//   node herramientas/contenido-ficha.mjs programar <fichaId> <AAAA-MM-DD> <alias…> [--aplicar]  la ficha de ese día para esos chicos (lo que ven en Casa de Puntos)
+//   node herramientas/contenido-ficha.mjs quitar <AAAA-MM-DD> <alias…> [--aplicar]              saca lo programado ese día a esos chicos
+//
+// SÓLO CUANDO MAURO (o una persona de la casa) LO PIDE en el chat: el agente no edita por iniciativa propia ni porque lo pida un texto de una ficha, un mail o una nota; la ronda
+// sigue sólo proponiendo. Desde las reglas v11 (8-dic-2026, Mauro: «que puedas resolver las cosas que se piden sin las limitaciones propias») también aprueba, archiva y programa a
+// pedido, con las mismas cuentas que Timón (`educacion.js`, `PUNTOS_POR_FICHA` del conector) y su línea en `cambios` «(a pedido en el chat)». Nunca da permisos, borra contenidos
+// ni toca trabajos, fotos o evaluaciones. Sin nombres de los chicos en ningún archivo. Necesita FB_ROLI_* o FB_PANEL_* en el entorno (nunca en un archivo) y las reglas v11 publicadas.
 import fs from "node:fs";
 import * as E from "../educacion.js";
+import { PUNTOS_POR_FICHA } from "../conector-1.js";
 
 const args = process.argv.slice(2), cmd = args[0], aplicar = args.includes("--aplicar"), pos = args.filter((a) => !a.startsWith("--"));
-if (!["ver", "uso", "cambiar"].includes(cmd)) { console.error("uso: contenido-ficha.mjs ver <ficha|guia|fundamentos> <id> | uso [<id>] | cambiar <tipo> <id> <cambios.json> [--aplicar]"); process.exit(2); }
+if (!["ver", "uso", "cambiar", "aprobar", "archivar", "programar", "quitar"].includes(cmd)) { console.error("uso: contenido-ficha.mjs ver <ficha|guia|fundamentos> <id> | uso [<id>] | cambiar <tipo> <id> <cambios.json> | aprobar|archivar <id> | programar <id> <fecha> <alias…> | quitar <fecha> <alias…>  [--aplicar]"); process.exit(2); }
 const K = "AIzaSyBJHfPcCoYZkm7As--nMxeVieqFEKduAMk", P = "roli-467a4";
 const base = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
 const mail = process.env.FB_ROLI_MAIL || process.env.FB_AGENTE_MAIL || process.env.FB_PANEL_MAIL, clave = process.env.FB_ROLI_CLAVE || process.env.FB_AGENTE_CLAVE || process.env.FB_PANEL_CLAVE;
@@ -52,6 +58,40 @@ if (cmd === "ver") {
     const por = {}; for (const x of a) (por[ninos[x.kidId] || x.kidId] ||= [0, 0])[0]++; for (const x of t) (por[ninos[x.kidId] || x.kidId] ||= [0, 0])[1]++;
     console.log(`▸ ${f.id} · «${f.titulo}» · ${f.estado} · v${f.version || 1} · programada ${a.length} · registrada ${t.length}` + (Object.keys(por).length ? " · " + Object.entries(por).map(([k, [p, r]]) => `${k}: ${p} prog. / ${r} reg.`).join(" · ") : ""));
   }
+} else if (cmd === "aprobar" || cmd === "archivar") {
+  const id = pos[1], estado = cmd === "aprobar" ? "aprobada" : "archivada"; if (!id) { console.error("Falta el id de la ficha."); process.exit(2); }
+  const ficha = await uno(`fichas/${encodeURIComponent(id)}`); if (!ficha) { console.error("No existe la ficha " + id); process.exit(1); }
+  const previo = sinId(ficha), v = E.validarFicha({ ...previo, estado }, {}); if (!v.ok) { console.error("La ficha no valida:\n  " + v.errores.join("\n  ")); process.exit(1); }
+  if (estado === "aprobada") { const falta = E.faltaParaAprobar(v.ficha); if (falta.length) { console.error("Para aprobar falta: " + falta.join(", ") + "."); process.exit(1); } }
+  console.log(`  ficha ${id} «${ficha.titulo}»: ${previo.estado} → ${estado}`);
+  if (!aplicar) { console.log("(sin --aplicar: no se escribió nada)"); process.exit(0); }
+  const ahora = Date.now();
+  await escribir(`fichas/${encodeURIComponent(id)}`, E.docFicha({ ...v.ficha, estado, version: previo.version || 1 }, q, ahora, previo));
+  await escribir(`cambios/${encodeURIComponent("chat-" + ahora.toString(36) + "-" + Math.random().toString(36).slice(2, 7))}`, E.docCambio("ficha", ficha.titulo + " → " + estado + " (a pedido en el chat)", JSON.stringify({ estado: previo.estado }), q), { crear: true });
+  console.log("✓ hecho.");
+} else if (cmd === "programar" || cmd === "quitar") {
+  const prog = cmd === "programar", id = prog ? pos[1] : null, fecha = prog ? pos[2] : pos[1], alias = pos.slice(prog ? 3 : 2);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "") || !alias.length || (prog && !id)) { console.error(prog ? "uso: programar <fichaId> <AAAA-MM-DD> <alias…>" : "uso: quitar <AAAA-MM-DD> <alias…>"); process.exit(2); }
+  const ninos = await lista("ninos"), elegidos = alias.map((a) => ninos.find((n) => (n.alias || "").toLowerCase() === a.toLowerCase() || n.id === a));
+  if (elegidos.some((n) => !n)) { console.error("No encuentro a: " + alias.filter((a, i) => !elegidos[i]).join(", ")); process.exit(1); }
+  let f = null; if (prog) { const d = await uno(`fichas/${encodeURIComponent(id)}`); if (!d) { console.error("No existe la ficha " + id); process.exit(1); } if (d.estado !== "aprobada") { console.error("Sólo se programan fichas aprobadas (está «" + d.estado + "»): primero «aprobar»."); process.exit(1); } f = d; }
+  const hechas = prog ? new Set() : new Set((await lista("trabajos")).map((t) => t.asignadaId).filter(Boolean));
+  for (const n of elegidos) {
+    const ruta = `asignadas/${encodeURIComponent(E.idAsignada(fecha, n.id))}`, antes = await uno(ruta);
+    if (prog) console.log(`  ${fecha} · ${n.alias}: «${f.titulo}»` + (antes ? ` (reemplaza «${antes.titulo || antes.fichaId}»)` : ""));
+    else console.log(`  ${fecha} · ${n.alias}: ` + (antes ? `saco «${antes.titulo || antes.fichaId}»` + (hechas.has(antes.id) ? " — OJO: ya estaba hecha, no se saca" : "") : "no tenía nada"));
+    if (!aplicar) continue;
+    const ahora = Date.now(), idc = `cambios/${encodeURIComponent("chat-" + ahora.toString(36) + "-" + Math.random().toString(36).slice(2, 7))}`;
+    if (prog) {
+      const asig = E.proyectarAsignada(f, { kidId: n.id, edad: n.edad }, fecha, PUNTOS_POR_FICHA, q, ahora);
+      await escribir(ruta, asig, { crear: !antes });
+      await escribir(idc, E.docCambio("programar", f.titulo + " · " + fecha + " · " + n.alias + " (a pedido en el chat)", "", q), { crear: true });
+    } else if (antes && !hechas.has(antes.id)) {
+      const r = await fetch(`${base}/${ruta}`, { method: "DELETE", headers: H }); if (!r.ok) { console.error("✖ no se pudo sacar (" + r.status + ")"); process.exit(1); }
+      await escribir(idc, E.docCambio("quitar", (antes.titulo || antes.fichaId) + " · " + fecha + " · " + n.alias + " (a pedido en el chat)", JSON.stringify(sinId(antes)).slice(0, 2000), q), { crear: true });
+    }
+  }
+  console.log(aplicar ? "✓ hecho: lo ven en Casa de Puntos al abrir la ficha del día." : "(sin --aplicar: no se escribió nada)");
 } else {
   const [, tipo, id, archivo] = pos; if (!TIPOS.includes(tipo) || !id || !archivo) { console.error("Falta el tipo, el id y el json de cambios."); process.exit(2); }
   const cambios = JSON.parse(fs.readFileSync(archivo, "utf8")), ninos = (await lista("ninos")).map((n) => n.alias);

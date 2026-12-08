@@ -66,10 +66,11 @@ t("las reglas: UID sólo como marcadores, deny por defecto, nadie edita, y ningu
   const us = reglas.match(/match \/usuarios\/\{uid\} \{([\s\S]*?)\n    \}/)[1];
   assert.ok(/allow create, update: if admin\(\) && \(esMauro\(\) \|\| uid != "TU-UID-ACA"\)/.test(us) && /allow delete: if admin\(\) && \(esMauro\(\) \|\| uid != "TU-UID-ACA"\)/.test(us), "usuarios: un admin no toca la ficha de Mauro");
   assert.ok(/function admin\(\)\s*\{ return esMauro\(\) \|\| \(activo\(\) && rol\(\) == 'admin'\); \}/.test(reglas), "admin() = Mauro o ficha activa con rol admin");
-  assert.ok(!/allow delete: if (?!admin\(\))/.test(reglas.replace(/allow delete: if false/g, "").replace(/(match \/asignadas\/\{id\}[\s\S]*?)allow delete: if adulto\(\);/, "$1")), "sólo un administrador borra (salvo «quitar» una asignada del cronograma, que es de los adultos)");
-  // v5: el agente completa sus fichas en revisión, sin aprobarlas
-  const fi = reglas.match(/match \/fichas\/\{id\} \{([\s\S]*?)\n    \}/)[1];
-  assert.ok(/allow update: if esAgente\(\) && resource\.data\.uid == request\.auth\.uid\s*&& resource\.data\.estado in \['borrador', 'revision'\] && request\.resource\.data\.estado == resource\.data\.estado/.test(fi) && !/affectedKeys\(\)\.hasOnly\([^)]*'estado'/.test(fi), "fichas: el agente completa las suyas sin cambiarles el estado");
+  assert.ok(!/allow delete: if (?!admin\(\))/.test(reglas.replace(/allow delete: if false/g, "").replace(/(match \/asignadas\/\{id\}[\s\S]*?)allow delete: if edita\(\);/, "$1")), "sólo un administrador borra (salvo «quitar» una asignada del cronograma, que es de quien edita)");
+  // v11: el agente edita como un adulto (a pedido en el chat), pero no da permisos, no borra y no toca las evidencias
+  assert.ok(/function edita\(\)\s*\{ return adulto\(\) \|\| esAgente\(\); \}/.test(reglas), "edita() = adulto() || esAgente()");
+  assert.ok(!/esAgente|edita\(\)/.test(reglas.match(/match \/usuarios\/\{uid\} \{([\s\S]*?)\n    \}/)[1].replace(/allow read[^;]*;/g, "")), "usuarios: el agente no da permisos");
+  for (const c of ["trabajos", "fotos", "evaluaciones"]) { const b = reglas.match(new RegExp("match /" + c + "/\\{id\\} \\{([\\s\\S]*?)\\n    \\}"))[1]; assert.ok(!/edita\(\)|esAgente\(\)/.test(b.replace(/allow read[^;]*;/g, "")), c + ": el agente no las crea ni las toca"); }
 });
 t("el SDK sólo se toca en firebase-init.js, diferido, y es el proyecto roli-467a4", () => {
   assert.ok(!/from\s+["']https:\/\/www\.gstatic/.test(html) && !/gstatic/.test(html), "roli.html toca gstatic");
@@ -233,7 +234,7 @@ const llaves = (c) => [...(bloque(c).match(/keys\(\)\.hasOnly\(\[([^\]]*)\]/) ||
 for (const c of ["asignadas", "trabajos", "fotos"]) { const l = llaves(c); ok_(l.length > 0 && !l.includes("objetivos") && !l.includes("clave"), c + ": sus campos no incluyen objetivos ni clave"); }
 ok_(!/esNino\(\)|esDe\(/.test(["fichas", "evaluaciones", "objetivos", "programa", "programaVersiones", "proyectos", "decisiones", "cambios", "fichasVersiones", "carpetas"].map(bloque).join("")), "el chico no lee fichas, evaluaciones, objetivos, programa, proyectos, decisiones, cambios ni carpetas");
 ok_(!/esAgente\(\)/.test(["asignadas", "trabajos", "fotos", "evaluaciones", "programaVersiones"].map((c) => bloque(c).split("\n").filter((l) => /allow (create|update|delete)/.test(l) || /^\s+(&&|\|\|)/.test(l)).join("\n")).join("")), "el agente no crea ni cambia asignadas, trabajos, fotos, evaluaciones ni versiones del programa");
-ok_(/esAgente\(\) && request\.resource\.data\.estado in \['borrador', 'revision'\]/.test(bloque("fichas")), "el agente sólo propone fichas (borrador o revisión)");
+ok_(/allow create: if mio\(\) && ahora\(\)\s*&& edita\(\)/.test(bloque("fichas")) && /allow delete: if admin\(\);/.test(bloque("fichas")), "fichas: las crea quien edita (adulto o agente a pedido, v11); borrar, sólo un administrador");
 for (const c of ["trabajos", "fotos", "evaluaciones", "cambios", "fichasVersiones", "programaVersiones", "carpetas", "_historial"]) ok_(/allow update(, delete)?: if false/.test(bloque(c)) || /allow update: if false/.test(bloque(c)), c + ": no se edita");
 ok_(/allow create: if escribe\(\)/.test(bloque("_historial")), "_historial lo escribe Mauro o el agente");
 ok_(new RegExp("datos\\.size\\(\\) <= " + E.FOTO.max + ";").test(bloque("fotos")), "foto: el tope de la regla es el del código (" + E.FOTO.max + " caracteres)");
@@ -309,7 +310,7 @@ ok_(!("OBJETIVOS" in E) && !/Lectura fluida|Fracciones, decimales y porcentajes|
 ok_(!/semilla-fichas|fetch\(/.test(leerR("padres.js") + leerR("fichas.js")), "las pantallas no traen contenido de archivos públicos");
 ok_(sub(E.docPrograma({ orientacion: "o", documento: "# P" }, who), "programa") && sub(E.docProgramaVersion({ version: 2, documento: "# P" }, who), "programaVersiones"), "docPrograma y docProgramaVersion ⊆ regla");
 let e3 = false; try { E.docPrograma({ documento: "x".repeat(E.DOCUMENTO_MAX + 1) }, who); } catch { e3 = true; } ok_(e3 && /documento\.size\(\) <= 200000/.test(bloque("programa")) && E.DOCUMENTO_MAX === 200000, "el programa tiene el mismo tope en el código y en la regla");
-ok_(/allow update: if adulto\(\)/.test(bloque("programa")) && /esAgente\(\) && resource == null/.test(bloque("objetivos")), "el agente siembra lo que falta, nunca cambia el programa ni un objetivo");
+ok_(/allow update: if edita\(\)/.test(bloque("programa")) && /allow create, update: if edita\(\)/.test(bloque("objetivos")) && /allow delete: if admin\(\);/.test(bloque("objetivos")), "programa y objetivos: los cambia quien edita (v11, el agente a pedido); borrar, sólo un administrador");
 ok_(/allow update, delete: if false/.test(bloque("programaVersiones")), "programaVersiones: no se edita");
 const md = E.mdAHtml("# T <script>\n| a | b |\n|---|---|\n| <img src=x onerror=y> | **n** |\n- [ ] uno\n> cita");
 ok_(!/<script|<img/.test(md) && /<table>/.test(md) && /<b>n<\/b>/.test(md) && /<li>uno<\/li>/.test(md), "el programa se muestra escapado (markdown seguro)");

@@ -87,31 +87,33 @@ const casos = [
   ["un adulto evalúa", () => assertSucceeds(addDoc(collection(db("adulto"), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [{ codigo: "MAT7-1", texto: "t", logro: 2 }], comentario: "", uid: "adulto", por: "A", creado: 1 }))],
   ["un adulto programa una ficha del día", () => assertSucceeds(setDoc(doc(db("adulto"), "asignadas", "2026-12-08_k7"), { kidId: "k7", fecha: "2026-12-08", fichaId: "f1", fichaVersion: 1, titulo: "t", area: "mat", items: ["a"], img: "", roli: { mision: "", comandos: [], nota: "" }, puntos: 2, uid: "adulto", por: "A", creado: 1 }))],
   ["una asignada no puede llevar la clave", () => assertFails(setDoc(doc(db("adulto"), "asignadas", "2026-12-09_k7"), { kidId: "k7", fecha: "2026-12-09", items: ["a"], puntos: 2, clave: "x", uid: "adulto", creado: 1 }))],
-  // ── el agente propone ──
+  // ── el agente: desde la v11 edita los contenidos como un adulto (a pedido en el chat); no da permisos, no borra, no toca evidencias ni evaluaciones ──
   ["el agente lee todo", async () => { await assertSucceeds(getDoc(doc(db(AGENTE), "fichas", "f1"))); await assertSucceeds(getDocs(collection(db(AGENTE), "trabajos"))); await assertSucceeds(getDocs(collection(db(AGENTE), "partidas"))); }],
   ["el agente propone una ficha en revisión", () => assertSucceeds(addDoc(collection(db(AGENTE), "fichas"), ficha(AGENTE, "revision")))],
-  ["el agente NO crea una ficha aprobada", () => assertFails(addDoc(collection(db(AGENTE), "fichas"), ficha(AGENTE, "aprobada")))],
-  ["el agente NO programa, NO evalúa y NO crea trabajos", async () => {
-    await assertFails(setDoc(doc(db(AGENTE), "asignadas", "2026-12-10_k7"), { kidId: "k7", fecha: "2026-12-10", items: ["a"], puntos: 2, uid: AGENTE, creado: 1 }));
+  ["v11: el agente crea una ficha aprobada, pero no a nombre de otro", async () => { await assertSucceeds(addDoc(collection(db(AGENTE), "fichas"), ficha(AGENTE, "aprobada"))); await assertFails(addDoc(collection(db(AGENTE), "fichas"), ficha(MAURO, "aprobada"))); }],
+  ["v11: el agente programa y quita una ficha del día; NO evalúa ni crea trabajos", async () => {
+    await assertSucceeds(setDoc(doc(db(AGENTE), "asignadas", "2026-12-10_k7"), { kidId: "k7", fecha: "2026-12-10", fichaId: "f1", fichaVersion: 1, titulo: "t", area: "mat", items: ["a"], img: "", roli: { mision: "", comandos: [], nota: "" }, puntos: 2, uid: AGENTE, por: "Claude", creado: 1 }));
+    await assertFails(setDoc(doc(db(AGENTE), "asignadas", "2026-12-11_k7"), { kidId: "k7", fecha: "2026-12-10", items: ["a"], puntos: 2, uid: AGENTE, creado: 1 }));
+    await assertSucceeds(deleteDoc(doc(db(AGENTE), "asignadas", "2026-12-10_k7")));
     await assertFails(addDoc(collection(db(AGENTE), "evaluaciones"), { trabajoId: "t1", kidId: "k7", objetivos: [], comentario: "", uid: AGENTE, por: "C", creado: 1 }));
     await assertFails(addDoc(collection(db(AGENTE), "trabajos"), trabajo(AGENTE, "k7"))); }],
-  ["el agente NO edita una ficha", () => assertFails(updateDoc(doc(db(AGENTE), "fichas", "f1"), { estado: "aprobada" }))],
+  ["v11: el agente aprueba una ficha en revisión de un adulto", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "fichas", "fr"), ficha("adulto", "revision"))); await assertSucceeds(updateDoc(doc(db(AGENTE), "fichas", "fr"), { estado: "aprobada" })); }],
   // ── v4: los contenidos viven en la base; el agente siembra sin pisar; fotos reducidas ──
   ["el agente siembra el programa si no existe", () => assertSucceeds(setDoc(doc(db(AGENTE), "programa", "general"), { orientacion: "", documento: "# Programa", lineas: {}, version: 1, uid: AGENTE, por: "Claude", actualizado: 1 }))],
-  ["el agente NO cambia el programa que ya está", () => assertFails(setDoc(doc(db(AGENTE), "programa", "general"), { orientacion: "", documento: "# Otro", lineas: {}, version: 2, uid: AGENTE, por: "Claude", actualizado: 2 }))],
+  ["v11: el agente cambia el programa que ya está (a pedido)", () => assertSucceeds(setDoc(doc(db(AGENTE), "programa", "general"), { orientacion: "", documento: "# Otro", lineas: {}, version: 2, uid: AGENTE, por: "Claude", actualizado: 2 }))],
   ["un adulto edita el programa", () => assertSucceeds(setDoc(doc(db("adulto"), "programa", "general"), { orientacion: "o", documento: "# Programa v2", lineas: {}, version: 2, uid: "adulto", por: "A", actualizado: 2 }))],
   ["un programa de más de 200.000 letras no entra", () => assertFails(setDoc(doc(db("adulto"), "programa", "general"), { orientacion: "", documento: "x".repeat(200001), lineas: {}, version: 3, uid: "adulto", por: "A", actualizado: 3 }))],
   ["un chico y un colaborador NO leen el programa", async () => { await assertFails(getDoc(doc(db("chico7"), "programa", "general"))); await assertFails(getDoc(doc(db("colab"), "programa", "general"))); }],
   ["cada versión del programa queda y no se edita", async () => { const r = await assertSucceeds(addDoc(collection(db("adulto"), "programaVersiones"), { version: 2, documento: "# v2", uid: "adulto", por: "A", creado: 1 })); await assertFails(updateDoc(doc(db("adulto"), "programaVersiones", r.id), { documento: "otro" })); }],
   ["el agente siembra un objetivo que falta", () => assertSucceeds(setDoc(doc(db(AGENTE), "objetivos", "LEN7-1"), { codigo: "LEN7-1", linea: "LEN", edad: 7, texto: "t", equivalencias: { uy: "", br: "", ar: "" }, activo: true, uid: AGENTE, actualizado: 1 }))],
-  ["el agente NO pisa un objetivo que ya está", () => assertFails(setDoc(doc(db(AGENTE), "objetivos", "MAT7-1"), { codigo: "MAT7-1", linea: "MAT", edad: 7, texto: "otro", equivalencias: { uy: "", br: "", ar: "" }, activo: true, uid: AGENTE, actualizado: 1 }))],
+  ["v11: el agente corrige un objetivo que ya está (a pedido)", () => assertSucceeds(setDoc(doc(db(AGENTE), "objetivos", "MAT7-1"), { codigo: "MAT7-1", linea: "MAT", edad: 7, texto: "otro", equivalencias: { uy: "", br: "", ar: "" }, activo: true, uid: AGENTE, actualizado: 1 }))],
   ["una foto reducida (≤120.000) entra; una sin reducir, no", async () => {
     const f = (n) => ({ kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:image/jpeg;base64," + "A".repeat(n), uid: "chico7", por: "k", creado: 1 });
     await assertSucceeds(addDoc(collection(db("chico7"), "fotos"), f(100000))); await assertFails(addDoc(collection(db("chico7"), "fotos"), f(130000))); }],
   ["un trabajo lleva hasta 6 fotos, no 7", async () => { await assertSucceeds(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6"] }))); await assertFails(addDoc(collection(db("chico7"), "trabajos"), trabajo("chico7", "k7", { fotos: ["1", "2", "3", "4", "5", "6", "7"] }))); }],
   // ── v5: las misiones de «Roli va a la escuela» viven en la base ──
   ["el agente siembra una misión que falta (con referencia y orden)", () => assertSucceeds(setDoc(doc(db(AGENTE), "misiones", "nueva"), mision(AGENTE)))],
-  ["el agente NO pisa una misión que ya está", () => assertFails(setDoc(doc(db(AGENTE), "misiones", "m1"), mision(AGENTE)))],
+  ["v11: el agente corrige una misión que ya está (a pedido)", () => assertSucceeds(setDoc(doc(db(AGENTE), "misiones", "m1"), mision(AGENTE)))],
   ["un adulto edita una misión; un colaborador y un chico, no", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "misiones", "m1"), mision("adulto"))); await assertFails(setDoc(doc(db("colab"), "misiones", "m1"), mision("colab"))); await assertFails(setDoc(doc(db("chico7"), "misiones", "m1"), mision("chico7"))); }],
   ["el colaborador lee las misiones; sin cuenta, no", async () => { await assertSucceeds(getDocs(collection(db("colab"), "misiones"))); await assertFails(getDocs(collection(db(null), "misiones"))); }],
   ["una misión con un campo de más no entra", () => assertFails(setDoc(doc(db("adulto"), "misiones", "m2"), { ...mision("adulto"), clave: "x" }))],
@@ -122,8 +124,8 @@ const casos = [
   ["un admin borra; un adulto, no", async () => { await assertFails(deleteDoc(doc(db("adulto"), "partidas", "p1"))); await assertSucceeds(deleteDoc(doc(db("mama"), "partidas", "p1"))); }],
   // ── v5: el agente completa SUS fichas en revisión ──
   ["el agente completa una ficha suya en revisión", () => assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "revision"), objetivos: ["MAT7-1"], clave: "64 - 25 = 39", actualizado: 2 }))],
-  ["el agente no aprueba su ficha", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "aprobada"), actualizado: 3 }))],
-  ["el agente no toca la ficha de otro ni una aprobada", async () => { await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), clave: "x" })); await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), clave: "x" })); }],
+  ["v11: el agente aprueba su ficha", () => assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "aprobada"), actualizado: 3 }))],
+  ["v11: el agente edita la ficha de otro (sin cambiarle el dueño) y crea una aprobada", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), clave: "x" })); await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(AGENTE, "revision"), clave: "y" })); await assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), clave: "x" })); }],
   ["el agente no cambia de dueño ni la fecha de creación", () => assertFails(setDoc(doc(db(AGENTE), "fichas", "fa"), { ...ficha(AGENTE, "revision"), por: "otro", creado: 5 }))],
   // ── v5: la sesión de la casa (el aparato de los chicos, como Casa de Puntos) ──
   ["la casa ve la ficha del día de los dos chicos y sus niños", async () => { await assertSucceeds(getDoc(doc(db("casa"), "asignadas", "2026-12-07_k7"))); await assertSucceeds(getDoc(doc(db("casa"), "asignadas", "2026-12-07_k10"))); await assertSucceeds(getDocs(query(collection(db("casa"), "asignadas"), where("kidId", "==", "k10")))); await assertSucceeds(getDocs(collection(db("casa"), "ninos"))); }],
@@ -136,39 +138,38 @@ const casos = [
   ["el pedido no entra con un campo de más, sin chicos, ya «lista» o con un adjunto gigante", async () => { await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p2"), { ...pedido("adulto"), clave: "x" })); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p2"), pedido("adulto", { para: [] }))); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p2"), pedido("adulto", { estado: "lista" }))); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p1", "adjuntos", "a2"), { nombre: "g", tipo: "x", datos: "x".repeat(600001), uid: "adulto", creado: 1 })); }],
   ["v9: un pedido puede ser de «Música y arte»; un área inventada no entra", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p7"), pedido("adulto", { area: "art" }))); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p6"), pedido("adulto", { area: "xyz" }))); }],
   ["el agente lee el pedido y sus adjuntos; la casa y un chico no", async () => { await assertSucceeds(getDoc(doc(db(AGENTE), "pedidosFichas", "p1"))); await assertSucceeds(getDocs(collection(db(AGENTE), "pedidosFichas", "p1", "adjuntos"))); await assertFails(getDoc(doc(db("casa"), "pedidosFichas", "p1"))); await assertFails(getDoc(doc(db("chico7"), "pedidosFichas", "p1"))); }],
-  ["el agente sólo marca el pedido como listo con su ficha; no cambia lo que se pidió ni lo crea", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "pedidosFichas", "p1"), pedido("adulto", { estado: "lista", fichaId: "f9", nota: "armada", actualizado: 2 }))); await assertFails(setDoc(doc(db(AGENTE), "pedidosFichas", "p3"), pedido(AGENTE))); }],
+  ["el agente marca el pedido como listo con su ficha y (v11) crea uno a pedido; no lo crea a nombre de otro", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "pedidosFichas", "p1"), pedido("adulto", { estado: "lista", fichaId: "f9", nota: "armada", actualizado: 2 }))); await assertSucceeds(setDoc(doc(db(AGENTE), "pedidosFichas", "p3"), pedido(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "pedidosFichas", "p8"), pedido("adulto"))); }],
   ["el agente no cambia el tema de un pedido", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p4"), pedido("adulto"))); await assertFails(setDoc(doc(db(AGENTE), "pedidosFichas", "p4"), pedido("adulto", { tema: "otra cosa", estado: "lista", actualizado: 2 }))); }],
   ["un adulto descarta un pedido que sigue pedido; no lo edita", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p4"), pedido("adulto", { estado: "descartada", actualizado: 2 }))); await assertSucceeds(setDoc(doc(db("adulto"), "pedidosFichas", "p5"), pedido("adulto"))); await assertFails(setDoc(doc(db("adulto"), "pedidosFichas", "p5"), pedido("adulto", { tema: "otro" }))); }],
   // ── v7: la guía completa de cada ficha ──
   ["un adulto escribe la guía de una ficha y le suma una foto", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), guia("adulto"))); await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "a.jpg", datos: "data:image/jpeg;base64,AA", uid: "adulto", creado: 1 })); }],
   ["la casa y un chico leen la guía y sus fotos; sin cuenta y un colaborador, no", async () => { for (const u of ["casa", "chico7", "adulto"]) { await assertSucceeds(getDoc(doc(db(u), "guias", "fa"))); await assertSucceeds(getDoc(doc(db(u), "guias", "fa", "imagenes", "i1"))); } await assertFails(getDoc(doc(db(null), "guias", "fa"))); await assertFails(getDoc(doc(db("colab"), "guias", "fa"))); }],
   ["la casa y un chico no escriben guías", async () => { for (const u of ["casa", "chico7"]) await assertFails(setDoc(doc(db(u), "guias", "fx"), guia(u))); }],
-  ["el agente propone la guía de una ficha en revisión o aprobada, no la de una archivada ni la cambia sin subir la versión", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "fzz"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
+  ["v11: el agente escribe y edita guías como un adulto, sin cambiarles el dueño", async () => { await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), guia(AGENTE))); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia("adulto"), intro: "otra", actualizado: 5 })); await assertFails(setDoc(doc(db(AGENTE), "guias", "fa"), { ...guia(AGENTE), intro: "mía", actualizado: 6 })); await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2", "imagenes", "i1"), { nombre: "a", datos: "data:x", uid: AGENTE, creado: 1 })); }],
   ["un adulto edita la guía sin cambiar de dueño; una foto no se edita ni entra gigante", async () => { await assertSucceeds(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("adulto"), intro: "nueva", version: 2, actualizado: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa"), { ...guia("otro"), version: 3 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i1"), { nombre: "b", datos: "x", uid: "adulto", creado: 2 })); await assertFails(setDoc(doc(db("adulto"), "guias", "fa", "imagenes", "i9"), { nombre: "g", datos: "x".repeat(200001), uid: "adulto", creado: 1 })); }],
-  ["fundamentos: un adulto los escribe y los edita; el agente los propone sólo de una ficha viva (no archivada); la casa y los chicos ni los leen", async () => {
+  ["fundamentos: un adulto y (v11) el agente los escriben y los editan; la casa y los chicos ni los leen", async () => {
     await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), fund("adulto")));
     await assertSucceeds(setDoc(doc(db("adulto"), "fundamentos", "fa"), { ...fund("adulto"), enfoque: "otro", version: 2, actualizado: 3 }));
     await assertSucceeds(getDoc(doc(db("adulto"), "fundamentos", "fa"))); await assertSucceeds(getDoc(doc(db(AGENTE), "fundamentos", "fa")));
     for (const u of ["casa", "chico7"]) { await assertFails(getDoc(doc(db(u), "fundamentos", "fa"))); await assertFails(setDoc(doc(db(u), "fundamentos", "fx"), fund(u))); }
-    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), fund(AGENTE))); await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fzz"), fund(AGENTE)));
-    await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "cambiado", actualizado: 9 }));
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), fund(AGENTE)));
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "cambiado", actualizado: 9 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa"), { ...fund(AGENTE), enfoque: "de otro dueño", actualizado: 9 }));
   }],
   ["unos fundamentos sin enfoque, sin orientaciones o con un campo de más no entran", async () => {
     await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), enfoque: "" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), orientaciones: [] }));
     await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), clave: "x" })); await assertFails(setDoc(doc(db("adulto"), "fundamentos", "fz"), { ...fund("adulto"), objetivos: [1, 2, 3, 4] }));
   }],
-  ["v8: el agente edita (si se lo piden) una guía y unos fundamentos ya guardados subiendo la versión en 1, sin cambiar dueño; de a dos versiones no", async () => {
+  ["v8/v11: el agente edita una guía y unos fundamentos ya guardados sin cambiar dueño", async () => {
     await assertSucceeds(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia(AGENTE), intro: "editada", version: 2, actualizado: 4 }));
-    await assertFails(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia(AGENTE), intro: "salto", version: 4, actualizado: 5 }));
     await assertFails(setDoc(doc(db(AGENTE), "guias", "fa2"), { ...guia("otro"), version: 3, actualizado: 5 }));
     await assertSucceeds(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "mejor", version: 2, actualizado: 4 }));
-    await assertFails(setDoc(doc(db(AGENTE), "fundamentos", "fa2"), { ...fund(AGENTE), enfoque: "x", version: 2, actualizado: 5 }));
   }],
-  ["v8: el agente edita el contenido de una ficha aprobada (no su estado ni su dueño) subiendo la versión en 1 y deja la anterior en fichasVersiones", async () => {
+  ["v8/v11: el agente edita el contenido y el estado de una ficha (no su dueño ni su fecha) y deja la anterior en fichasVersiones", async () => {
     await assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), titulo: "otro título", version: 2, actualizado: 5 }));
-    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), titulo: "otro", version: 2, actualizado: 6 }));
-    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fb"), { ...ficha(MAURO, "revision"), titulo: "x", version: 2, actualizado: 6, por: "otro" }));
-    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fzz"), { ...ficha(AGENTE, "archivada"), titulo: "x", version: 2, actualizado: 6 }));
+    await assertSucceeds(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "archivada"), titulo: "otro", version: 3, actualizado: 6 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(MAURO, "aprobada"), titulo: "x", version: 4, actualizado: 7 }));
+    await assertFails(setDoc(doc(db(AGENTE), "fichas", "fc"), { ...ficha(AGENTE, "aprobada"), titulo: "x", version: 4, actualizado: 7, creado: 99 }));
     await assertSucceeds(addDoc(collection(db(AGENTE), "fichasVersiones"), { fichaId: "fc", version: 1, contenido: { titulo: "t" }, uid: AGENTE, creado: 1 }));
   }],
   ["v8: contenidoVersiones guarda la versión anterior de una guía o fundamentos; sólo se crea, la leen adultos y agente", async () => {
@@ -194,6 +195,11 @@ const casos = [
   ["v10: el agente sólo completa el anclaje en Bitcoin; la lista, la huella y el sello RFC 3161 no cambian", async () => { await assertSucceeds(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [{ cal: "c", nonce: "n", resp: "otra", completo: true }], otsEstado: "bitcoin", actualizado: 2 })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { manifiesto: "otra lista" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { tsr: "otro" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [] })); await assertFails(updateDoc(doc(db(MAURO), "sellos", "s1"), { otsEstado: "pendiente" })); }],
   ["v10: nadie borra un sello, ni Mauro", async () => { await assertFails(deleteDoc(doc(db(MAURO), "sellos", "s1"))); await assertFails(deleteDoc(doc(db(AGENTE), "sellos", "s1"))); }],
   // ── borrar ──
+  ["v11: el agente NO da permisos, NO borra contenidos y NO toca evidencias ni evaluaciones", async () => {
+    await assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo9"), { activo: true, rol: "nino", nombre: "x", kidId: "k7" }));
+    await assertFails(deleteDoc(doc(db(AGENTE), "fichas", "f1"))); await assertFails(deleteDoc(doc(db(AGENTE), "guias", "fa")));
+    await assertFails(addDoc(collection(db(AGENTE), "fotos"), { kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:x", uid: AGENTE, por: "C", creado: 1 }));
+  }],
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],
 ];
