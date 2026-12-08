@@ -10,6 +10,8 @@
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
 | `roli_misiones.html` | Las misiones de los niveles (estática) |
 | `armar.html` | **Armar y revisar a Roli** (estática, armar-2): sobre **fotos reales del robot** (`armar/`, sin los datos de la cámara), un paso por cable con la foto de dónde sale y adónde llega, para que lo siga un chico de 10 años; lo que ya está (los puentes de alimentación, el servo desde el L298N), la laptop, aislar la falla de carga, cada cable con su prueba, el medidor de batería dibujado bien y mal (con la medición que delata el error del 5-dic), la laptop y cargar el programa. Sección «🔧 Armar a Roli» de la app de los padres |
+| `calibrar-distancia.html` | **Medir las ruedas** (estática, distancia-1): los 22 agujeros de cada disco, cómo medir los mm por agujero con una cinta, `calibrar ruedas`, `avanzar 50` y la bocina; con calculadoras |
+| `cargar-baterias.html` | **Cambiar y cargar las baterías** (estática, baterias-1): el cargador casero con su foto, **negativo en el cable negro y positivo en el rojo**, las luces apagadas = cargada; el programa avisa «BATERIA BAJA» al arrancar |
 | `roli_escuela.html` | «Roli va a la escuela»: con login, lee las misiones de `misiones/` (se editan en padres → Roli) |
 | `educacion.js` · `registro.js` | La lógica de la escuela y la de Roli, sin DOM ni red |
 | `acceso.js` · `firebase-init.js` | La puerta común (login y ficha `usuarios/`) · el único contacto con el SDK |

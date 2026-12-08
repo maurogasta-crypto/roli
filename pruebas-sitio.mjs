@@ -435,12 +435,12 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   for (const f of ["roli.html", "jugar.html", "fichas.html"]) ok_(!/rel="manifest"/.test(leerR(f)), f + " es una sección o una vista, no una app aparte");
   const menu = leerR("menu.js");
   ok_(!/firebase|localStorage|sessionStorage|fetch\(/i.test(menu), "menu.js no toca Firebase, ni guarda, ni pide nada");
-  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html", "armar.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
+  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
   ok_(menu.includes('"fichas.html"'), "la barra lleva la vista del chico");
   ok_(shell.includes("menu.js") && shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "menu.js está en SHELL y todo lo de SHELL existe");
   ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
   ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
-  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
+  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
 // La guía de armado (armar.html, 5-dic-2026): sus pines son los del programa (MAPA_PINES 1), el medidor de batería se dibuja BIEN y MAL
 // (el error del 4/5-dic: A2 en una punta de la tira), y la prueba de componentes que ofrece existe y usa los mismos pines.
 { const g = leerR("armar.html"), ino = leerR("firmware/roli_programa.ino"), test = leerR("firmware/roli_test_componentes/roli_test_componentes.ino");
@@ -463,6 +463,25 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const fotos = [...new Set([...g.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]))];
   ok_(fotos.length >= 6 && fotos.every((f) => fs.existsSync(new URL("./armar/" + f + ".jpg", import.meta.url))), "armar.html: las " + fotos.length + " fotos que usa están en armar/");
   ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
+// La guía de las baterías (cargar-baterias.html, 8-dic-2026): lo que el programa avisa al arrancar y la polaridad del cargador.
+{ const g = leerR("cargar-baterias.html"), ino = leerR("firmware/roli_programa.ino"), d = leerR("calibrar-distancia.html");
+  ok_(/NEGATIVO[\s\S]{0,40}cable NEGRO/i.test(g.replace(/<[^>]+>/g, "")) && /POSITIVO[\s\S]{0,40}cable ROJO/i.test(g.replace(/<[^>]+>/g, "")), "cargar-baterias.html: negativo en el cable negro, positivo en el rojo");
+  ok_(/luces se apagan/.test(g) && g.includes("armar/cargador.jpg") && fs.existsSync(new URL("armar/cargador.jpg", import.meta.url)), "cargar-baterias.html: dice que al apagarse las luces esta cargada y trae la foto del cargador");
+  ok_(/void avisoBateriaBaja/.test(ino) && /avisoBateriaBaja\(\);/.test(ino) && ino.includes("NEGATIVO (-) en el cable NEGRO") && ino.includes("POSITIVO (+) en el cable ROJO") && ino.includes("cargar-baterias.html"), "firmware: avisa bateria baja al arrancar, con la polaridad, y nombra la guia");
+  ok_(d.includes("ruedas oir") && d.includes("<code>bocina") && d.includes("cargar-baterias.html") && /"ruedas oir"/.test(ino) && /"bocina"/.test(ino), "calibrar-distancia.html explica la bocina (bocina, ruedas oir) y manda a cargar baterias");
+  ok_(!/localStorage|sessionStorage|firebase/i.test(g), "cargar-baterias.html no guarda nada ni toca la base"); }
+// La guía de las ruedas (calibrar-distancia.html, 8-dic-2026): los agujeros del disco y los pines son los del programa, y las órdenes que enseña existen en el firmware.
+{ const g = leerR("calibrar-distancia.html"), ino = leerR("firmware/roli_programa.ino"), cab = leerR("docs/CABLEADO.md");
+  const ranuras = (ino.match(/disco de (\d+) ranuras/) || [])[1];
+  ok_(ranuras === "22" && g.includes("<b>" + ranuras + " por vuelta de rueda</b>") && new RegExp(ranuras + " ranuras").test(cab), "calibrar-distancia.html: los " + ranuras + " agujeros del disco son los del programa y los de CABLEADO.md");
+  const pin = (n) => (ino.match(new RegExp(n + " = (\\d+)")) || [])[1];
+  ok_(g.includes('<span class="pin">' + pin("ENC_IZQ") + '</span>') && g.includes('<span class="pin">' + pin("ENC_DER") + '</span>'), "calibrar-distancia.html: los encoders en los pines " + pin("ENC_IZQ") + " y " + pin("ENC_DER"));
+  ok_(/attachInterrupt\(digitalPinToInterrupt\(ENC_IZQ\), ticIzq, RISING\)/.test(ino), "el programa cuenta un tic por agujero (RISING): 22 por vuelta, no 44");
+  for (const o of ["ruedas", "ruedas cero", "calibrar ruedas", "avanzar", "retroceder"]) ok_(g.includes("<code>" + o) , "calibrar-distancia.html explica «" + o + "»");
+  ok_(/!strcmp\(pal, "ruedas"\)/.test(ino) && /!strcmp\(pal, "avanzar"\) \|\| !strcmp\(pal, "retroceder"\)/.test(ino) && /!strcmp\(a1, "ruedas"\)/.test(ino), "esas órdenes existen en roli_programa.ino");
+  ok_(/#if NIVEL >= 3\r?\n  else if \(!strcmp\(pal, "ruedas"\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
+  ok_(!/localStorage|sessionStorage|firebase/i.test(g) && g.includes('href="firmware/roli_programa.ino"'), "calibrar-distancia.html no guarda nada ni toca la base, y ofrece el programa nuevo");
+  ok_(/calibrar cero.*no.*las borra/s.test(g) && /RUE_DIR = 30/.test(ino), "la medida de las ruedas va en su propio bloque de la memoria (calibrar cero no la borra)"); }
 // ── educacion-12 / sellar-1 (8-dic-2026): los SELLOS DE TIEMPO de las evidencias ──
 {
   const Sx = await import("./educacion.js"), R = await import("./herramientas/sello-red.mjs"), cr = await import("node:crypto");

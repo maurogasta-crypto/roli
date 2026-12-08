@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f6f4f">
+<title>Medir las ruedas de Roli (distancia)</title>
+<!--
+  calibrar-distancia.html — la guía para MEDIR LAS RUEDAS de Roli y poder pedirle «avanzá 50 cm». Sello: distancia-1 (8-dic-2026).
+  Mauro, 8-dic-2026: «el disco tenía una cantidad de ranuras […] falta el archivo para hacer las configuraciones y probar cómo están funcionando
+  los discos para la medida de las distancias de cada una de las ruedas y poder darle órdenes: que avance cierta distancia […] un documento similar
+  al del armado en un html […] utilizando la consola en la laptop».
+  Los discos tienen 22 ranuras (22 agujeros = 22 tics por vuelta de rueda; el sensor cuenta cuando el agujero PASA, flanco RISING): lo dicen
+  firmware/roli_programa.ino (arriba, «Encoders de las ruedas»), docs/CABLEADO.md y armar.html.
+  Las órdenes (`ruedas`, `ruedas cero`, `calibrar ruedas`, `avanzar`, `retroceder`) son del firmware desde el nivel 3 (programa del 8-dic-2026: HAY QUE
+  CARGARLO por USB); si cambia una, cambia acá, en firmware/CALIBRACION.md y en el banco (pruebas-sitio.mjs compara los nombres).
+  Estática y pública: no toca la base ni guarda nada; las calculadoras son de esta pantalla. Es una sección de la app de los padres (menu.js).
+-->
+<style>
+  :root{--bg:#f6f4ee;--c:#fff;--t:#1f2421;--m:#5b6560;--l:#dcd8cc;--v:#2f6f4f;--mal:#c0392b;--ok:#1f8a5b;--aviso:#fff4d6;
+    --rojo:#d62828;--negro:#222;--naranja:#f77f00;--amarillo:#f4c430;--blanco:#f4f4f4;--gris:#8d99ae;--azul:#1d6fd6;--verde:#2a9d55;--marron:#7a4a24;--violeta:#7b3fbf}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--t);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 60px}
+  h1{font-size:1.7rem;margin:.6rem 0 .2rem}
+  h2{font-size:1.3rem;margin:0 0 .4rem;display:flex;gap:.5rem;align-items:baseline}
+  h2 .n{background:var(--v);color:#fff;border-radius:999px;min-width:2rem;height:2rem;display:inline-grid;place-items:center;font-size:1rem;flex:none}
+  h3{font-size:1.1rem;margin:1rem 0 .3rem}
+  .card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;margin:14px 0}
+  .mut{color:var(--m)}
+  .peligro{border:3px solid var(--mal);background:#fff6f5}
+  .peligro h2 .n{background:var(--mal)}
+  .aviso{background:var(--aviso);border-radius:12px;padding:10px 12px;margin:10px 0}
+  .malo{color:var(--mal);font-weight:700} .bien{color:var(--ok);font-weight:700}
+  table{border-collapse:collapse;width:100%;margin:.4rem 0;font-size:.95rem}
+  th,td{border-bottom:1px solid var(--l);padding:6px 6px;text-align:left;vertical-align:top}
+  th{font-size:.85rem;color:var(--m);font-weight:600}
+  .cable{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+  .cable i{display:inline-block;width:28px;height:9px;border-radius:5px;border:1px solid #0004}
+  .pin{display:inline-block;font:700 .95rem ui-monospace,monospace;background:#e9efe9;border:1px solid #b9c9bd;border-radius:6px;padding:0 6px}
+  code,pre{font-family:ui-monospace,monospace}
+  pre{background:#16211b;color:#e6f2ea;border-radius:10px;padding:10px 12px;overflow-x:auto;margin:.4rem 0;font-size:.88rem}
+  .copiar{float:right;font:inherit;font-size:.8rem;border:1px solid var(--l);background:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
+  .indice{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+  .indice a{background:#fff;border:1px solid var(--l);border-radius:999px;padding:4px 10px;color:var(--t);text-decoration:none;font-size:.9rem}
+  .indice a.rojo{border-color:var(--mal);color:var(--mal);font-weight:700}
+  .btn{display:inline-block;background:var(--v);color:#fff;border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+  .btn.sec{background:#fff;color:var(--v);border:2px solid var(--v)}
+  label.tilde{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--l);cursor:pointer}
+  label.tilde input{width:24px;height:24px;flex:none;margin-top:1px}
+  label.tilde:has(input:checked){color:var(--m);text-decoration:line-through}
+  svg{max-width:100%;height:auto;display:block;margin:6px auto}
+  .lado{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.lado{grid-template-columns:1fr} h1{font-size:1.4rem}}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--l);border-radius:999px;padding:3px 10px 3px 4px;margin:3px;background:#fff;font-size:.9rem}
+  .chip i{width:22px;height:22px;border-radius:50%;border:1px solid #0003;display:inline-block}
+  .sello{color:var(--m);font:.75rem ui-monospace,monospace;text-align:center;margin-top:2rem}
+  #e7 .bateria svg{max-width:340px}
+  /* las fotos con marcas */
+  figure.foto{margin:8px 0;background:#111;border-radius:12px;overflow:hidden;position:relative}
+  figure.foto svg{margin:0;width:100%}
+  figure.foto figcaption{background:#1f2421;color:#fff;padding:6px 10px;font-size:.92rem}
+  figure.foto figcaption b.de{color:#ffd166} figure.foto figcaption b.a{color:#7bdcb5}
+  figure.foto a.entera{float:right;margin-left:8px;background:#ffffff22;color:#fff;font-size:.75rem;border-radius:8px;padding:2px 8px;text-decoration:none}
+  .late{animation:late 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes late{50%{transform:scale(1.35);opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.late{animation:none}}
+  .paso{border:2px solid var(--l);border-radius:16px;padding:12px;margin:16px 0;background:#fff}
+  .paso h3{margin:0 0 .3rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .paso h3 .num{background:#1f2421;color:#fff;border-radius:10px;padding:0 10px;font-size:1rem}
+  .flecha{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+  .flecha>.medio{font-size:2rem;font-weight:800;color:var(--v)}
+  @media (max-width:640px){.flecha{grid-template-columns:1fr}.flecha>.medio{text-align:center;transform:rotate(90deg)}}
+  .dice{background:#eef6f0;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:1.05rem}
+  .prueba{background:#eef6f0;border-radius:10px;padding:6px 10px;margin-top:6px}
+  .ley{display:flex;flex-wrap:wrap;gap:10px;font-size:.9rem;margin:.3rem 0}
+  .ley span{display:inline-flex;align-items:center;gap:6px}
+  .ley i{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:.8rem}
+  @media print{#menu-padres,.copiar,.indice{display:none} .card,.paso{break-inside:avoid} body{background:#fff}}
+  .calc{background:#f3f7f4;border:2px solid var(--v);border-radius:14px;padding:10px 12px;margin:10px 0}
+  .calc label{display:block;font-weight:600;margin:.4rem 0 .1rem}
+  .calc input{font:inherit;width:9rem;max-width:100%;padding:6px 8px;border:1px solid #9aa89f;border-radius:8px}
+  .calc .fila{display:flex;flex-wrap:wrap;gap:10px 18px}
+  .calc .res{margin-top:.6rem;font-size:1.05rem}
+  .calc pre{margin:.4rem 0}
+  .resultado{font:700 1.1rem ui-monospace,monospace}
+</style>
+<script src="menu.js" defer></script>
+</head>
+<body>
+<main>
+<h1>📏 Medir las ruedas de Roli</h1>
+<p>Para que Roli pueda hacer <b>«avanzá 50 cm»</b>, tiene que saber <b>cuántos milímetros avanza cada rueda por cada agujero del disco</b>. Eso no se puede adivinar: se mide <b>una vez</b>, con una cinta métrica, y se le enseña desde la laptop. Esta guía lo hace paso a paso.</p>
+<div class="indice"><a href="#e0" class="rojo">0 · Programa nuevo</a><a href="#e1">1 · Conectar</a><a href="#e2">2 · Los 22 agujeros</a><a href="#e3">3 · Medir</a><a href="#e4">4 · Cargar la medida</a><a href="#e5">5 · Probar</a><a href="#e6">6 · Guardar</a><a href="#orden">Las órdenes</a><a href="#falla">Si algo falla</a></div>
+
+<div class="card">
+  <h2>Lo que ya se sabe</h2>
+  <table>
+    <tr><td><b>Agujeros (ranuras) del disco</b></td><td><b>22 por vuelta de rueda</b> — está en el programa (<code>roli_programa.ino</code>), en <code>docs/CABLEADO.md</code> y en la guía de armado. Cada agujero que pasa por el sensor es un «agujero contado» (un tic).</td></tr>
+    <tr><td><b>Pines</b></td><td>encoder izquierdo → pin <span class="pin">2</span> · derecho → pin <span class="pin">3</span></td></tr>
+    <tr><td><b>Lo que falta medir</b></td><td>los <b>milímetros por agujero</b> de cada rueda. Una rueda de unos 65 mm de diámetro da más o menos 9 mm por agujero (π × diámetro ÷ 22), pero <b>el número bueno es el que medís vos</b>: la goma se hunde, la rueda puede patinar, y cada rueda puede dar un poco distinto.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Qué necesitás</h2>
+  <label class="tilde"><input type="checkbox"><span>Roli con las <b>baterías puestas</b> y el programa <b>nuevo</b> cargado (paso 0).</span></label>
+  <label class="tilde"><input type="checkbox"><span>La <b>laptop con la consola</b> (<code>./roli.sh</code>). Si no la tenés andando, mirá el <code>LEEME.txt</code> de la carpeta Roli.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Una <b>cinta métrica</b> o regla de 1 metro, y <b>cinta de papel</b> para marcar el piso.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Un piso <b>liso y plano</b> de más de 1,5 metros.</span></label>
+  <label class="tilde"><input type="checkbox"><span>El celular <b>desconectado</b> del módulo Bluetooth (acepta una sola conexión).</span></label>
+</div>
+
+<section class="card peligro" id="e0">
+  <h2><span class="n">0</span> Cargar el programa nuevo (una sola vez)</h2>
+  <p>Las órdenes de distancia son nuevas: <b>el Roli que tenés cargado todavía no las sabe</b>. Hay que cargar <a href="firmware/roli_programa.ino">roli_programa.ino</a> por USB, <b>con la batería sacada</b>, como siempre (Arduino IDE → elegir el nivel → Subir). <b>El nivel tiene que ser 3 o más.</b></p>
+  <div class="aviso">⚠️ Si el Arduino IDE dice <b>«falta memoria»</b> al compilar el nivel 6, es que las órdenes nuevas hicieron que no entre: probá el nivel 5, o avisale al chat. Esto no se pudo probar con un Arduino real: sólo con el simulador.</div>
+  <p>Para comprobar que quedó: en la consola escribí <code>ayuda</code> y, después, <code>ruedas</code>: tiene que contestar algo como <code>agujeros: izq 0 der 0 | mm por agujero: izq 0.00 der 0.00</code>. Si dice que no conoce la orden, es el programa viejo.</p>
+</section>
+
+<section class="card" id="e1">
+  <h2><span class="n">1</span> Conectar la consola</h2>
+  <p>Roli encendido, celular desconectado. En la laptop:</p>
+  <pre><button class="copiar">Copiar</button>cd ~/Roli
+./roli.sh</pre>
+  <p>Escribí <code>hola</code>: Roli tiene que contestar. (Todo lo que sigue se escribe ahí, con Enter.) Para salir: <code>salir</code>.</p>
+  <label class="tilde"><input type="checkbox"><span>Roli contestó a <code>hola</code>.</span></label>
+</section>
+
+<section class="card" id="e2">
+  <h2><span class="n">2</span> Comprobar los 22 agujeros de cada rueda</h2>
+  <p>Antes de medir distancias, hay que estar seguros de que cada sensor cuenta bien.</p>
+  <label class="tilde"><input type="checkbox"><span>Pegá un trocito de cinta en la goma de la <b>rueda izquierda</b> (para ver cuándo da la vuelta).</span></label>
+  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas cero</code> (pone los contadores en cero).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Con la mano, girá la rueda izquierda <b>despacio, una vuelta entera</b>. Después escribí <code>ruedas</code>: <b>izq tiene que decir 22</b> (21 o 23 está bien; si dice 44, el sensor cuenta dos veces).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Repetí con la <b>derecha</b> (<code>ruedas cero</code>, una vuelta, <code>ruedas</code>): <b>der = 22</b>.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Con la bocina</b> (sin mirar la pantalla): escribí <code>ruedas oir</code> y girá la rueda con la mano. <b>Cada vuelta entera de la izquierda suena como un pitido corto; cada vuelta entera de la derecha, como uno largo.</b> Si da una vuelta y no suena, no está contando 22. Para apagarlo: <code>ruedas oir</code> otra vez. Para probar que la bocina anda: <code>bocina</code>.</span></label>
+  <div class="aviso">Si una rueda dice <b>0</b> o muy poco: el disco no pasa por el medio de la ranura del sensor, o el cable azul está en otro pin. Se arregla con <code>docs/CABLEADO.md</code> (sección de los encoders) y el paso del encoder en <a href="armar.html">la guía de armado</a>.</div>
+</section>
+
+<section class="card" id="e3">
+  <h2><span class="n">3</span> Medir cuántos milímetros avanza cada rueda por agujero</h2>
+  <p><b>Método recomendado: empujando a mano</b> (no depende de los motores ni de la batería, y sale más justo).</p>
+  <label class="tilde"><input type="checkbox"><span>Pegá en el piso <b>dos tiras de cinta de papel</b>, <b>una línea recta</b> de ida: la <b>salida</b> y la <b>llegada</b>, separadas exactamente <b>1000 mm (1 metro)</b>, medidas con la cinta métrica.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Apoyá a Roli con el <b>centro de las dos ruedas justo sobre la línea de salida</b>, mirando hacia la llegada.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas cero</code>.</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Empujalo despacio, derecho</b>, sin que las ruedas patinen ni se levanten, hasta que el centro de las ruedas llegue a la línea de llegada. <b>No lo frenes de golpe.</b></span></label>
+  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas</code>. Anotá los dos números: <i>agujeros izq</i> y <i>agujeros der</i>. Tienen que andar por los <b>100 a 120</b> (1000 mm ÷ 9 mm). Si son muy distintos entre sí, repetí: lo habrás empujado torcido.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Repetilo <b>tres veces</b> (con 1 metro cada una). Cuantas más, mejor sale el promedio.</span></label>
+
+  <div class="calc" id="calc1">
+    <b>🧮 Calculadora</b> <span class="mut">(sólo en esta pantalla: no guarda nada)</span>
+    <div class="fila">
+      <div><label>Distancia recorrida (mm)</label><input id="c-dist" type="number" value="1000" min="100" step="1"></div>
+      <div><label>Diámetro de la rueda (mm) — opcional</label><input id="c-diam" type="number" min="10" step="0.5" placeholder="p. ej. 65"></div>
+    </div>
+    <table>
+      <tr><th></th><th>agujeros izq</th><th>agujeros der</th></tr>
+      <tr><td>Vez 1</td><td><input class="c-i" type="number" min="1"></td><td><input class="c-d" type="number" min="1"></td></tr>
+      <tr><td>Vez 2</td><td><input class="c-i" type="number" min="1"></td><td><input class="c-d" type="number" min="1"></td></tr>
+      <tr><td>Vez 3</td><td><input class="c-i" type="number" min="1"></td><td><input class="c-d" type="number" min="1"></td></tr>
+    </table>
+    <div class="res" id="c-res">Completá al menos una fila.</div>
+  </div>
+</section>
+
+<section class="card" id="e4">
+  <h2><span class="n">4</span> Enseñarle la medida a Roli</h2>
+  <p>La calculadora de arriba te dejó la orden lista. Copiala y pegala en la consola (con tus números):</p>
+  <pre><button class="copiar">Copiar</button><span id="orden-cargar">calibrar ruedas 9.30 9.40</span></pre>
+  <p>Roli contesta con la calibración y tiene que decir en la última línea <code>ruedas (mm por agujero) izq … der …</code> con tus números.</p>
+  <label class="tilde"><input type="checkbox"><span>La consola mostró tus números en «ruedas (mm por agujero)».</span></label>
+</section>
+
+<section class="card" id="e5">
+  <h2><span class="n">5</span> Probar: «avanzá 50 cm»</h2>
+  <label class="tilde"><input type="checkbox"><span>Pegá una cinta de <b>salida</b> en el piso y poné a Roli con el <b>centro de las ruedas</b> sobre ella. Despejá 1 metro por delante.</span></label>
+  <pre><button class="copiar">Copiar</button>avanzar 50</pre>
+  <label class="tilde"><input type="checkbox"><span>Escribí esa orden en la consola. Roli avanza y se detiene solo; la consola dice <code>llegue: 50 cm (agujeros izq … der …)</code>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Con la cinta métrica, <b>medí cuánto avanzó de verdad</b> (de la cinta de salida al centro de las ruedas, <b>ya parado</b>).</span></label>
+  <p>Si midió <b>50 cm ± 1,5 cm</b>, ya está. Si no, corregí con esta calculadora y volvé al paso 4 con los números nuevos:</p>
+  <div class="calc" id="calc2">
+    <b>🧮 Corregir la medida</b>
+    <div class="fila">
+      <div><label>Le pedí (cm)</label><input id="k-ped" type="number" value="50" min="1" step="0.5"></div>
+      <div><label>Avanzó de verdad (cm)</label><input id="k-real" type="number" min="1" step="0.1"></div>
+      <div><label>mm por agujero izq (los de ahora)</label><input id="k-i" type="number" min="1" step="0.01"></div>
+      <div><label>mm por agujero der (los de ahora)</label><input id="k-d" type="number" min="1" step="0.01"></div>
+    </div>
+    <div class="res" id="k-res">Completá los cuatro números.</div>
+  </div>
+  <p>Probá también <code>avanzar 30</code>, <code>avanzar 100</code> y <code>retroceder 50</code>. El error tiene que ser parecido en todas.</p>
+  <div class="aviso">Cosas que mueven el resultado: <b>la velocidad</b> (si cambiás <code>calibrar velocidad</code>, repetí la prueba), <b>el piso</b> (alfombra o piso resbaloso dan otra distancia) y <b>la inercia</b>: después de frenar, Roli rueda unos milímetros más. Medir <b>con la misma velocidad y el mismo piso</b> con que lo vas a usar absorbe casi todo eso.</div>
+  <div class="aviso">Si la distancia sale distinta cada vez, <b>primero hacelo ir derecho</b> (<code>sesion</code> o <code>calibrar recto</code> + <code>desvio izq / der</code>): si se tuerce, una rueda recorre más que la otra y el promedio ya no es la distancia del centro.</div>
+</section>
+
+<section class="card" id="e6">
+  <h2><span class="n">6</span> Guardar en el robot</h2>
+  <pre><button class="copiar">Copiar</button>calibrar guardar</pre>
+  <p>Con eso las medidas <b>quedan en la memoria de Roli</b> (junto con el resto de la calibración) y se cargan solas al prenderlo. <code>calibrar cero</code> <b>no</b> las borra: son medidas del robot, no ajustes de manejo. Para borrarlas a propósito: <code>calibrar ruedas 0 0</code> y <code>calibrar guardar</code>.</p>
+  <label class="tilde"><input type="checkbox"><span>Apagué y prendí a Roli, y <code>calibrar ver</code> sigue mostrando mis medidas.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Para dejar constancia: <code>calibrar exportar</code> imprime la lista (con <code>MM_AGUJERO_IZQ_X100</code> y <code>MM_AGUJERO_DER_X100</code>); la consola la guarda sola en <code>laptop/calibraciones/</code> al salir.</span></label>
+</section>
+
+<section class="card" id="orden">
+  <h2>Las órdenes nuevas</h2>
+  <table>
+    <tr><th>Orden</th><th>Qué hace</th></tr>
+    <tr><td><code>ruedas</code></td><td>muestra los agujeros contados por cada rueda y las medidas guardadas</td></tr>
+    <tr><td><code>ruedas cero</code></td><td>pone los contadores en cero</td></tr>
+    <tr><td><code>calibrar ruedas 9.3 9.4</code></td><td>enseña los mm por agujero (izq der, de 1 a 30). <code>calibrar ruedas 0 0</code> las borra</td></tr>
+    <tr><td><code>avanzar 50</code> · <code>retroceder 50</code></td><td>va hasta que las ruedas cuentan esa distancia (1 a 300 cm) y avisa <code>llegue: …</code> <b>con un pitido de la bocina</b>. Tope de 20 segundos: si no llega, avisa <code>no llegue: …</code> <b>con tres pitidos cortos</b> (una rueda trabada o un sensor que no cuenta). Sin medidas guardadas se niega y te dice qué falta. En los niveles 5 y 6, no arranca hacia adelante si ya hay algo cerca</td></tr>
+    <tr><td><code>ruedas oir</code></td><td>enciende o apaga el aviso por bocina: un pitido <b>corto</b> por cada vuelta entera de la rueda izquierda y uno <b>largo</b> por cada vuelta de la derecha</td></tr>
+    <tr><td><code>bocina</code> · <code>bocina 300</code></td><td>hace sonar la bocina (por defecto 200 ms; de 20 a 1000 ms)</td></tr>
+    <tr><td><code>calibrar guardar</code></td><td>guarda todo (también las ruedas) en la memoria del robot</td></tr>
+  </table>
+  <p class="mut">El resto de las órdenes (<code>adelante 2</code> sigue siendo <i>2 segundos</i>) no cambia.</p>
+</section>
+
+<section class="card" id="falla">
+  <h2>Si algo falla</h2>
+  <p class="aviso">🔋 Si Roli arranca diciendo <b>BATERIA BAJA</b> (y la bocina suena 4 veces largas), cambiá y cargá las baterías antes de medir: con poca batería las ruedas van más lento y la medida sale mal. Ver <a href="cargar-baterias.html">Cambiar y cargar las baterías</a> (con el negro en el −, el rojo en el +).</p>
+  <table>
+    <tr><th>Qué pasa</th><th>Qué es</th></tr>
+    <tr><td><code>ruedas</code> dice que no conoce la orden</td><td>falta cargar el programa nuevo (paso 0), con el nivel 3 o más</td></tr>
+    <tr><td>Una rueda cuenta <b>0</b> al girarla</td><td>el disco no pasa por el medio de la ranura del sensor, el cable azul está en otro pin, o al sensor le falta alimentación: <code>docs/CABLEADO.md</code></td></tr>
+    <tr><td>Cuenta <b>44</b> por vuelta, no 22</td><td>el programa y el sensor no coinciden: avisale al chat</td></tr>
+    <tr><td><code>avanzar</code> dice «faltan medir las ruedas»</td><td>todavía no cargaste <code>calibrar ruedas …</code> (paso 4)</td></tr>
+    <tr><td><code>no llegue: …</code></td><td>pasaron 20 s sin cumplir la distancia: una rueda no cuenta (mirá los agujeros que dice), está trabada, o la batería está baja (<code>bateria</code>)</td></tr>
+    <tr><td>Un lado cuenta mucho más que el otro en <code>avanzar</code></td><td>una rueda patina o se tuerce: ajustá <code>desvio</code>, probá en otro piso</td></tr>
+    <tr><td>Llega «justo» pero se pasa 2 o 3 cm al parar</td><td>la inercia: medí con la velocidad de uso (paso 5)</td></tr>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Para anotar</h2>
+  <p>Agujeros por vuelta del disco <b>22</b> · diámetro de la rueda ___ mm · mm por agujero izq ___ der ___ · fecha ___ · prueba «avanzar 50» → avanzó de verdad ___ cm · velocidad usada ___ / ___ · piso ___ · quién midió ___.</p>
+</section>
+<p class="sello">calibrar-distancia · distancia-1 · 8-dic-2026</p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id), r2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
+  const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
+  const ordenes = (a, b) => "calibrar ruedas " + r2(a) + " " + r2(b);
+  function calc1() {
+    const dist = num($("c-dist").value), is = [...document.querySelectorAll(".c-i")].map((e) => num(e.value)), ds = [...document.querySelectorAll(".c-d")].map((e) => num(e.value));
+    const filas = is.map((a, k) => [a, ds[k]]).filter(([a, b]) => a > 0 && b > 0);
+    const salida = $("c-res"), orden = $("orden-cargar");
+    if (!(dist > 0) || !filas.length) { salida.textContent = "Completá al menos una fila."; return; }
+    const avg = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const mi = avg(filas.map(([a]) => dist / a)), md = avg(filas.map(([, b]) => dist / b));
+    let t = "<div>mm por agujero: <span class='resultado'>izquierda " + r2(mi) + " · derecha " + r2(md) + "</span> (promedio de " + filas.length + (filas.length === 1 ? " vez" : " veces") + ")</div>";
+    if (mi < 1 || mi > 30 || md < 1 || md > 30) t += "<div class='malo'>Esos números no son posibles (tienen que dar entre 1 y 30 mm): revisá los agujeros y la distancia.</div>";
+    else {
+      t += "<div>Orden para la consola: <span class='resultado'>" + ordenes(mi, md) + "</span></div>";
+      const dif = Math.abs(mi - md) / Math.max(mi, md);
+      if (dif > 0.05) t += "<div class='malo'>Las dos ruedas difieren más de 5 %: repetí empujando derecho, o una rueda patina.</div>";
+      orden.textContent = ordenes(mi, md);
+    }
+    const D = num($("c-diam").value);
+    if (D > 0) { const teo = Math.PI * D / 22; t += "<div class='mut'>Por el diámetro, lo esperado es " + r2(teo) + " mm por agujero" + (mi > 0 && Math.abs(mi - teo) / teo > 0.08 ? ": <b>tu medida difiere más de 8 %</b>, revisá el diámetro o la distancia." : " (parecido: buena señal).") + "</div>"; }
+    salida.innerHTML = t;
+  }
+  function calc2() {
+    const ped = num($("k-ped").value), real = num($("k-real").value), i = num($("k-i").value), d = num($("k-d").value), sal = $("k-res");
+    if (!(ped > 0 && real > 0 && i > 0 && d > 0)) { sal.textContent = "Completá los cuatro números."; return; }
+    const f = real / ped, ni = i * f, nd = d * f;
+    let t = "<div>Pediste " + ped + " cm y avanzó " + real + " cm (" + (real > ped ? "se pasó " : "se quedó corto ") + r2(Math.abs(real - ped) * 10) + " mm).</div>";
+    t += "<div>Medidas nuevas: <span class='resultado'>izquierda " + r2(ni) + " · derecha " + r2(nd) + "</span></div><div>Orden: <span class='resultado'>" + ordenes(ni, nd) + "</span></div>";
+    if (Math.abs(1 - f) < 0.03) t += "<div class='bien'>Ya está dentro del 3 %: no hace falta corregir.</div>";
+    sal.innerHTML = t;
+  }
+  document.querySelectorAll("#calc1 input").forEach((e) => e.addEventListener("input", calc1));
+  document.querySelectorAll("#calc2 input").forEach((e) => e.addEventListener("input", calc2));
+  document.querySelectorAll(".copiar").forEach((b) => b.addEventListener("click", () => {
+    const txt = b.parentElement.textContent.replace(/^Copiar/, "").trim();
+    navigator.clipboard.writeText(txt).then(() => { b.textContent = "Copiado"; setTimeout(() => (b.textContent = "Copiar"), 1500); }, () => {});
+  }));
+})();
+</script>
+</body>
+</html>

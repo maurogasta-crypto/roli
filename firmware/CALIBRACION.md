@@ -71,3 +71,16 @@ Pegá ese texto en el chat y pedile **«reajustá `roli_programa.ino` con esta c
 
 - **Probado en simulación** (`bash pruebas/correr.sh`): el cero, el arranque (empujón 160/149 y cuatro golpes alternados, también hacia atrás; los giros llevan el empujón pero no los golpes), cada orden y sus rangos, guardar y recuperar de la memoria (y rechazar una memoria rota), `desvio`, `exportar` con los nombres del programa, `cero`, y la parte de la consola que guarda la lista.
 - **No probado:** el efecto real sobre la rueda loca, la memoria EEPROM del Arduino de verdad, ni el espacio que ocupa en un Arduino UNO (no hay compilador AVR acá: si al cargarlo el IDE dice que falta memoria, bajar de nivel o sacar texto de `ayuda()`).
+
+
+## Distancia, bocina y batería (8-dic-2026, nivel 3 o más; hay que cargar el programa por USB)
+
+| Orden | Qué hace |
+|---|---|
+| `ruedas` · `ruedas cero` | agujeros contados por rueda (22 por vuelta) y las medidas guardadas · pone los contadores en cero |
+| `ruedas oir` | la bocina suena cada vuelta entera: corto = izquierda, largo = derecha |
+| `calibrar ruedas 9.3 9.4` | mm por agujero (izq der). Se guardan con `calibrar guardar` en un bloque **aparte** de la EEPROM (dirección 30); `calibrar cero` no lo borra |
+| `avanzar 50` · `retroceder 50` | cm; para al llegar con un pitido (`llegue: …`) o a los 20 s con tres pitidos cortos (`no llegue: …`) |
+| `bocina` · `bocina 300` | prueba de la bocina (20 a 1000 ms) |
+
+Al **arrancar** con las baterías por debajo del 20 % avisa `!! BATERIA BAJA` (con el negro en −, el rojo en +) y la bocina suena 4 veces largas; con sólo USB no avisa. Guías: `calibrar-distancia.html` y `cargar-baterias.html`.

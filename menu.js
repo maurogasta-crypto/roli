@@ -1,11 +1,11 @@
-/* menu.js — la barra COMÚN de la app de los padres. Sello: menu-2 (5-dic-2026: suma «🔧 Armar a Roli», armar.html; menu-1 el mismo día, Mauro: «demasiadas aplicaciones separadas […]
+/* menu.js — la barra COMÚN de la app de los padres. Sello: menu-4 (8-dic-2026: suma «🔋 Cargar baterías», cargar-baterias.html) · menu-3 (8-dic-2026: suma «📏 Medir las ruedas», calibrar-distancia.html) · menu-2 (5-dic-2026: suma «🔧 Armar a Roli», armar.html; menu-1 el mismo día, Mauro: «demasiadas aplicaciones separadas […]
    integrar […] en una sola»). Son DOS apps: la de los chicos (Casa de Puntos, la APK) y ésta, la de los padres, que reúne la escuela y
    todo Roli. Cada página de ésta la carga (diferida) y queda con la misma barra arriba; se instala UNA sola vez (manifest-padres.json,
    con alcance en toda la carpeta), así que moverse entre secciones no sale de la app. No usa la base ni la red, y no guarda nada. */
 (() => {
   const SECCIONES = [
     ["🧑‍🏫", "Escuela", "padres.html"], ["🤖", "Roli", "roli.html"], ["▶", "Jugar", "jugar.html"],
-    ["🗺️", "Misiones", "roli_misiones.html"], ["🔧", "Armar a Roli", "armar.html"], ["🏫", "Roli en la escuela", "roli_escuela.html"], ["👀", "Ficha del chico", "fichas.html"],
+    ["🗺️", "Misiones", "roli_misiones.html"], ["🔧", "Armar a Roli", "armar.html"], ["📏", "Medir las ruedas", "calibrar-distancia.html"], ["🔋", "Cargar baterías", "cargar-baterias.html"], ["🏫", "Roli en la escuela", "roli_escuela.html"], ["👀", "Ficha del chico", "fichas.html"],
   ];
   const aca = location.pathname.split("/").pop() || "index.html";
   const css = document.createElement("style");

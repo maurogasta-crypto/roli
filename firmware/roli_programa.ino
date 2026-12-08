@@ -130,6 +130,18 @@ volatile unsigned long ticsIzq = 0, ticsDer = 0;
 void ticIzq() { ticsIzq++; }
 void ticDer() { ticsDer++; }
 
+// Distancia con los encoders (8-dic-2026, Mauro: «poder darle ordenes: que avance cierta distancia»): cuantos mm avanza la
+// rueda por cada agujero del disco, medido con la regla (laptop: calibrar-distancia.html). x100 para no usar decimales. 0 = sin medir.
+#if NIVEL >= 3
+int mmIzq100 = 0, mmDer100 = 0;
+unsigned long metaMm = 0;              // distancia pedida con "avanzar"/"retroceder" (0 = ninguna)
+unsigned long ticI0 = 0, ticD0 = 0;    // agujeros contados cuando arranco
+bool oirRuedas = false;                // la bocina avisa cada vuelta entera de cada rueda (22 agujeros)
+unsigned long vueltasI = 0, vueltasD = 0;
+// Escribe una medida x100 como «9.30» (sin usar float: ahorra memoria).
+void mmPrint(Stream* s, int v100) { s->print(v100 / 100); s->print(F(".")); if (v100 % 100 < 10) s->print(F("0")); s->print(v100 % 100); }
+#endif
+
 // Un pitido que suena igual con zumbador activo o pasivo: una onda cuadrada de 2 kHz.
 void pitido(unsigned int ms) {
   if (!HAY_ZUMBADOR) return;
@@ -262,7 +274,35 @@ void aplicarMotores() {
   }
 }
 
-void detener() { mov = 'S'; kickHasta = 0; enderFase = 0; pulsoHasta = 0; aplicarMotores(); }
+void detener() {
+  mov = 'S'; kickHasta = 0; enderFase = 0; pulsoHasta = 0;
+#if NIVEL >= 3
+  metaMm = 0;
+#endif
+  aplicarMotores();
+}
+#if NIVEL >= 3
+// Lo recorrido desde que arranco, en mm: el promedio de las dos ruedas (cada una con su medida).
+unsigned long recorridoMm() {
+  noInterrupts(); unsigned long ti = ticsIzq - ticI0, td = ticsDer - ticD0; interrupts();
+  return (ti * (unsigned long)mmIzq100 / 100UL + td * (unsigned long)mmDer100 / 100UL) / 2;
+}
+// "ruedas oir": la bocina suena cada vez que una rueda da una vuelta entera (22 agujeros): la izquierda con un pitido corto, la derecha con uno largo.
+void tickRuedas() {
+  if (!oirRuedas) return;
+  noInterrupts(); unsigned long vi = ticsIzq / 22, vd = ticsDer / 22; interrupts();
+  if (vi != vueltasI) { vueltasI = vi; pitido(40); }
+  if (vd != vueltasD) { vueltasD = vd; pitido(160); }
+}
+void avisoLlegada(bool llego) {
+  noInterrupts(); unsigned long ti = ticsIzq - ticI0, td = ticsDer - ticD0; interrupts();
+  canalActual->print(llego ? F("llegue: ") : F("no llegue: "));
+  canalActual->print((long)(recorridoMm() / 10)); canalActual->print(F(" cm (agujeros izq "));
+  canalActual->print((long)ti); canalActual->print(F(" der ")); canalActual->print((long)td); canalActual->println(F(")"));
+  if (llego) pitido(150);                                  // un pitido: llego
+  else for (byte k = 0; k < 3; k++) { pitido(60); delay(60); }   // tres cortitos: no llego
+}
+#endif
 
 // seg = 0 significa "hasta que le digas parar" (con frenado de seguridad)
 void mover(char m, float seg) {
@@ -295,6 +335,9 @@ void arranqueTermino(unsigned long ahora) {
 void tickMovimiento() {
   if (mov == 'S') return;
   unsigned long ahora = millis();
+#if NIVEL >= 3
+  if (metaMm > 0 && recorridoMm() >= metaMm) { detener(); avisoLlegada(true); return; }   // llego a la distancia pedida
+#endif
   if (kickHasta && (long)(ahora - kickHasta) >= 0) {           // fin del empujon
     kickHasta = 0;
     if ((mov == 'F' || mov == 'B') && enderN > 0) { enderFase = 1; enderK = 0; enderHasta = ahora + enderMs; }
@@ -320,7 +363,15 @@ void tickMovimiento() {
     if (cambio) aplicarMotores();
   }
   if (movFin > 0) {
-    if ((long)(ahora - movFin) >= 0) detener();
+    if ((long)(ahora - movFin) >= 0) {
+#if NIVEL >= 3
+      bool pedia = metaMm > 0;
+#endif
+      detener();
+#if NIVEL >= 3
+      if (pedia) avisoLlegada(false);        // se acabo el tiempo sin llegar (una rueda trabada, un disco que no cuenta)
+#endif
+    }
   } else if (!explorando && ahora - movInicio > SEGURIDAD_MS) {
     detener();
     canalActual->println(F("parada de seguridad"));
@@ -455,6 +506,20 @@ void reportarBateria() {
   s->println(F("(Medila con Roli quieto: al moverse la tension baja un poco.)"));
 }
 
+// Al arrancar: si las baterias estan bajas, avisa (texto y bocina) para cambiarlas y ponerlas a cargar.
+// Con solo el USB (sin baterias) la tension marca ~0: eso no es "baja", no avisa.
+void avisoBateriaBaja() {
+  if (!HAY_MEDIDOR_BATERIA) return;
+  long suma = 0;
+  for (byte i = 0; i < 16; i++) suma += analogRead(PIN_BATERIA);
+  float total = (suma / 16.0) * 5.0 / 1023.0 * (R_ALTA + R_BAJA) / R_BAJA;
+  if (total < 3.0 || porcentajeCelda(total / 2.0) >= 20) return;
+  Serial.println(F("!! BATERIA BAJA: cambia las baterias y pone las otras a cargar."));
+  Serial.println(F("   Cargador: NEGATIVO (-) en el cable NEGRO, POSITIVO (+) en el cable ROJO."));
+  Serial.println(F("   Cuando las luces del cargador se apagan, la bateria esta cargada. (cargar-baterias.html)"));
+  for (byte k = 0; k < 4; k++) { pitido(400); delay(150); }
+}
+
 #if NIVEL >= 2
 // Prueba guiada: cada rueda sola, 1.2 s adelante y 1.2 s atras. Para el adulto que arma.
 void probarRuedas() {
@@ -479,6 +544,7 @@ void ayuda() {
   s->println(F("hola | info | bateria | di <texto>"));
   s->println(F("led 1 | led 0"));
   s->println(F("parpadear <veces>"));
+  s->println(F("bocina | bocina 300"));
 #if NIVEL >= 2
   s->println(F("adelante atras izquierda"));
   s->println(F("derecha parar"));
@@ -491,6 +557,9 @@ void ayuda() {
   s->println(F("velocidad izq 140"));
   s->println(F("zigzag 1 | zigzag 0"));
   s->println(F("calibrar ver | recto | guardar"));
+  s->println(F("ruedas | ruedas cero | ruedas oir"));
+  s->println(F("calibrar ruedas 9.3 9.4"));
+  s->println(F("avanzar 50 | retroceder 50 (cm)"));
   s->println(F("desvio izq | desvio der"));
 #endif
 #if NIVEL >= 4
@@ -548,10 +617,26 @@ byte calSuma() {
   for (byte a = 0; a < 2 + CAL_N * 2; a++) x ^= (byte)(EEPROM.read(a) + a);
   return x;
 }
+// Las medidas de las ruedas viajan en su propio bloque de la memoria (direcciones 30 a 35), aparte de la calibracion de arriba:
+// `calibrar guardar` las guarda juntas, pero `calibrar cero` no las borra (son medidas del robot, no ajustes de manejo).
+const byte RUE_MAGIA = 0x4D, RUE_DIR = 30;
+byte rueSuma() { return (byte)(0x5A ^ EEPROM.read(RUE_DIR) ^ EEPROM.read(RUE_DIR + 1) ^ EEPROM.read(RUE_DIR + 2) ^ EEPROM.read(RUE_DIR + 3) ^ EEPROM.read(RUE_DIR + 4)); }
+void rueGuardar() {
+  EEPROM.update(RUE_DIR, RUE_MAGIA);
+  EEPROM.update(RUE_DIR + 1, mmIzq100 & 0xFF); EEPROM.update(RUE_DIR + 2, (mmIzq100 >> 8) & 0xFF);
+  EEPROM.update(RUE_DIR + 3, mmDer100 & 0xFF); EEPROM.update(RUE_DIR + 4, (mmDer100 >> 8) & 0xFF);
+  EEPROM.update(RUE_DIR + 5, rueSuma());
+}
+void rueCargar() {
+  if (EEPROM.read(RUE_DIR) != RUE_MAGIA || EEPROM.read(RUE_DIR + 5) != rueSuma()) return;
+  int a = EEPROM.read(RUE_DIR + 1) | (EEPROM.read(RUE_DIR + 2) << 8), b = EEPROM.read(RUE_DIR + 3) | (EEPROM.read(RUE_DIR + 4) << 8);
+  if (a >= 100 && a <= 3000 && b >= 100 && b <= 3000) { mmIzq100 = a; mmDer100 = b; }
+}
 void calGuardar() {
   EEPROM.update(0, CAL_MAGIA); EEPROM.update(1, CAL_VER);
   for (byte i = 0; i < CAL_N; i++) { int v = calGet(i); EEPROM.update(2 + i * 2, v & 0xFF); EEPROM.update(3 + i * 2, (v >> 8) & 0xFF); }
   EEPROM.update(2 + CAL_N * 2, calSuma());
+  rueGuardar();
 }
 // true si habia una calibracion guardada valida y la cargo.
 bool calCargar() {
@@ -583,6 +668,7 @@ void calVer() {
   s->print(F(" (")); s->print((int)enderMs); s->print(F(" ms, pausa ")); s->print((int)enderPausaMs); s->println(F(" ms)"));
   s->print(F("  zigzag ")); s->print(zigDelta); s->print(F(" golpe ")); s->println(zigPulso);
   s->print(F("  giro ")); s->print(giroMs); s->println(F(" ms por grado"));
+  s->print(F("  ruedas (mm por agujero) izq ")); mmPrint(s, mmIzq100); s->print(F(" der ")); mmPrint(s, mmDer100); s->println(F(""));
 }
 // La lista para llevar al chat: los mismos nombres que tiene el programa (.ino) mas las ordenes equivalentes.
 void calExportar() {
@@ -600,12 +686,15 @@ void calExportar() {
   calLinea(F("ZIG_DELTA"), zigDelta);
   calLinea(F("ZIG_PULSO"), zigPulso);
   calLinea(F("GIRO_MS_POR_GRADO"), giroMs);
+  calLinea(F("MM_AGUJERO_IZQ_X100"), mmIzq100);
+  calLinea(F("MM_AGUJERO_DER_X100"), mmDer100);
   s->println(F("para volver a poner estos valores sin cargar el programa:"));
   s->print(F("calibrar velocidad ")); s->print(velIzq); s->print(F(" ")); s->println(velDer);
   s->print(F("calibrar kick ")); s->print(kickVel); s->print(F(" ")); s->println((int)kickMs);
   s->print(F("calibrar ender ")); s->print((int)enderN); s->print(F(" ")); s->print(enderFuerza); s->print(F(" ")); s->println((int)enderMs);
   s->print(F("calibrar zigzag ")); s->print(zigDelta); s->print(F(" ")); s->println(zigPulso);
   s->print(F("calibrar giro ")); s->println(giroMs);
+  if (mmIzq100 > 0) { s->print(F("calibrar ruedas ")); mmPrint(s, mmIzq100); s->print(F(" ")); mmPrint(s, mmDer100); s->println(F("")); }
   s->println(F("calibrar guardar"));
   s->println(F("=== FIN ==="));
 }
@@ -663,6 +752,15 @@ void calibrar(char* a1, char* p) {
     ejecutar(t, false);
     s->println(F("Fue derecho? Si se fue a la izquierda: desvio izq"));
     s->println(F("Si se fue a la derecha: desvio der. Si fue derecho: calibrar guardar"));
+  }
+  else if (!strcmp(a1, "ruedas")) {           // mm que avanza cada rueda por agujero del disco (izq der); 0 0 = sin medir
+    if (!esNumero(a2) || !esNumero(a3)) { s->println(F("uso: calibrar ruedas 9.3 9.4  (mm por agujero, izq der; con la regla: ver calibrar-distancia.html)")); }
+    else {
+      long a = (long)(atof(a2) * 100 + 0.5), b = (long)(atof(a3) * 100 + 0.5);
+      if (a == 0 && b == 0) { mmIzq100 = 0; mmDer100 = 0; calVer(); }
+      else if (a < 100 || a > 3000 || b < 100 || b > 3000) s->println(F("ese valor esta fuera de lo permitido (de 1 a 30 mm por agujero)"));
+      else { mmIzq100 = (int)a; mmDer100 = (int)b; calVer(); }
+    }
   }
   else if (!strcmp(a1, "guardar")) { calGuardar(); s->println(F("calibracion guardada en el robot")); calVer(); }
   else if (!strcmp(a1, "cero")) { calCero(); aplicarMotores(); s->println(F("vuelvo al cero de fabrica")); calVer(); }
@@ -871,6 +969,11 @@ void ejecutar(char* l, bool enPrograma) {
     s->println(F("Hola! Soy Roli, el robot de Yacko y Kala."));
     s->println(F("Escribe ayuda para ver mis palabras."));
   }
+  else if (!strcmp(pal, "bocina")) {          // bocina | bocina 300: un pitido (de 20 a 1000 ms)
+    int ms = esNumero(a1) ? (int)constrain(atol(a1), 20, 1000) : 200;
+    pitido(ms);
+    ok("bocina");
+  }
   else if (!strcmp(pal, "bateria")) {
     reportarBateria();
   }
@@ -941,6 +1044,35 @@ void ejecutar(char* l, bool enPrograma) {
   }
 #endif
 #if NIVEL >= 3
+  else if (!strcmp(pal, "ruedas")) {      // agujeros contados por cada rueda (para medir con la regla) y la medida guardada
+    if (a1 && !strcmp(a1, "cero")) { noInterrupts(); ticsIzq = 0; ticsDer = 0; ticI0 = 0; ticD0 = 0; interrupts(); vueltasI = 0; vueltasD = 0; s->println(F("contadores en cero")); }
+    else if (a1 && !strcmp(a1, "oir")) {
+      oirRuedas = !oirRuedas; vueltasI = ticsIzq / 22; vueltasD = ticsDer / 22;
+      s->println(oirRuedas ? F("la bocina suena en cada vuelta: corto = izquierda, largo = derecha (ruedas oir otra vez para apagarla)") : F("bocina de las ruedas apagada"));
+    }
+    else {
+      noInterrupts(); unsigned long ti = ticsIzq, td = ticsDer; interrupts();
+      s->print(F("agujeros: izq ")); s->print((long)ti); s->print(F(" der ")); s->print((long)td);
+      s->print(F(" | mm por agujero: izq ")); mmPrint(s, mmIzq100); s->print(F(" der ")); mmPrint(s, mmDer100); s->println(F(""));
+    }
+  }
+  else if (!strcmp(pal, "avanzar") || !strcmp(pal, "retroceder")) {   // "avanzar 30": hasta que las ruedas cuenten 30 cm
+    long cm = esNumero(a1) ? atol(a1) : 0;
+    char m = pal[0] == 'a' ? 'F' : 'B';
+    if (cm < 1 || cm > 300) { s->println(F("uso: avanzar 30  (cm, de 1 a 300)")); return; }
+    if (mmIzq100 <= 0 || mmDer100 <= 0) { s->println(F("faltan medir las ruedas: calibrar ruedas 9.3 9.4 (calibrar-distancia.html)")); return; }
+    if (!enPrograma) { progEjecutando = false; explorando = false; }
+#if NIVEL >= 5
+    if (m == 'F' && umbral > 0) {
+      long d = distanciaCm();
+      if (d > 0 && d < umbral) { s->print(F("No avanzo: obstaculo a ")); s->print(d); s->println(F(" cm")); return; }
+    }
+#endif
+    mover(m, 20);                         // tope de 20 s por si una rueda no cuenta
+    noInterrupts(); ticI0 = ticsIzq; ticD0 = ticsDer; interrupts();
+    metaMm = (unsigned long)cm * 10UL;    // despues de mover(): mover() puede pasar por detener()
+    if (!enPrograma) ok(pal);
+  }
   else if (!strcmp(pal, "zigzag")) {
     if (a1 && a1[0] == '0')      zigzagOn = false;
     else if (a1 && a1[0] == '1') zigzagOn = true;
@@ -1124,6 +1256,7 @@ void setup() {
 #endif
 #if NIVEL >= 3
   bool hayCal = calCargar();               // lo guardado con "calibrar guardar"
+  rueCargar();                             // y las medidas de las ruedas
 #endif
 #if NIVEL >= 5
   pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
@@ -1141,6 +1274,7 @@ void setup() {
 #endif
   Serial.println(F("Escribe: hola"));
   pitido(120); delay(80); pitido(120);     // Roli se despierta: dos pitidos
+  avisoBateriaBaja();                     // y si las baterias estan bajas, lo dice
 }
 
 void loop() {
@@ -1148,6 +1282,9 @@ void loop() {
   leerCanal(miBT, lBT);
 #if NIVEL >= 2
   tickMovimiento();
+#endif
+#if NIVEL >= 3
+  tickRuedas();
 #endif
 #if NIVEL >= 4
   tickPrograma();
