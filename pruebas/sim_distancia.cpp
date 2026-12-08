@@ -58,6 +58,7 @@ int fallos = 0;
 #define CHECK(c, msg) do { if (c) printf("  ok   %s\n", msg); else { printf("  MAL  %s\n", msg); fallos++; } } while (0)
 bool contiene(const char* t) { return cap.find(t) != std::string::npos; }
 
+static int cuenta(const char* x){int n=0; std::string s=cap; for(size_t p=0;(p=s.find(x,p))!=std::string::npos;p++)n++; return n;}
 int main() {
   setup();
   printf("\n### sin medir las ruedas no se mueve a ciegas\n");
@@ -150,5 +151,10 @@ int main() {
   CHECK(contiene("MM_AGUJERO_IZQ_X100 930") && contiene("MM_AGUJERO_DER_X100 940") && contiene("calibrar ruedas 9.30 9.40"), "la lista para el chat lleva las medidas");
 
   printf("\n%s\n", fallos ? "HAY FALLOS" : "TODO BIEN");
+  printf("\n### avanzar dentro de un programa (encadena pasos)\n");
+  ticsIzq = 0; ticsDer = 0; cap.clear();
+  feed("borrar"); feed("programa"); feed("avanzar 10"); feed("esperar 1"); feed("retroceder 10"); feed("fin"); run(100);
+  feed("ejecutar 1"); run(12000);
+  CHECK(cuenta("llegue: 10 cm") >= 2, "un programa con avanzar y retroceder los hace uno tras otro");
   return fallos ? 1 : 0;
 }

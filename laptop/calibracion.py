@@ -16,7 +16,7 @@ FIN = "=== FIN ==="
 CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calibraciones")
 SITIO = "https://maurogasta-crypto.github.io/roli/roli.html#calibraciones"  # 5-dic-2026: el registro es roli.html (index.html redirige igual)
 # las palabras que CAMBIAN la calibracion (ver, recto y exportar no)
-CAMBIAN = ("velocidad", "kick", "ender", "zigzag", "giro", "cero", "guardar")
+CAMBIAN = ("velocidad", "kick", "ender", "zigzag", "giro", "cero", "guardar", "ruedas")
 
 
 def extraer(buffer):
