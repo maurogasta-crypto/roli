@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v12 (8-dic-2026: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos); v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -56,6 +56,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
+    match /_reglas/{v} { allow get: if v == "v12-ebb48392" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+
 
     function esMauro()  { return request.auth != null && request.auth.uid == "TU-UID-ACA"; }
     function esAgente() { return request.auth != null && request.auth.uid == "UID-DEL-AGENTE"; }

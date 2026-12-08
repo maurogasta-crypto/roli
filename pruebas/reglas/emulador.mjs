@@ -195,6 +195,15 @@ const casos = [
   ["v10: el agente sólo completa el anclaje en Bitcoin; la lista, la huella y el sello RFC 3161 no cambian", async () => { await assertSucceeds(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [{ cal: "c", nonce: "n", resp: "otra", completo: true }], otsEstado: "bitcoin", actualizado: 2 })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { manifiesto: "otra lista" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { tsr: "otro" })); await assertFails(updateDoc(doc(db(AGENTE), "sellos", "s1"), { ots: [] })); await assertFails(updateDoc(doc(db(MAURO), "sellos", "s1"), { otsEstado: "pendiente" })); }],
   ["v10: nadie borra un sello, ni Mauro", async () => { await assertFails(deleteDoc(doc(db(MAURO), "sellos", "s1"))); await assertFails(deleteDoc(doc(db(AGENTE), "sellos", "s1"))); }],
   // ── borrar ──
+  ["v12: la SONDA dice qué versión está publicada y si el agente entra, sin datos", async () => {
+    const sello = reglas.match(/allow get: if v == "([^"]+)"/)[1];
+    await assertSucceeds(getDoc(doc(db(null), "_reglas/" + sello)));
+    await assertFails(getDoc(doc(db(null), "_reglas/v0-00000000")));
+    await assertSucceeds(getDoc(doc(db(AGENTE), "_reglas/agente")));
+    await assertFails(getDoc(doc(db(MAURO), "_reglas/agente")));
+    await assertFails(getDocs(collection(db(AGENTE), "_reglas")));
+    await assertFails(setDoc(doc(db(AGENTE), "_reglas/" + sello), { x: 1 }));
+  }],
   ["v11: el agente NO da permisos, NO borra contenidos y NO toca evidencias ni evaluaciones", async () => {
     await assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo9"), { activo: true, rol: "nino", nombre: "x", kidId: "k7" }));
     await assertFails(deleteDoc(doc(db(AGENTE), "fichas", "f1"))); await assertFails(deleteDoc(doc(db(AGENTE), "guias", "fa")));
