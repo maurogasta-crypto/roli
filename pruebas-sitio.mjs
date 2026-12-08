@@ -435,12 +435,12 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   for (const f of ["roli.html", "jugar.html", "fichas.html"]) ok_(!/rel="manifest"/.test(leerR(f)), f + " es una sección o una vista, no una app aparte");
   const menu = leerR("menu.js");
   ok_(!/firebase|localStorage|sessionStorage|fetch\(/i.test(menu), "menu.js no toca Firebase, ni guarda, ni pide nada");
-  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
+  for (const f of ["padres.html", "roli.html", "jugar.html", "roli_escuela.html", "roli_misiones.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html", "hoja-roli.html"]) { ok_(leerR(f).includes('src="menu.js"'), f + " lleva la barra común"); ok_(menu.includes('"' + f + '"'), "la barra lleva un enlace a " + f); }
   ok_(menu.includes('"fichas.html"'), "la barra lleva la vista del chico");
   ok_(shell.includes("menu.js") && shell.every((f) => fs.existsSync(new URL(f, import.meta.url))), "menu.js está en SHELL y todo lo de SHELL existe");
   ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
   ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
-  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
+  for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html", "hoja-roli.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
 // La guía de armado (armar.html, 5-dic-2026): sus pines son los del programa (MAPA_PINES 1), el medidor de batería se dibuja BIEN y MAL
 // (el error del 4/5-dic: A2 en una punta de la tira), y la prueba de componentes que ofrece existe y usa los mismos pines.
 { const g = leerR("armar.html"), ino = leerR("firmware/roli_programa.ino"), test = leerR("firmware/roli_test_componentes/roli_test_componentes.ino");
@@ -463,6 +463,12 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const fotos = [...new Set([...g.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]))];
   ok_(fotos.length >= 6 && fotos.every((f) => fs.existsSync(new URL("./armar/" + f + ".jpg", import.meta.url))), "armar.html: las " + fotos.length + " fotos que usa están en armar/");
   ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
+// La hoja de calibración (hoja-roli.html, 8-dic-2026): cada orden que nombra existe en el firmware.
+{ const h = leerR("hoja-roli.html"), ino = leerR("firmware/roli_programa.ino");
+  for (const o of ["calibrar recto", "desvio izq", "calibrar ender", "ruedas oir", "calibrar ruedas", "avanzar 50", "girar der 90", "calibrar giro", "calibrar guardar", "calibrar cero", "calibrar exportar", "bocina"]) ok_(h.includes("<code>" + o), "hoja-roli.html nombra «" + o + "»");
+  ok_(h.includes("cargar-baterias.html") && h.includes("calibrar-distancia.html") && h.includes("armar.html") && /NEGATIVO[\s\S]{0,20}NEGRO/.test(h), "hoja-roli.html enlaza las guias y repite la polaridad");
+  for (const w of ["ruedas", "avanzar", "bocina", "girar", "desvio", "probar", "escanear", "explorar"]) ok_(new RegExp('"' + w + '"').test(ino), "firmware tiene la orden " + w);
+  ok_(!/localStorage|sessionStorage|firebase/i.test(h), "hoja-roli.html no guarda nada ni toca la base"); }
 // La guía de las baterías (cargar-baterias.html, 8-dic-2026): lo que el programa avisa al arrancar y la polaridad del cargador.
 { const g = leerR("cargar-baterias.html"), ino = leerR("firmware/roli_programa.ino"), d = leerR("calibrar-distancia.html");
   ok_(/NEGATIVO[\s\S]{0,40}cable NEGRO/i.test(g.replace(/<[^>]+>/g, "")) && /POSITIVO[\s\S]{0,40}cable ROJO/i.test(g.replace(/<[^>]+>/g, "")), "cargar-baterias.html: negativo en el cable negro, positivo en el rojo");

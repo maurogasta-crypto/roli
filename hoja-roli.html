@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f6f4f">
+<title>Hoja de calibración y configuración de Roli</title>
+<!--
+  hoja-roli.html — HOJA DE CALIBRACIÓN Y CONFIGURACIÓN de Roli (una sola, imprimible). Sello: hoja-1 (8-dic-2026).
+  Mauro, 8-dic-2026: «un link para una hoja de guía de calibración y de configuración de Rolly parecida a la que usamos para el aprendizaje,
+  teniendo en cuenta todas estas herramientas». Junta en orden: baterías, programa, consola, calibración (derecho, arranque, ruedas, giro) y guardar,
+  con la tabla de TODAS las órdenes y renglones para anotar los valores. No guarda nada (se imprime o se anota a mano). Las órdenes son las del
+  firmware (pruebas-sitio.mjs las compara); si cambia una, cambia acá, en firmware/CALIBRACION.md y en las guías. Sección de la app de los padres (menu.js).
+-->
+<style>
+  :root{--bg:#f6f4ee;--c:#fff;--t:#1f2421;--m:#5b6560;--l:#dcd8cc;--v:#2f6f4f;--mal:#c0392b;--ok:#1f8a5b;--aviso:#fff4d6;
+    --rojo:#d62828;--negro:#222;--naranja:#f77f00;--amarillo:#f4c430;--blanco:#f4f4f4;--gris:#8d99ae;--azul:#1d6fd6;--verde:#2a9d55;--marron:#7a4a24;--violeta:#7b3fbf}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--t);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 60px}
+  h1{font-size:1.7rem;margin:.6rem 0 .2rem}
+  h2{font-size:1.3rem;margin:0 0 .4rem;display:flex;gap:.5rem;align-items:baseline}
+  h2 .n{background:var(--v);color:#fff;border-radius:999px;min-width:2rem;height:2rem;display:inline-grid;place-items:center;font-size:1rem;flex:none}
+  h3{font-size:1.1rem;margin:1rem 0 .3rem}
+  .card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;margin:14px 0}
+  .mut{color:var(--m)}
+  .peligro{border:3px solid var(--mal);background:#fff6f5}
+  .peligro h2 .n{background:var(--mal)}
+  .aviso{background:var(--aviso);border-radius:12px;padding:10px 12px;margin:10px 0}
+  .malo{color:var(--mal);font-weight:700} .bien{color:var(--ok);font-weight:700}
+  table{border-collapse:collapse;width:100%;margin:.4rem 0;font-size:.95rem}
+  th,td{border-bottom:1px solid var(--l);padding:6px 6px;text-align:left;vertical-align:top}
+  th{font-size:.85rem;color:var(--m);font-weight:600}
+  .cable{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+  .cable i{display:inline-block;width:28px;height:9px;border-radius:5px;border:1px solid #0004}
+  .pin{display:inline-block;font:700 .95rem ui-monospace,monospace;background:#e9efe9;border:1px solid #b9c9bd;border-radius:6px;padding:0 6px}
+  code,pre{font-family:ui-monospace,monospace}
+  pre{background:#16211b;color:#e6f2ea;border-radius:10px;padding:10px 12px;overflow-x:auto;margin:.4rem 0;font-size:.88rem}
+  .copiar{float:right;font:inherit;font-size:.8rem;border:1px solid var(--l);background:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
+  .indice{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+  .indice a{background:#fff;border:1px solid var(--l);border-radius:999px;padding:4px 10px;color:var(--t);text-decoration:none;font-size:.9rem}
+  .indice a.rojo{border-color:var(--mal);color:var(--mal);font-weight:700}
+  .btn{display:inline-block;background:var(--v);color:#fff;border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+  .btn.sec{background:#fff;color:var(--v);border:2px solid var(--v)}
+  label.tilde{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--l);cursor:pointer}
+  label.tilde input{width:24px;height:24px;flex:none;margin-top:1px}
+  label.tilde:has(input:checked){color:var(--m);text-decoration:line-through}
+  svg{max-width:100%;height:auto;display:block;margin:6px auto}
+  .lado{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.lado{grid-template-columns:1fr} h1{font-size:1.4rem}}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--l);border-radius:999px;padding:3px 10px 3px 4px;margin:3px;background:#fff;font-size:.9rem}
+  .chip i{width:22px;height:22px;border-radius:50%;border:1px solid #0003;display:inline-block}
+  .sello{color:var(--m);font:.75rem ui-monospace,monospace;text-align:center;margin-top:2rem}
+  #e7 .bateria svg{max-width:340px}
+  /* las fotos con marcas */
+  figure.foto{margin:8px 0;background:#111;border-radius:12px;overflow:hidden;position:relative}
+  figure.foto svg{margin:0;width:100%}
+  figure.foto figcaption{background:#1f2421;color:#fff;padding:6px 10px;font-size:.92rem}
+  figure.foto figcaption b.de{color:#ffd166} figure.foto figcaption b.a{color:#7bdcb5}
+  figure.foto a.entera{float:right;margin-left:8px;background:#ffffff22;color:#fff;font-size:.75rem;border-radius:8px;padding:2px 8px;text-decoration:none}
+  .late{animation:late 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes late{50%{transform:scale(1.35);opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.late{animation:none}}
+  .paso{border:2px solid var(--l);border-radius:16px;padding:12px;margin:16px 0;background:#fff}
+  .paso h3{margin:0 0 .3rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .paso h3 .num{background:#1f2421;color:#fff;border-radius:10px;padding:0 10px;font-size:1rem}
+  .flecha{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+  .flecha>.medio{font-size:2rem;font-weight:800;color:var(--v)}
+  @media (max-width:640px){.flecha{grid-template-columns:1fr}.flecha>.medio{text-align:center;transform:rotate(90deg)}}
+  .dice{background:#eef6f0;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:1.05rem}
+  .prueba{background:#eef6f0;border-radius:10px;padding:6px 10px;margin-top:6px}
+  .ley{display:flex;flex-wrap:wrap;gap:10px;font-size:.9rem;margin:.3rem 0}
+  .ley span{display:inline-flex;align-items:center;gap:6px}
+  .ley i{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:.8rem}
+  @media print{#menu-padres,.copiar,.indice{display:none} .card,.paso{break-inside:avoid} body{background:#fff}}
+  .calc{background:#f3f7f4;border:2px solid var(--v);border-radius:14px;padding:10px 12px;margin:10px 0}
+  .calc label{display:block;font-weight:600;margin:.4rem 0 .1rem}
+  .calc input{font:inherit;width:9rem;max-width:100%;padding:6px 8px;border:1px solid #9aa89f;border-radius:8px}
+  .calc .fila{display:flex;flex-wrap:wrap;gap:10px 18px}
+  .calc .res{margin-top:.6rem;font-size:1.05rem}
+  .calc pre{margin:.4rem 0}
+  .resultado{font:700 1.1rem ui-monospace,monospace}
+</style>
+<style>.anota{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.anota div{border-bottom:2px solid #333;padding:4px 0;min-height:2.2rem}.anota b{font-size:.85rem;color:var(--m)}</style>
+<script src="menu.js" defer></script>
+</head>
+<body>
+<main>
+<h1>🧭 Hoja de calibración y configuración de Roli</h1>
+<p>Una sola hoja, en orden, para <b>dejar a Roli listo</b>: baterías, programa, consola, que vaya derecho, que arranque bien, que mida distancias y que gire justo. Se puede <b>imprimir</b> (botón del navegador) y tildar. <b>Hacela con Roli sobre un piso liso y las baterías cargadas.</b></p>
+<div class="card peligro"><h2>⚠️ Baterías</h2><p><b>NEGATIVO (−) en el cable NEGRO · POSITIVO (+) en el cable ROJO</b>, siempre. Cuando las luces del cargador se apagan, la batería está cargada. Si Roli arranca diciendo <code>!! BATERIA BAJA</code> (y la bocina suena 4 veces largas): cambiar y cargar. → <a href="cargar-baterias.html">Cambiar y cargar las baterías</a></p></div>
+
+<div class="card"><h2><span class="n">1</span> Preparar</h2>
+  <label class="tilde"><input type="checkbox"><span>Baterías cargadas y bien puestas (arriba). Con la orden <code>bateria</code>: más de 7,4 V.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Programa nuevo cargado por USB (<a href="firmware/roli_programa.ino">roli_programa.ino</a>, <b>nivel 3 o más</b>, <b>con las baterías sacadas</b>). Al arrancar suenan dos pitidos. Armado y cables: <a href="armar.html">Armar a Roli</a>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Laptop: <code>cd ~/Roli</code> y <code>./roli.sh</code>. El celular, desconectado del Bluetooth de Roli.</span></label>
+  <label class="tilde"><input type="checkbox"><span><code>hola</code> contesta · <code>info</code> · <code>probar</code> (cada rueda sola) · <code>bocina</code> suena.</span></label>
+</div>
+
+<div class="card"><h2><span class="n">2</span> Que vaya derecho</h2>
+  <label class="tilde"><input type="checkbox"><span><code>calibrar ver</code> y después <code>calibrar recto</code> (avanza 2 s).</span></label>
+  <label class="tilde"><input type="checkbox"><span>¿Se fue a la izquierda? <code>desvio izq</code>. ¿A la derecha? <code>desvio der</code>. Repetir <code>calibrar recto</code> hasta que vaya derecho. (O escribí <code>sesion</code> y la consola te guía.)</span></label>
+</div>
+
+<div class="card"><h2><span class="n">3</span> Que arranque bien</h2>
+  <label class="tilde"><input type="checkbox"><span>Mirá si la rueda loca queda derecha al arrancar. Si no: <code>calibrar ender 6</code> (más golpes) o <code>calibrar ender 4 200 80</code> (más fuertes). <code>calibrar ender 0</code> para probar sin ellos.</span></label>
+</div>
+
+<div class="card"><h2><span class="n">4</span> Que mida distancias (22 agujeros por rueda)</h2>
+  <label class="tilde"><input type="checkbox"><span><code>ruedas cero</code>, girá una rueda una vuelta a mano y <code>ruedas</code>: tiene que decir <b>22</b>. También con <code>ruedas oir</code> (corto = izquierda, largo = derecha).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Empujá a Roli 1 metro a mano, mirá los agujeros contados y calculá mm por agujero. <code>calibrar ruedas 9.3 9.4</code>.</span></label>
+  <label class="tilde"><input type="checkbox"><span><code>avanzar 50</code>: ¿llegó a 50 cm? Si no, corregí con la calculadora. Pitido al llegar; 3 pitidos cortos si no llega. → <a href="calibrar-distancia.html">Medir las ruedas, paso a paso</a></span></label>
+</div>
+
+<div class="card"><h2><span class="n">5</span> Que gire justo (nivel 6)</h2>
+  <label class="tilde"><input type="checkbox"><span><code>girar der 90</code>. ¿Se queda corto? <code>calibrar giro mas</code>. ¿Se pasa? <code>calibrar giro menos</code>. Repetir.</span></label>
+</div>
+
+<div class="card"><h2><span class="n">6</span> Guardar</h2>
+  <label class="tilde"><input type="checkbox"><span><code>calibrar guardar</code>: queda en la memoria de Roli (también las medidas de las ruedas) aunque se apague.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Al salir de la consola, decí que sí a guardar la lista (<code>calibrar exportar</code>) en <code>~/Roli/calibraciones/</code>. Para volver al cero de fábrica: <code>calibrar cero</code> (no borra las medidas de las ruedas; para eso <code>calibrar ruedas 0 0</code>).</span></label>
+</div>
+
+<div class="card"><h2>Para anotar (hoy: ____ / ____ / ______)</h2>
+  <div class="anota"><div><b>Batería (V)</b></div><div><b>Velocidad izq / der</b></div><div><b>Empujón (fuerza / ms)</b></div><div><b>Golpes enderezado</b></div><div><b>Zigzag (dif / golpe)</b></div><div><b>Giro (ms por grado)</b></div><div><b>Agujeros izq / der por vuelta</b></div><div><b>mm por agujero izq / der</b></div><div><b>avanzar 50 → llegó a (cm)</b></div><div><b>girar 90 → giró (°)</b></div></div>
+</div>
+
+<div class="card"><h2>Todas las órdenes</h2>
+<table>
+<tr><th>Orden</th><th>Qué hace</th></tr>
+<tr><td><code>hola</code> · <code>info</code> · <code>bateria</code></td><td>saluda · estado y agujeros contados · tensión y %</td></tr>
+<tr><td><code>bocina</code> · <code>bocina 300</code></td><td>prueba de la bocina (20 a 1000 ms)</td></tr>
+<tr><td><code>probar</code></td><td>prueba cada rueda sola</td></tr>
+<tr><td><code>adelante 2</code> · <code>atras</code> · <code>izquierda</code> · <code>derecha</code> · <code>parar</code></td><td>mover (los números son <b>segundos</b>)</td></tr>
+<tr><td><code>avanzar 50</code> · <code>retroceder 50</code></td><td>mover una <b>distancia en cm</b></td></tr>
+<tr><td><code>girar der 90</code> · <code>girar izq 90</code></td><td>girar en grados (nivel 6)</td></tr>
+<tr><td><code>velocidad 150</code> · <code>velocidad izq 140</code></td><td>velocidad de trabajo</td></tr>
+<tr><td><code>ruedas</code> · <code>ruedas cero</code> · <code>ruedas oir</code></td><td>agujeros contados · a cero · bocina por vuelta</td></tr>
+<tr><td><code>calibrar ver</code> · <code>recto</code> · <code>exportar</code></td><td>valores en uso · prueba de 2 s · lista de texto</td></tr>
+<tr><td><code>desvio izq</code> · <code>desvio der</code></td><td>corrige hacia dónde se va</td></tr>
+<tr><td><code>calibrar velocidad 90 84</code> · <code>kick 160 150</code> · <code>ender 4 160 60</code> · <code>zigzag 12 45</code> · <code>giro 8|mas|menos</code></td><td>afinar velocidades, empujón, enderezado, zigzag y giro</td></tr>
+<tr><td><code>calibrar ruedas 9.3 9.4</code></td><td>mm por agujero (izq der)</td></tr>
+<tr><td><code>calibrar guardar</code> · <code>calibrar cero</code></td><td>guardar en el robot · volver al cero de fábrica</td></tr>
+<tr><td><code>zigzag 1</code> · <code>zigzag 0</code></td><td>enciende o apaga el zigzag</td></tr>
+<tr><td><code>programa … fin</code> · <code>listar</code> · <code>ejecutar 2</code> · <code>esperar 1</code> · <code>borrar</code></td><td>programas de pasos (se puede usar <code>avanzar</code> y <code>girar</code> adentro)</td></tr>
+<tr><td><code>distancia</code> · <code>escanear</code> · <code>mirar izq|der|frente</code> · <code>proteccion 20</code> · <code>cuando obstaculo …</code> · <code>explorar</code></td><td>sensor, protección y exploración (niveles 5 y 6)</td></tr>
+<tr><td><code>sesion</code> · <code>teclado</code> · <code>sitio</code> · <code>copiar</code> · <code>salir</code></td><td>(en la consola de la laptop) calibrar guiado · manejar con flechas · abrir el registro · copiar la lista · salir</td></tr>
+</table></div>
+<div class="card"><h2>Si algo falla</h2>
+<table><tr><td>No conecta</td><td>el celular está conectado al Bluetooth de Roli, o <code>bt_diagnostico.sh</code></td></tr>
+<tr><td><code>no llegue</code></td><td>una rueda no cuenta (mirá <code>ruedas</code>), está trabada o la batería está baja</td></tr>
+<tr><td>Se va de lado</td><td>paso 2; si empeora con la batería baja, cargar</td></tr></table>
+<p class="mut">Guías: <a href="armar.html">Armar a Roli</a> · <a href="calibrar-distancia.html">Medir las ruedas</a> · <a href="cargar-baterias.html">Cargar las baterías</a> · <a href="firmware/CALIBRACION.md">CALIBRACION.md</a></p></div>
+<div class="sello">hoja-1 · 8-dic-2026</div>
+</main>
+</body>
+</html>
