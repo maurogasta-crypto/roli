@@ -21,6 +21,7 @@
   CALIBRAR SIN VOLVER A CARGAR EL PROGRAMA (nivel 3 en adelante):
    calibrar ver | recto | velocidad 90 84 | kick 160 | ender 4 | zigzag 12 | giro mas
    desvio izq | desvio der      (le cuentas hacia donde se fue y el se corrige)
+   rumbo | rumbo 1 | rumbo 0    (ir recto: los encoders comparan las dos ruedas y el robot se corrige solo)
    calibrar guardar             (lo deja en la memoria del robot, sobrevive al apagado)
    calibrar exportar            (imprime una lista de texto para llevar al chat)
    calibrar cero                (vuelve a los valores de fabrica, el "cero")
@@ -140,6 +141,16 @@ bool oirRuedas = false;                // la bocina avisa cada vuelta entera de 
 unsigned long vueltasI = 0, vueltasD = 0;
 // Escribe una medida x100 como «9.30» (sin usar float: ahorra memoria).
 void mmPrint(Stream* s, int v100) { s->print(v100 / 100); s->print(F(".")); if (v100 % 100 < 10) s->print(F("0")); s->print(v100 % 100); }
+// Rumbo (9-dic-2026, Mauro: «detectar cuando una rueda gira mas que otra al ir recto y que el robot compense»): al ir derecho
+// (adelante/atras) compara lo que cuenta cada rueda desde que arranco y suma o resta un poco de fuerza a cada una (`trim`).
+// Compara en mm si las ruedas estan medidas (calibrar ruedas), si no, en agujeros. `rumbo 0` lo apaga.
+bool rumboOn = true;
+int trim = 0;                          // + = mas fuerza a la izquierda y menos a la derecha (-30 a 30)
+const int RUMBO_TOPE = 30;             // lo maximo que corrige, en potencia
+const unsigned long RUMBO_CADA_MS = 150UL;
+unsigned long rumboProx = 0, rumboI0 = 0, rumboD0 = 0;
+long rumboErr = 0;                     // lo ultimo medido: izq - der, en mm x100 (o agujeros x100 sin medidas)
+bool medidas() { return mmIzq100 > 0 && mmDer100 > 0; }
 #endif
 
 // Un pitido que suena igual con zumbador activo o pasivo: una onda cuadrada de 2 kHz.
@@ -265,6 +276,9 @@ void aplicarMotores() {
     if (pulsoHasta) { vi += zigPulso; vd += zigPulso; }
     vi = constrain(vi, 60, 255); vd = constrain(vd, 60, 255);
   }
+#if NIVEL >= 3
+  if (rumboOn && recto && !kickHasta && !enderFase && trim) { vi = constrain(vi + trim, 60, 255); vd = constrain(vd - trim, 60, 255); }
+#endif
   switch (mov) {
     case 'F': rueda(true,  vi); rueda(false,  vd); break;
     case 'B': rueda(true, -vi); rueda(false, -vd); break;
@@ -329,6 +343,10 @@ char movimientoDe(const char* w) {
 
 // Fin del arranque (empujon y enderezado): desde ahora corre el zigzag normal.
 void arranqueTermino(unsigned long ahora) {
+#if NIVEL >= 3
+  noInterrupts(); rumboI0 = ticsIzq; rumboD0 = ticsDer; interrupts();
+  trim = 0; rumboErr = 0; rumboProx = ahora + RUMBO_CADA_MS;
+#endif
   zigCambio = ahora + ZIG_MEDIO_MS; pulsoProximo = ahora + ZIG_PULSO_CADA_MS; pulsoHasta = 0;
 }
 
@@ -362,6 +380,23 @@ void tickMovimiento() {
     }
     if (cambio) aplicarMotores();
   }
+#if NIVEL >= 3
+  if (rumboOn && HAY_ENCODERS && (mov == 'F' || mov == 'B') && !kickHasta && !enderFase && (long)(ahora - rumboProx) >= 0) {
+    rumboProx = ahora + RUMBO_CADA_MS;
+    noInterrupts(); unsigned long ti = ticsIzq - rumboI0, td = ticsDer - rumboD0; interrupts();
+    if (ti >= 3 && td >= 3) {            // con menos agujeros no hay de donde comparar (o un encoder no cuenta)
+      bool med = medidas();
+      long e = med ? (long)ti * mmIzq100 - (long)td * mmDer100 : ((long)ti - (long)td) * 100L;
+      long umbral = med ? (mmIzq100 + mmDer100) / 2 : 100L;     // un agujero de diferencia
+      int nuevo = trim;
+      if (e >= umbral) nuevo -= 2;        // la izquierda se adelanta: le baja y le sube a la derecha
+      else if (e <= -umbral) nuevo += 2;
+      nuevo = constrain(nuevo, -RUMBO_TOPE, RUMBO_TOPE);
+      rumboErr = e;
+      if (nuevo != trim) { trim = nuevo; aplicarMotores(); }
+    }
+  }
+#endif
   if (movFin > 0) {
     if ((long)(ahora - movFin) >= 0) {
 #if NIVEL >= 3
@@ -561,6 +596,7 @@ void ayuda() {
   s->println(F("calibrar ruedas 9.3 9.4"));
   s->println(F("avanzar 50 | retroceder 50 (cm)"));
   s->println(F("desvio izq | desvio der"));
+  s->println(F("rumbo | rumbo 1 | rumbo 0"));
 #endif
 #if NIVEL >= 4
   s->println(F("programa ... fin"));
@@ -1072,6 +1108,15 @@ void ejecutar(char* l, bool enPrograma) {
     noInterrupts(); ticI0 = ticsIzq; ticD0 = ticsDer; interrupts();
     metaMm = (unsigned long)cm * 10UL;    // despues de mover(): mover() puede pasar por detener()
     if (!enPrograma) ok(pal);
+  }
+  else if (!strcmp(pal, "rumbo")) {        // ir recto compensando con los encoders
+    if (a1 && a1[0] == '0')      { rumboOn = false; trim = 0; aplicarMotores(); s->println(F("rumbo apagado")); }
+    else if (a1 && a1[0] == '1') { rumboOn = true; s->println(F("rumbo encendido: corrige la diferencia entre las ruedas al ir recto")); }
+    else {
+      s->print(rumboOn ? F("rumbo encendido") : F("rumbo apagado"));
+      s->print(F(" | correccion ")); s->print(trim); s->print(F(" (+ = ayuda a la izquierda, - = ayuda a la derecha) | diferencia izq-der "));
+      s->print(rumboErr / 100); s->println(medidas() ? F(" mm") : F(" agujeros"));
+    }
   }
   else if (!strcmp(pal, "zigzag")) {
     if (a1 && a1[0] == '0')      zigzagOn = false;

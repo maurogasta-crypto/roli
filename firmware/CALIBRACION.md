@@ -84,3 +84,14 @@ Pegá ese texto en el chat y pedile **«reajustá `roli_programa.ino` con esta c
 | `bocina` · `bocina 300` | prueba de la bocina (20 a 1000 ms) |
 
 Al **arrancar** con las baterías por debajo del 20 % avisa `!! BATERIA BAJA` (con el negro en −, el rojo en +) y la bocina suena 4 veces largas; con sólo USB no avisa. Guías: `calibrar-distancia.html` y `cargar-baterias.html`.
+
+## Rumbo: ir recto compensando con los encoders (9-dic-2026, nivel 3 o más)
+
+Mientras va derecho (`adelante`, `atras`, `avanzar`, `retroceder`), cada 150 ms compara lo que contó cada rueda **desde que terminó el arranque**: en mm si están medidas (`calibrar ruedas`), si no, en agujeros. Si una se adelanta una diferencia de un agujero, le baja 2 de potencia y le sube 2 a la otra (la corrección `trim`, de −30 a +30). No cambia `velocidad`: es un ajuste que se rehace en cada arranque.
+
+| Orden | Qué hace |
+|---|---|
+| `rumbo` | dice si está encendido, la corrección actual (`+` ayuda a la izquierda, `−` a la derecha) y la diferencia izq − der |
+| `rumbo 0` · `rumbo 1` | lo apaga / lo enciende (arranca encendido) |
+
+Si una rueda cuenta menos de 3 agujeros (encoder tapado o desconectado) no corrige nada. **Para afinar las velocidades**: después de un recorrido largo, `rumbo` muestra la corrección que necesitó; si siempre es negativa, la rueda izquierda rinde más y conviene bajar `velocidad izq`. Probado en simulación (`pruebas/sim_rumbo.cpp`: con una rueda 15 % más fuerte, sin rumbo se adelanta 15 agujeros en 6 s y con rumbo 3); **no probado** en las ruedas reales.
