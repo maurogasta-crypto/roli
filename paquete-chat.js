@@ -7,7 +7,7 @@
    fotos, evaluaciones, claves de respuesta ni cuentas de nadie. El formato que pide es el que valida `leerImportacion` de educacion.js: si cambia allá, cambia acá. */
 import * as E from "./educacion.js";
 
-export const VERSION = "paquete-1";
+export const VERSION = "paquete-2";   // paquete-2 (9-dic-2026): las imágenes de la guía se nombran por id y se suben junto con el JSON
 
 /* ── .zip sin compresión ───────────────────────────────────────────────────────────────────────── */
 const TABLA = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -36,6 +36,9 @@ export function zip(archivos, ahora = new Date()) {
   return out;
 }
 
+/** El id de una imagen a partir del nombre del archivo: sin extensión, minúsculas, sin tildes, con guiones (≤ 60). «Etapa 1 – Cables.JPG» → «etapa-1-cables». Es la regla que el JSON y los archivos comparten. */
+export const idImagen = (nombre) => String(nombre || "").replace(/\.[A-Za-z0-9]{2,5}$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
 /* ── lo que sabe Roli (las órdenes del firmware, sin tildes; el banco las compara con el .ino) ───── */
 export const COMANDOS_ROLI = Object.freeze([
   ["hola", "saluda"], ["info", "estado y agujeros contados"], ["bateria", "tensión y %"], ["bocina | bocina 300", "suena (ms)"], ["probar", "prueba cada rueda"],
@@ -60,7 +63,7 @@ export function ejemploFormato(codigos = ["MAT7-1"]) {
       clave: "q7: respuestas abiertas, se valora que estimen y comparen. q10: el error esperado es de unos pocos centímetros.",
       fuentes: [], aviso: "Elaboración propia con ayuda de Claude.", estado: "revision",
       guia: { intro: "Una actividad para estimar, medir y comparar con el robot.", materiales: ["Roli con las baterías cargadas", "Cinta métrica", "Cinta de papel"], seguridad: ["El robot se apoya en el piso, nunca en el borde de la mesa."],
-        etapas: [{ titulo: "Preparar", texto: "Marcar con cinta la salida y la meta.", pasos: ["Poner la cinta de salida", "Medir 50 cm y poner la cinta de meta"], aviso: "" }, { titulo: "Probar", texto: "Pedir el avance y comparar.", pasos: ["Escribir la orden en la consola", "Medir la distancia real", "Anotar la diferencia"], aviso: "" }] },
+        etapas: [{ titulo: "Preparar", texto: "Marcar con cinta la salida y la meta.", pasos: ["Poner la cinta de salida", "Medir 50 cm y poner la cinta de meta"], aviso: "", imagenes: [{ id: "preparar-cintas", pie: "La cinta de salida y la de meta" }] }, { titulo: "Probar", texto: "Pedir el avance y comparar.", pasos: ["Escribir la orden en la consola", "Medir la distancia real", "Anotar la diferencia"], aviso: "", imagenes: [{ id: "probar-consola", pie: "La orden en la consola" }, { id: "probar-medida", pie: "Medir hasta dónde llegó" }] }] },
       fundamentos: { enfoque: "Estimar y comprobar con un instrumento propio desarrolla el sentido de la medida.", programa: "Se vincula con la línea de Matemática del programa.",
         objetivos: [{ codigo: c, como: "Mide y compara longitudes en una situación real." }], orientaciones: ["Dejar que estimen antes de usar la cinta.", "Preguntar por qué creen que hubo diferencia."], observar: ["¿Estima antes de medir?", "¿Anota las unidades?"] },
     }],
@@ -68,7 +71,7 @@ export function ejemploFormato(codigos = ["MAT7-1"]) {
 }
 
 const LIM = "Límites (si te pasás, la importación avisa): título ≤ 100 letras · hasta 3 objetivos (códigos del programa, ej. MAT7-2) · q7 y q10: hasta 8 ejercicios cada uno, ≤ 400 letras · clave ≤ 2000 · fuentes hasta 6 · aviso ≤ 200 · roli.mision ≤ 100, roli.comandos hasta 30 (≤ 80 letras, SIN tildes ni signos raros), roli.nota ≤ 300.\n"
-  + "Guía: intro ≤ " + E.GUIA.intro + " · hasta " + E.GUIA.materiales + " materiales · hasta " + E.GUIA.seguridad + " avisos de seguridad · hasta " + E.GUIA.etapas + " etapas (título ≤ " + E.GUIA.titulo + ", texto ≤ " + E.GUIA.texto + ", hasta " + E.GUIA.pasos + " pasos de ≤ " + E.GUIA.paso + ", aviso ≤ " + E.GUIA.aviso + "). SIN imágenes (las suben las personas después).\n"
+  + "Guía: intro ≤ " + E.GUIA.intro + " · hasta " + E.GUIA.materiales + " materiales · hasta " + E.GUIA.seguridad + " avisos de seguridad · hasta " + E.GUIA.etapas + " etapas (título ≤ " + E.GUIA.titulo + ", texto ≤ " + E.GUIA.texto + ", hasta " + E.GUIA.pasos + " pasos de ≤ " + E.GUIA.paso + ", aviso ≤ " + E.GUIA.aviso + "). Las imágenes se nombran por id (ver «Imágenes» abajo).\n"
   + "Fundamentos: enfoque (≤ " + E.FUND.enfoque + ", obligatorio) · programa (≤ " + E.FUND.programa + ") · hasta " + E.FUND.objetivos + " objetivos [{codigo, como ≤ " + E.FUND.como + "}] · 1 a " + E.FUND.orientaciones + " orientaciones (≤ " + E.FUND.orientacion + ") · hasta " + E.FUND.observar + " cosas para observar (≤ " + E.FUND.observa + ").";
 
 export function promptChat({ fecha = "" } = {}) {
@@ -97,10 +100,17 @@ Sos mi colaborador pedagógico. Armamos juntos UNA ficha de trabajo (con su guí
 - **Sin nombres**: nunca escribas nombres de personas ni de los chicos. Usá «vos» o «el chico».
 - **Roli** (opcional): \`roli.comandos\` sólo con órdenes de \`comandos-roli.md\`, SIN tildes. \`adelante 2\` son SEGUNDOS; \`avanzar 50\` son CENTÍMETROS.
 - **Seguridad**: nada que implique fuego, filo, corriente de la red o salir de casa sin un adulto. Si la actividad tiene riesgos, van en \`guia.seguridad\`.
-- **Guía** (\`guia\`): para el adulto que acompaña: intro, materiales, seguridad y etapas con pasos. SIN imágenes.
+- **Guía** (\`guia\`): para el adulto que acompaña: intro, materiales, seguridad y etapas con pasos y, si ayuda, imágenes (ver «Imágenes»).
 - **Fundamentos** (\`fundamentos\`): por qué se propone, cómo se liga al programa y a cada objetivo, orientaciones para el adulto y qué observar.
 - **Estado**: ponelo en \`"revision"\`. Nunca \`aprobada\`: eso lo decido yo.
 - **id** (opcional): una palabra-con-guiones sin tildes, ej. \`medimos-con-roli\`.
+
+## Imágenes de la guía
+Una etapa puede llevar imágenes: \`"imagenes": [{ "id": "etapa-1-cables", "pie": "Los cables ya conectados" }]\`. El **orden de la lista es el orden en que se muestran**.
+- Vos NO generás las imágenes: son fotos o dibujos que yo tengo. Mientras conversamos, decime qué imágenes harían falta y dónde, y **ponele a cada una un id** (minúsculas, sin tildes, con guiones, máx. 60, ej. \`etapa-2-medir\`).
+- Al final, además del JSON, dame **la lista de imágenes**: id → qué muestra. Yo guardo cada foto **con ese nombre de archivo** (\`etapa-2-medir.jpg\`) y las subo en la pantalla Importar junto con el JSON; la app las reduce, las une por el id y las deja en la etapa, en tu orden.
+- Todo id que pongas en el JSON tiene que tener su archivo; si no, la importación avisa qué falta. Una misma imagen puede usarse en más de una etapa.
+- Hasta ${E.GUIA.imagenesPorEtapa} imágenes por etapa. El \`pie\` (≤ ${E.GUIA.pie} letras) dice qué hay que mirar.
 
 ## Límites
 ${LIM}
@@ -122,7 +132,7 @@ export function armarPaquete({ programa = {}, objetivos = [], fichas = [], nombr
   const com = "# Órdenes de Roli (consola)\n\nSin tildes. Algunas dependen del nivel del programa cargado.\n\n" + COMANDOS_ROLI.map(([c, q]) => "- `" + c + "` — " + q).join("\n") + "\n";
   const codigos = objetivos.filter((o) => o.activo !== false).map((o) => o.codigo);
   return [
-    { nombre: "LEEME.txt", texto: "PAQUETE PARA EL CHAT — " + (fecha || "") + "\n\n1) Abrí un chat nuevo con la IA que quieras.\n2) Subí estos archivos (o pegale el contenido de PROMPT.md y subí el resto).\n3) Conversá la ficha. Cuando digas «listo», te devuelve un bloque json.\n4) Copialo, abrí la app de los padres → Importar, pegalo, tocá «Revisar» y «Guardar». Entra en revisión: la aprobás vos.\n\nQué lleva: el programa, los objetivos, las fichas existentes (sin claves) y las órdenes de Roli.\nQué NO lleva: nombres de los chicos (se tapan), trabajos, fotos, evaluaciones ni claves de respuesta.\nOjo: es el contenido de tu programa. Pasaselo sólo al chat que elijas y no lo publiques.\n" },
+    { nombre: "LEEME.txt", texto: "PAQUETE PARA EL CHAT — " + (fecha || "") + "\n\n1) Abrí un chat nuevo con la IA que quieras.\n2) Subí estos archivos (o pegale el contenido de PROMPT.md y subí el resto).\n3) Conversá la ficha. Cuando digas «listo», te devuelve un bloque json y la lista de imágenes (id → qué muestra).\n   Guardá cada foto con el nombre de su id (ej. etapa-1-cables.jpg).\n4) Copialo, abrí la app de los padres → Importar, pegalo, elegí las fotos, tocá «Revisar» y «Guardar». Entra en revisión: la aprobás vos.\n\nQué lleva: el programa, los objetivos, las fichas existentes (sin claves) y las órdenes de Roli.\nQué NO lleva: nombres de los chicos (se tapan), trabajos, fotos, evaluaciones ni claves de respuesta.\nOjo: es el contenido de tu programa. Pasaselo sólo al chat que elijas y no lo publiques.\n" },
     { nombre: "PROMPT.md", texto: promptChat({ fecha }) },
     { nombre: "programa.md", texto: prog }, { nombre: "objetivos.md", texto: obj }, { nombre: "fichas-existentes.md", texto: fic }, { nombre: "comandos-roli.md", texto: com },
     { nombre: "formato-edu-ficha-1.json", texto: JSON.stringify(ejemploFormato(codigos), null, 2) + "\n" },

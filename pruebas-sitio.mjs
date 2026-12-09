@@ -482,11 +482,19 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const bytes = PQ.zip(files), ruta = pth.join(os.tmpdir(), "paquete-prueba.zip"); fs.writeFileSync(ruta, bytes);
   let ver = ""; try { ver = execFileSync("python3", ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.testzip() or 'OK', len(z.namelist()), z.read('programa.md').decode('utf8')[:12])", ruta]).toString(); } catch (e) { ver = String(e); }
   ok_(/^OK 7 # Programa/.test(ver), "paquete: el .zip abre, pasa la prueba de CRC y conserva los acentos (" + ver.trim() + ")");
-  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres });
+  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
   ok_(r.ok && r.fichas[0].guia && r.fichas[0].guia.etapas.length === 2 && r.fichas[0].fundamentos, "paquete: el ejemplo del formato pasa la importación, con su guía y sus fundamentos (" + (r.fichas[0] ? r.fichas[0].errores.join(" ") : r.errores.join(" ")) + ")");
-  const mal = JSON.parse(JSON.stringify(ej)); mal.fichas[0].guia.etapas[0].imagenes = [{ id: "foto1", pie: "x" }]; mal.fichas[0].fundamentos.objetivos[0].codigo = "XXX9-9";
-  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres });
+  const mal = JSON.parse(JSON.stringify(ej)); mal.fichas[0].guia.etapas[0].imagenes = [{ id: "foto-que-no-existe", pie: "x" }]; mal.fichas[0].fundamentos.objetivos[0].codigo = "XXX9-9";
+  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
   ok_(!r2.ok && r2.fichas[0].errores.some((e) => /^Guía:/.test(e)) && r2.fichas[0].errores.some((e) => /^Fundamentos:/.test(e)), "importación: una guía con imágenes o unos fundamentos con un objetivo que no existe se rechazan");
+  // imágenes de la guía por id (paquete-2): el nombre del archivo ES el id, y la importación las comprueba
+  ok_(PQ.idImagen("Etapa 1 – Cables ✔.JPG") === "etapa-1-cables" && PQ.idImagen("paso_2.png") === "paso_2" && PQ.idImagen("ÁÉ ñandú.jpeg") === "ae-nandu" && PQ.idImagen("a".repeat(90) + ".jpg").length === 60, "paquete: el nombre de archivo se vuelve el id de la imagen");
+  const conImg = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
+  ok_(conImg.ok && conImg.fichas[0].guia.etapas[1].imagenes.map((i) => i.id).join() === "probar-consola,probar-medida", "importación: con las imágenes cargadas, la guía las conserva en el orden del JSON");
+  const faltan = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas"] });
+  ok_(!faltan.ok && faltan.fichas[0].errores.some((e) => /probar-consola/.test(e)), "importación: avisa qué imagen del JSON todavía no está cargada");
+  ok_(/imagenes de la guia|Imágenes de la guía/.test(PQ.promptChat({})) && /etapa-2-medir/.test(PQ.promptChat({})), "paquete: el prompt explica cómo se nombran las imágenes");
+  const pj2 = leerR("padres.js"); ok_(/id="impImgs"/.test(pj2) && /idImagen\(f\.name\)/.test(pj2) && /docImagenGuia\(\{ nombre: im\.nombre/.test(pj2) && /"guias", nid, "imagenes", iid/.test(pj2), "padres.js: elegir imágenes, unirlas por id y guardarlas en guias/{id}/imagenes");
   const ino = leerR("firmware/roli_programa.ino"); for (const [c] of PQ.COMANDOS_ROLI) for (const w of c.split("|").slice(0, 1)) { const p0 = w.trim().split(" ")[0]; if (/^[a-z]+$/.test(p0)) ok_(new RegExp('"' + p0 + '"').test(ino), "paquete: la orden «" + p0 + "» existe en el firmware"); }
   const pj = leerR("padres.js"); ok_(/PQ\.armarPaquete/.test(pj) && /data-a="paquete"/.test(pj) && /docGuia\(x\.guia/.test(pj) && /docFundamentos\(x\.fundamentos/.test(pj), "padres.js: el botón del paquete y el guardado de la guía y los fundamentos importados");
   ok_(/"paquete-chat\.js"/.test(leerR("sw.js")) && !/firebase|fetch\(|localStorage/.test(leerR("paquete-chat.js")), "paquete-chat.js está en el SHELL y es puro (sin base, red ni almacenamiento)"); }

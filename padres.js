@@ -1,4 +1,4 @@
-/* padres.js — panel de los padres. Sello: padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
+/* padres.js — panel de los padres. Sello: padres-12 (9-dic-2026: Importar también carga las IMÁGENES de la guía —por el nombre de archivo, que es el id que nombra el JSON—); padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
    padres-5: más de un administrador —se da el rol «admin» desde Accesos— y la persona crea su cuenta
    en la puerta; padres-4: las misiones de «Roli va a la escuela» se editan enteras acá —área,
    referencia, materiales, orden—; padres-3: el programa completo, los objetivos y las fichas viven SÓLO en la
@@ -10,7 +10,7 @@ import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js"
 import * as E from "./educacion.js";
 import * as PQ from "./paquete-chat.js";
 
-const S = { inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
+const S = { imgs: [], inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
 const $ = (s, r = document) => r.querySelector(s);
 const quien = () => ({ uid: ctx.user.uid, nombre: (ctx.persona && ctx.persona.nombre) || "" });
 const COLS = ["ninos", "fichas", "asignadas", "trabajos", "evaluaciones", "objetivos", "proyectos", "decisiones", "misiones", "programa", "usuarios", "cambios", "carpetas", "sellos"];
@@ -47,6 +47,20 @@ function cupo() {
     + '<p class="mut">Cada foto se reduce en el aparato antes de subir (hasta ' + E.FOTO.lados[0] + " px y " + Math.round(E.FOTO.max * 3 / 4 / 1024) + " KB). Con 4 fotos por chico por día hábil se usa como mucho " + pct(anio.partes) + " por año.</p></div>";
 }
 
+/** Las imágenes elegidas para la guía importada: id (del nombre del archivo) y una miniatura. */
+const listaImgs = () => S.imgs.length ? S.imgs.map((i) => '<figure style="margin:.2rem;text-align:center;font-size:.8rem"><img alt="" src="' + esc(i.datos) + '" style="height:64px;border-radius:6px"><figcaption><code>' + esc(i.id) + '</code> <button type="button" class="link mal" data-a="quitarImg" data-id="' + esc(i.id) + '" aria-label="Quitar ' + esc(i.id) + '">✕</button></figcaption></figure>').join("") : '<span class="mut">Ninguna elegida.</span>';
+/** Reduce una imagen a JPEG antes de guardarla (lados y calidades de mayor a menor hasta entrar en E.GUIA.imagenMax caracteres). */
+function reducirImg(file) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url);
+      for (const lado of [E.GUIA.imagenLado, 900, 720, 560]) { const k = Math.min(1, lado / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        for (const q of [0.75, 0.65, 0.55, 0.45, 0.35]) { const d = c.toDataURL("image/jpeg", q); if (d.length <= E.GUIA.imagenMax) return ok(d); } }
+      mal(new Error("«" + file.name + "» no entra en el tamaño permitido.")); };
+    im.onerror = () => { URL.revokeObjectURL(url); mal(new Error("No se pudo leer «" + file.name + "».")); }; im.src = url;
+  });
+}
 /* ───────── pantallas ───────── */
 const V = {
   inicio() {
@@ -89,7 +103,9 @@ const V = {
   },
   importar() {
     return '<div class="card"><h2>1 · Armar la ficha con un chat</h2><p class="mut">Descargá el <b>paquete para el chat</b>: un .zip con el programa, los objetivos, las fichas que ya hay (sin claves) y las órdenes de Roli, más las instrucciones para que el chat te ayude a armar <b>una ficha con su guía y sus fundamentos</b> y te la devuelva lista para pegar acá abajo. Los nombres de los chicos se tapan; no lleva trabajos, fotos ni evaluaciones. <b>Es el contenido de tu programa: pasalo sólo al chat que elijas.</b></p><div class="row"><button class="pri" data-a="paquete">📦 Descargar el paquete para el chat</button></div></div>'
-      + '<div class="card"><h2>2 · Importar lo que devolvió el chat</h2><p class="mut">Pegá el JSON (formato <code>edu-ficha-1</code>), tocá «Revisar» y guardá. Entra como «en revisión» —con su guía y sus fundamentos si los trae—: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button></div><div id="impRes"></div></div>';
+      + '<div class="card"><h2>2 · Importar lo que devolvió el chat</h2><p class="mut">Pegá el JSON (formato <code>edu-ficha-1</code>), tocá «Revisar» y guardá. Entra como «en revisión» —con su guía y sus fundamentos si los trae—: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea>'
+      + '<h3>Imágenes de la guía</h3><p class="mut">Si el JSON nombra imágenes (<code>"imagenes": [{ "id": "etapa-1-cables" }]</code>), elegí acá las fotos <b>con ese nombre de archivo</b> (<code>etapa-1-cables.jpg</code>). Se unen por el nombre y quedan en la etapa, en el orden del JSON. Se reducen en este aparato antes de guardarse.</p><input type="file" id="impImgs" accept="image/*" multiple><div id="impImgsLista" class="row">' + listaImgs() + '</div>'
+      + '<div class="row"><button class="pri" data-a="validar">Revisar</button></div><div id="impRes"></div></div>';
   },
   revision() {
     const ev = hechas(), pend = (S.d.trabajos || []).filter((t) => !ev.has(t.id)).sort((a, b) => b.creado - a.creado), cods = (S.d.objetivos || []);
@@ -199,10 +215,12 @@ const ACC = {
   archivar: () => guardarFicha("archivada"),
   async quitar(el) { await F.deleteDoc(F.doc(F.db, "asignadas", el.dataset.id)); await refrescar("Quitada del cronograma."); },
   async validar() {
-    const r = E.leerImportacion($("#imp").value, { codigos: (S.d.objetivos || []).map((o) => o.codigo), nombres: (S.d.ninos || []).map((n) => n.alias) }), el = $("#impRes");
+    const r = E.leerImportacion($("#imp").value, { codigos: (S.d.objetivos || []).map((o) => o.codigo), nombres: (S.d.ninos || []).map((n) => n.alias), imagenes: S.imgs.map((i) => i.id) }), el = $("#impRes");
     if (r.errores.length) return (el.innerHTML = '<p class="aviso mal">' + esc(r.errores.join(" ")) + "</p>");
-    S.imp = r; el.innerHTML = r.fichas.map((f) => '<div class="card"><b>' + esc(f.ficha ? f.ficha.titulo : "Ficha " + f.n) + "</b> " + (f.ok ? "✅" : "❌") + (f.guia ? " · con guía (" + f.guia.etapas.length + " etapas)" : "") + (f.fundamentos ? " · con fundamentos" : "") + (f.errores.length ? "<ul>" + f.errores.map((x) => "<li class='mal'>" + esc(x) + "</li>").join("") + "</ul>" : "") + (f.avisos.length ? '<p class="mut">' + esc(f.avisos.join(" ")) + "</p>" : "") + "</div>").join("") + (r.ok ? '<button class="pri" data-a="importar">Guardar ' + r.fichas.length + " ficha(s) en revisión</button>" : '<p class="aviso mal">Corregí lo marcado y volvé a revisar.</p>');
+    const usadas = new Set(r.fichas.flatMap((f) => (f.guia ? f.guia.etapas : []).flatMap((e) => e.imagenes.map((i) => i.id)))), sobran = S.imgs.filter((i) => !usadas.has(i.id)).map((i) => i.id);
+    S.imp = r; el.innerHTML = (usadas.size ? '<p class="mut">🖼️ ' + usadas.size + " imagen(es) referenciadas en las guías." + (sobran.length ? " Sobran (no las nombra el JSON, no se guardan): " + esc(sobran.join(", ")) + "." : "") + "</p>" : (S.imgs.length ? '<p class="aviso">Elegiste imágenes pero el JSON no nombra ninguna: no se van a guardar.</p>' : "")) + r.fichas.map((f) => '<div class="card"><b>' + esc(f.ficha ? f.ficha.titulo : "Ficha " + f.n) + "</b> " + (f.ok ? "✅" : "❌") + (f.guia ? " · con guía (" + f.guia.etapas.length + " etapas)" : "") + (f.fundamentos ? " · con fundamentos" : "") + (f.errores.length ? "<ul>" + f.errores.map((x) => "<li class='mal'>" + esc(x) + "</li>").join("") + "</ul>" : "") + (f.avisos.length ? '<p class="mut">' + esc(f.avisos.join(" ")) + "</p>" : "") + "</div>").join("") + (r.ok ? '<button class="pri" data-a="importar">Guardar ' + r.fichas.length + " ficha(s) en revisión</button>" : '<p class="aviso mal">Corregí lo marcado y volvé a revisar.</p>');
   },
+  quitarImg(el) { S.imgs = S.imgs.filter((i) => i.id !== el.dataset.id); $("#impImgsLista").innerHTML = listaImgs(); },
   async paquete(el) {
     el.disabled = true;
     try {
@@ -216,10 +234,14 @@ const ACC = {
   async importar(el) {
     el.disabled = true; let n = 0; const ids = (() => { try { const o = JSON.parse($("#imp").value.replace(/^﻿/, "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); return (Array.isArray(o) ? o : o.fichas || [o]).map((x) => x && x.id); } catch (e) { return []; } })();
     for (const [i, x] of S.imp.fichas.entries()) { const id = ids[i] && /^[\w-]{3,60}$/.test(ids[i]) && !ficha(ids[i]) ? ids[i] : null, ahora = Date.now(), nid = await guardar("fichas", id, E.docFicha(x.ficha, quien(), ahora), "importar", x.ficha.titulo); await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nid, x.ficha, quien(), ahora));
-      if (x.guia) await F.setDoc(F.doc(F.db, "guias", nid), E.docGuia(x.guia, quien(), ahora));
+      if (x.guia) {
+        await F.setDoc(F.doc(F.db, "guias", nid), E.docGuia(x.guia, quien(), ahora));
+        const citadas = [...new Set(x.guia.etapas.flatMap((e) => e.imagenes.map((i) => i.id)))];
+        for (const iid of citadas) { const im = S.imgs.find((k) => k.id === iid); if (im) await F.setDoc(F.doc(F.db, "guias", nid, "imagenes", iid), E.docImagenGuia({ nombre: im.nombre, datos: im.datos }, quien(), ahora)); }
+      }
       if (x.fundamentos) await F.setDoc(F.doc(F.db, "fundamentos", nid), E.docFundamentos(x.fundamentos, quien(), ahora));
       n++; }
-    S.tab = "fichas"; await refrescar(n + " ficha(s) importadas en revisión.");
+    S.imgs = []; S.tab = "fichas"; await refrescar(n + " ficha(s) importadas en revisión.");
   },
   async fotos(el) {
     const id = el.dataset.id, s = await F.getDocs(F.query(F.collection(F.db, "fotos"), F.where("trabajoId", "==", id)));
@@ -284,5 +306,15 @@ export async function iniciar() {
   $("#tabs").hidden = false; $("#app").hidden = false; $("#app").innerHTML = '<p class="mut">Cargando…</p>';
   await cargar(); pintar();
   document.addEventListener("click", async (ev) => { const el = ev.target.closest("[data-a]"); if (!el || el.tagName === "SELECT" || !ACC[el.dataset.a]) return; try { await ACC[el.dataset.a](el); } catch (e) { S.msg = explicar(e); pintar(); } });
+  document.addEventListener("change", async (ev) => {
+    if (ev.target.id !== "impImgs") return;
+    const lista = $("#impImgsLista"); lista.innerHTML = '<span class="mut">Reduciendo…</span>';
+    for (const f of [...ev.target.files]) {
+      const id = PQ.idImagen(f.name); if (!id) continue;
+      try { const datos = await reducirImg(f); S.imgs = S.imgs.filter((k) => k.id !== id).concat({ id, nombre: f.name.slice(0, 120), datos }); }
+      catch (e) { S.msg = e.message; }
+    }
+    ev.target.value = ""; lista.innerHTML = listaImgs(); if (S.msg) { aviso($("#impRes"), S.msg, "mal"); S.msg = ""; }
+  });
   document.addEventListener("change", async (ev) => { const el = ev.target.closest("select[data-a]"); if (el && ACC[el.dataset.a]) try { await ACC[el.dataset.a](el); } catch (e) { S.msg = explicar(e); pintar(); } });
 }
