@@ -12,7 +12,7 @@
 
    Nada de esto toca Firebase: el contacto con el SDK es sólo `firebase-init.js`.
    ═══════════════════════════════════════════════════════════════════════ */
-export const VERSION = "educacion-12";
+export const VERSION = "educacion-14";   // educacion-14 (9-dic-2026): la importación acepta la guía y los fundamentos de cada ficha; educacion-13 la clase de música
 
 export const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria", art: "Música y arte" };   // art: educacion-11 (7-dic-2026, Mauro: «el aprendizaje dentro del área musical artística… un trabajo cotidiano con instrumentos»)
 export const LINEAS = { LEN: "Lengua y bilingüismo", MAT: "Matemática y pensamiento computacional", NAT: "Ciencias naturales y ambiente", SOC: "Ciencias sociales y ciudadanía", DEM: "Vida democrática y autonomía", PRO: "Proyectos", ART: "Música y educación artística" };
@@ -128,7 +128,13 @@ export function leerImportacion(texto, ctx = {}) {
   let o; try { o = JSON.parse(String(texto || "").replace(/^﻿/, "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { return { ok: false, errores: ["No es un JSON válido: " + e.message], fichas: [] }; }
   const lista = Array.isArray(o) ? o : Array.isArray(o && o.fichas) ? o.fichas : o && typeof o === "object" ? [o] : [];
   if (!lista.length) return { ok: false, errores: ["No encontré ninguna ficha."], fichas: [] };
-  const fichas = lista.map((x, i) => ({ n: i + 1, ...validarFicha(x, { ...ctx, importar: true }) }));
+  const fichas = lista.map((x, i) => {
+    const v = { n: i + 1, ...validarFicha(x, { ...ctx, importar: true }) };
+    // educacion-14 (9-dic-2026): una ficha puede traer su GUÍA y sus FUNDAMENTOS (sin imágenes); se validan igual que al editarlas y se guardan con la ficha
+    if (x && x.guia != null) { const g = validarGuia({ ...x.guia, titulo: v.ficha ? v.ficha.titulo : "" }, { nombres: ctx.nombres, imagenes: [] }); v.guia = g.ok ? g.guia : null; for (const e of g.errores) v.errores.push("Guía: " + e); }
+    if (x && x.fundamentos != null) { const g = validarFundamentos(x.fundamentos, { codigos: ctx.codigos, nombres: ctx.nombres }); v.fundamentos = g.ok ? g.fundamentos : null; for (const e of g.errores) v.errores.push("Fundamentos: " + e); }
+    v.ok = !v.errores.length; return v;
+  });
   return { ok: fichas.every((f) => f.ok), errores: [], fichas };
 }
 

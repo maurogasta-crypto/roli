@@ -1,5 +1,5 @@
 /* sw.js — service worker de las cuatro apps instalables de la plataforma (Padres, Mi ficha, Roli, A jugar).
-   Sello: sw-9 (8-dic-2026: fichas-8 y guia-4, el cierre de la ficha); sw-8 (8-dic-2026: menu-5 suma «Hoja de calibración»); sw-7 (8-dic-2026: menu-4 suma «Cargar baterías»); sw-6 (8-dic-2026: menu-3 suma «Medir las ruedas»); sw-5 (5-dic-2026: menu-2 suma «Armar a Roli»); sw-4 (5-dic-2026: UNA sola app instalable —la de los padres— y menu.js; la de los chicos es la APK de Casa de Puntos); sw-3: fichas-4, la cámara adentro de la página; sw-2: suma chicos.css, la cara de Casa de Puntos de la ficha del día; sw-1 el mismo día, Mauro: «los links a las páginas instalables de cada interfaz»).
+   Sello: sw-10 (9-dic-2026: paquete-chat.js en SHELL, padres-11); sw-9 (8-dic-2026: fichas-8 y guia-4, el cierre de la ficha); sw-8 (8-dic-2026: menu-5 suma «Hoja de calibración»); sw-7 (8-dic-2026: menu-4 suma «Cargar baterías»); sw-6 (8-dic-2026: menu-3 suma «Medir las ruedas»); sw-5 (5-dic-2026: menu-2 suma «Armar a Roli»); sw-4 (5-dic-2026: UNA sola app instalable —la de los padres— y menu.js; la de los chicos es la APK de Casa de Puntos); sw-3: fichas-4, la cámara adentro de la página; sw-2: suma chicos.css, la cara de Casa de Puntos de la ficha del día; sw-1 el mismo día, Mauro: «los links a las páginas instalables de cada interfaz»).
 
    PROTOCOLO-DESARROLLO § 5: sólo se ocupa de los ARCHIVOS de las páginas con login (la lista SHELL); las páginas
    públicas (index, roli_misiones, roli_escuela) y todo lo demás pasan sin tocar, y los datos van por Firestore, nunca
@@ -7,10 +7,10 @@
    sólo sirve para abrir sin señal. El SDK de Firebase tampoco pasa por acá: el único contacto con él es firebase-init.js,
    y sin señal la puerta lo dice («No se pudo cargar Firebase…»).
    Si cambia algo de SHELL, sube VERSION: al activarse borra toda caché que no sea la suya (§ 5.3). */
-const VERSION = "escuela-shell-v16";
+const VERSION = "escuela-shell-v17";
 const SHELL = [
   "padres.html", "fichas.html", "guia.html", "roli.html", "jugar.html",
-  "padres.js", "fichas.js", "guia.js", "guia.css", "educacion.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "menu.js", "estilos.css", "chicos.css",
+  "padres.js", "fichas.js", "guia.js", "guia.css", "educacion.js", "paquete-chat.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "menu.js", "estilos.css", "chicos.css",
   "manifest-padres.json", "iconos/padres-192.png",
 ];
 const PROPIOS = new Set(SHELL.map((f) => new URL(f, self.registration.scope).pathname));

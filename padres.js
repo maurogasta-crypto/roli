@@ -1,4 +1,4 @@
-/* padres.js — panel de los padres. Sello: padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
+/* padres.js — panel de los padres. Sello: padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
    padres-5: más de un administrador —se da el rol «admin» desde Accesos— y la persona crea su cuenta
    en la puerta; padres-4: las misiones de «Roli va a la escuela» se editan enteras acá —área,
    referencia, materiales, orden—; padres-3: el programa completo, los objetivos y las fichas viven SÓLO en la
@@ -8,6 +8,7 @@
 import * as F from "./firebase-init.js";
 import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js";
 import * as E from "./educacion.js";
+import * as PQ from "./paquete-chat.js";
 
 const S = { inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
 const $ = (s, r = document) => r.querySelector(s);
@@ -87,7 +88,8 @@ const V = {
       + '<div class="row"><button class="pri" data-a="guardarFicha">Guardar</button><button data-a="aprobar">Aprobar</button><button data-a="editar" data-id="">Cerrar</button>' + (id !== "nueva" ? '<button data-a="archivar" class="mal">Archivar</button>' : "") + "</div></div>";
   },
   importar() {
-    return '<div class="card"><h2>Importar fichas</h2><p class="mut">Pedile las fichas a Claude en el chat (formato <code>edu-ficha-1</code>), pegá el JSON acá y revisá antes de guardar. Entran como «en revisión»: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button></div><div id="impRes"></div></div>';
+    return '<div class="card"><h2>1 · Armar la ficha con un chat</h2><p class="mut">Descargá el <b>paquete para el chat</b>: un .zip con el programa, los objetivos, las fichas que ya hay (sin claves) y las órdenes de Roli, más las instrucciones para que el chat te ayude a armar <b>una ficha con su guía y sus fundamentos</b> y te la devuelva lista para pegar acá abajo. Los nombres de los chicos se tapan; no lleva trabajos, fotos ni evaluaciones. <b>Es el contenido de tu programa: pasalo sólo al chat que elijas.</b></p><div class="row"><button class="pri" data-a="paquete">📦 Descargar el paquete para el chat</button></div></div>'
+      + '<div class="card"><h2>2 · Importar lo que devolvió el chat</h2><p class="mut">Pegá el JSON (formato <code>edu-ficha-1</code>), tocá «Revisar» y guardá. Entra como «en revisión» —con su guía y sus fundamentos si los trae—: nada llega a un chico sin tu aprobación.</p><textarea id="imp" style="min-height:12rem" placeholder="{ &quot;formato&quot;:&quot;edu-ficha-1&quot;, &quot;fichas&quot;:[…] }"></textarea><div class="row"><button class="pri" data-a="validar">Revisar</button></div><div id="impRes"></div></div>';
   },
   revision() {
     const ev = hechas(), pend = (S.d.trabajos || []).filter((t) => !ev.has(t.id)).sort((a, b) => b.creado - a.creado), cods = (S.d.objetivos || []);
@@ -199,11 +201,24 @@ const ACC = {
   async validar() {
     const r = E.leerImportacion($("#imp").value, { codigos: (S.d.objetivos || []).map((o) => o.codigo), nombres: (S.d.ninos || []).map((n) => n.alias) }), el = $("#impRes");
     if (r.errores.length) return (el.innerHTML = '<p class="aviso mal">' + esc(r.errores.join(" ")) + "</p>");
-    S.imp = r; el.innerHTML = r.fichas.map((f) => '<div class="card"><b>' + esc(f.ficha ? f.ficha.titulo : "Ficha " + f.n) + "</b> " + (f.ok ? "✅" : "❌") + (f.errores.length ? "<ul>" + f.errores.map((x) => "<li class='mal'>" + esc(x) + "</li>").join("") + "</ul>" : "") + (f.avisos.length ? '<p class="mut">' + esc(f.avisos.join(" ")) + "</p>" : "") + "</div>").join("") + (r.ok ? '<button class="pri" data-a="importar">Guardar ' + r.fichas.length + " ficha(s) en revisión</button>" : '<p class="aviso mal">Corregí lo marcado y volvé a revisar.</p>');
+    S.imp = r; el.innerHTML = r.fichas.map((f) => '<div class="card"><b>' + esc(f.ficha ? f.ficha.titulo : "Ficha " + f.n) + "</b> " + (f.ok ? "✅" : "❌") + (f.guia ? " · con guía (" + f.guia.etapas.length + " etapas)" : "") + (f.fundamentos ? " · con fundamentos" : "") + (f.errores.length ? "<ul>" + f.errores.map((x) => "<li class='mal'>" + esc(x) + "</li>").join("") + "</ul>" : "") + (f.avisos.length ? '<p class="mut">' + esc(f.avisos.join(" ")) + "</p>" : "") + "</div>").join("") + (r.ok ? '<button class="pri" data-a="importar">Guardar ' + r.fichas.length + " ficha(s) en revisión</button>" : '<p class="aviso mal">Corregí lo marcado y volvé a revisar.</p>');
+  },
+  async paquete(el) {
+    el.disabled = true;
+    try {
+      const hoy = E.hoyISO(), archivos = PQ.armarPaquete({ programa: programaGeneral(), objetivos: S.d.objetivos || [], fichas: S.d.fichas || [], nombres: (S.d.ninos || []).map((n) => n.alias), fecha: hoy });
+      const url = URL.createObjectURL(new Blob([PQ.zip(archivos)], { type: "application/zip" })), a = document.createElement("a");
+      a.href = url; a.download = "paquete-para-el-chat-" + hoy + ".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      S.msg = "Paquete descargado (" + archivos.length + " archivos). Subilo al chat y, cuando termine, pegá el resultado acá abajo.";
+    } catch (e) { S.msg = "No se pudo armar el paquete: " + explicar(e); }
+    el.disabled = false; pintar();
   },
   async importar(el) {
     el.disabled = true; let n = 0; const ids = (() => { try { const o = JSON.parse($("#imp").value.replace(/^﻿/, "").trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); return (Array.isArray(o) ? o : o.fichas || [o]).map((x) => x && x.id); } catch (e) { return []; } })();
-    for (const [i, x] of S.imp.fichas.entries()) { const id = ids[i] && /^[\w-]{3,60}$/.test(ids[i]) && !ficha(ids[i]) ? ids[i] : null, ahora = Date.now(), nid = await guardar("fichas", id, E.docFicha(x.ficha, quien(), ahora), "importar", x.ficha.titulo); await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nid, x.ficha, quien(), ahora)); n++; }
+    for (const [i, x] of S.imp.fichas.entries()) { const id = ids[i] && /^[\w-]{3,60}$/.test(ids[i]) && !ficha(ids[i]) ? ids[i] : null, ahora = Date.now(), nid = await guardar("fichas", id, E.docFicha(x.ficha, quien(), ahora), "importar", x.ficha.titulo); await F.addDoc(F.collection(F.db, "fichasVersiones"), E.docFichaVersion(nid, x.ficha, quien(), ahora));
+      if (x.guia) await F.setDoc(F.doc(F.db, "guias", nid), E.docGuia(x.guia, quien(), ahora));
+      if (x.fundamentos) await F.setDoc(F.doc(F.db, "fundamentos", nid), E.docFundamentos(x.fundamentos, quien(), ahora));
+      n++; }
     S.tab = "fichas"; await refrescar(n + " ficha(s) importadas en revisión.");
   },
   async fotos(el) {

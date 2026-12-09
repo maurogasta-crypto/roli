@@ -6,6 +6,8 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+const require_ = createRequire(import.meta.url);
 import * as R from "./registro.js";
 import * as E from "./educacion.js";
 
@@ -468,6 +470,26 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(/fichas\.html\?desde=puntos/.test(gj) && /#cerrar/.test(gj) && /Terminé: cerrar la ficha/.test(gj), "guia.js: al final de la guía, «Terminé: cerrar la ficha» lleva al cierre");
   ok_(/id="cerrar"/.test(fj) && /pendiente = a\.fecha < hoy/.test(fj) && /!hecho\(x\)/.test(fj), "fichas.js: una ficha pendiente de los últimos 7 días sigue visible y se puede cerrar");
   ok_(/id="resp"/.test(fj) && /data-auto/.test(fj) && /id="fotoBtn"/.test(fj) && /id="entregar"/.test(fj), "fichas.js: el cierre trae comentario, foto, cómo te fue y Terminé"); }
+// El paquete para el chat (paquete-chat.js, 9-dic-2026): el .zip es válido, tapa los nombres, no lleva claves y el formato que pide lo acepta la importación.
+{ const PQ = await import("./paquete-chat.js"), os = require_("node:os"), pth = require_("node:path");
+  const objs = [{ codigo: "MAT7-1", texto: "Mide y compara longitudes. Con Lucía." }, { codigo: "LEN7-2", texto: "Lee con fluidez." }], nombres = ["Lucía", "Tomás"];
+  const fichas = [{ titulo: "Tomás y los números", area: "mat", objetivos: ["MAT7-1"], q7: ["Contá hasta 20"], q10: ["Contá de 3 en 3"], clave: "SECRETO-CLAVE-123", estado: "aprobada", roli: { mision: "Avanzar", comandos: ["avanzar 50"] } }, { titulo: "Vieja", area: "len", objetivos: [], q7: ["x"], q10: ["y"], clave: "k", estado: "archivada" }];
+  const files = PQ.armarPaquete({ programa: { orientacion: "Orienta a Tomás", documento: "# Programa\nHola Lucía" }, objetivos: objs, fichas, nombres, fecha: "2026-12-09" });
+  const todo = files.map((f) => f.texto).join("\n");
+  ok_(files.map((f) => f.nombre).join() === "LEEME.txt,PROMPT.md,programa.md,objetivos.md,fichas-existentes.md,comandos-roli.md,formato-edu-ficha-1.json", "paquete: trae los siete archivos");
+  ok_(!/Lucía|Tomás/.test(todo) && todo.includes("[el chico]"), "paquete: tapa los nombres de los chicos en todo el contenido");
+  ok_(!todo.includes("SECRETO-CLAVE-123") && !/Vieja/.test(files.find((f) => f.nombre === "fichas-existentes.md").texto), "paquete: sin claves de respuesta y sin fichas archivadas");
+  const bytes = PQ.zip(files), ruta = pth.join(os.tmpdir(), "paquete-prueba.zip"); fs.writeFileSync(ruta, bytes);
+  let ver = ""; try { ver = execFileSync("python3", ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.testzip() or 'OK', len(z.namelist()), z.read('programa.md').decode('utf8')[:12])", ruta]).toString(); } catch (e) { ver = String(e); }
+  ok_(/^OK 7 # Programa/.test(ver), "paquete: el .zip abre, pasa la prueba de CRC y conserva los acentos (" + ver.trim() + ")");
+  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres });
+  ok_(r.ok && r.fichas[0].guia && r.fichas[0].guia.etapas.length === 2 && r.fichas[0].fundamentos, "paquete: el ejemplo del formato pasa la importación, con su guía y sus fundamentos (" + (r.fichas[0] ? r.fichas[0].errores.join(" ") : r.errores.join(" ")) + ")");
+  const mal = JSON.parse(JSON.stringify(ej)); mal.fichas[0].guia.etapas[0].imagenes = [{ id: "foto1", pie: "x" }]; mal.fichas[0].fundamentos.objetivos[0].codigo = "XXX9-9";
+  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres });
+  ok_(!r2.ok && r2.fichas[0].errores.some((e) => /^Guía:/.test(e)) && r2.fichas[0].errores.some((e) => /^Fundamentos:/.test(e)), "importación: una guía con imágenes o unos fundamentos con un objetivo que no existe se rechazan");
+  const ino = leerR("firmware/roli_programa.ino"); for (const [c] of PQ.COMANDOS_ROLI) for (const w of c.split("|").slice(0, 1)) { const p0 = w.trim().split(" ")[0]; if (/^[a-z]+$/.test(p0)) ok_(new RegExp('"' + p0 + '"').test(ino), "paquete: la orden «" + p0 + "» existe en el firmware"); }
+  const pj = leerR("padres.js"); ok_(/PQ\.armarPaquete/.test(pj) && /data-a="paquete"/.test(pj) && /docGuia\(x\.guia/.test(pj) && /docFundamentos\(x\.fundamentos/.test(pj), "padres.js: el botón del paquete y el guardado de la guía y los fundamentos importados");
+  ok_(/"paquete-chat\.js"/.test(leerR("sw.js")) && !/firebase|fetch\(|localStorage/.test(leerR("paquete-chat.js")), "paquete-chat.js está en el SHELL y es puro (sin base, red ni almacenamiento)"); }
 // La hoja de calibración (hoja-roli.html, 8-dic-2026): cada orden que nombra existe en el firmware.
 { const h = leerR("hoja-roli.html"), ino = leerR("firmware/roli_programa.ino");
   for (const o of ["calibrar recto", "desvio izq", "calibrar ender", "ruedas oir", "calibrar ruedas", "avanzar 50", "girar der 90", "calibrar giro", "calibrar guardar", "calibrar cero", "calibrar exportar", "bocina"]) ok_(h.includes("<code>" + o), "hoja-roli.html nombra «" + o + "»");
