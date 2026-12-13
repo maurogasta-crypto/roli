@@ -206,6 +206,10 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   ok_(rs.total === 3 && rs.sinEvaluar === 2 && rs.porChico.A.actividades === 2 && rs.porChico.B.minutos === 30 && rs.porObjetivo["MAT7-1"].ultimoLogro === 3 && rs.porTipo["Exploración"] === 1, "resumenRegistro: total, sin evaluar, por chico, por tipo y por objetivo");
   ok_(/id="obs"/.test(fs.readFileSync("fichas.js", "utf8")) && /observacion:/.test(fs.readFileSync("fichas.js", "utf8")) && /hechos: \[\.\.\.S\.hechos\]/.test(fs.readFileSync("fichas.js", "utf8")), "la ficha del chico tiene su caja de observación y la entrega guarda la observación y las consignas hechas");
   ok_(/registro\(\)/.test(fs.readFileSync("padres.js", "utf8")) && /\["registro", "Registro"\]/.test(fs.readFileSync("padres.js", "utf8")), "padres.js tiene la pestaña Registro");
+{ const pj = fs.readFileSync("padres.js", "utf8");
+  ok_(/id="exFotos"[^>]*multiple/.test(pj) && /docFoto\(\{ kidId: k, trabajoId: ref\.id/.test(pj) && /fotos: ids/.test(pj), "padres: «Registrar una experiencia» acepta fotos y las guarda ligadas al trabajo por id");
+  ok_(/data-foto-para/.test(pj) && /docFoto\(\{ kidId: tr\.kidId, trabajoId: id/.test(pj) && /FOTOS_POR_TRABAJO/.test(pj.slice(pj.indexOf("data-foto-para=") - 0)), "padres: Revisión suma fotos a cualquier trabajo (un registro nuevo por foto, con el tope de 6)");
+  ok_(/reducirFoto\(f, E\.FOTO\)/.test(pj) && !/uploadBytes|firebase\/storage/.test(pj), "padres: las fotos se reducen en el aparato y van a Firestore (sin Storage)"); }
   const glr = (reglas.match(/match \/guias\/\{id\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());
   ok_(JSON.stringify(Object.keys(E2.docGuia(E2.validarGuia({ etapas: [{ titulo: "x" }] }).guia, { uid: "u", nombre: "n" })).sort()) === JSON.stringify(glr), "guias: el constructor y la regla dicen los mismos campos");
   const ilr = (reglas.match(/match \/imagenes\/\{n\}[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort());

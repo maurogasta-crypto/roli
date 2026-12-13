@@ -1,4 +1,4 @@
-/* padres.js — panel de los padres. Sello: padres-12 (9-dic-2026: Importar también carga las IMÁGENES de la guía —por el nombre de archivo, que es el id que nombra el JSON—); padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
+/* padres.js — panel de los padres. Sello: padres-13 (9-dic-2026, Mauro: «falta… la posibilidad de agregar las fotos» a un trabajo: «Registrar una experiencia» acepta fotos y Revisión puede sumar fotos a cualquier trabajo); padres-12 (9-dic-2026: Importar también carga las IMÁGENES de la guía —por el nombre de archivo, que es el id que nombra el JSON—); padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
    padres-5: más de un administrador —se da el rol «admin» desde Accesos— y la persona crea su cuenta
    en la puerta; padres-4: las misiones de «Roli va a la escuela» se editan enteras acá —área,
    referencia, materiales, orden—; padres-3: el programa completo, los objetivos y las fichas viven SÓLO en la
@@ -10,7 +10,7 @@ import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js"
 import * as E from "./educacion.js";
 import * as PQ from "./paquete-chat.js";
 
-const S = { imgs: [], inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
+const S = { imgs: [], exFotos: [], inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
 const $ = (s, r = document) => r.querySelector(s);
 const quien = () => ({ uid: ctx.user.uid, nombre: (ctx.persona && ctx.persona.nombre) || "" });
 const COLS = ["ninos", "fichas", "asignadas", "trabajos", "evaluaciones", "objetivos", "proyectos", "decisiones", "misiones", "programa", "usuarios", "cambios", "carpetas", "sellos"];
@@ -61,6 +61,20 @@ function reducirImg(file) {
     im.onerror = () => { URL.revokeObjectURL(url); mal(new Error("No se pudo leer «" + file.name + "».")); }; im.src = url;
   });
 }
+/** Reduce una foto a JPEG ANTES de subirla, con los topes de las fotos de los chicos (p = E.FOTO o E.MINI). Nunca sube el original. */
+function reducirFoto(file, p) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url);
+      for (const lado of p.lados) { const k = Math.min(1, lado / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        for (const q of p.calidades) { const d = c.toDataURL("image/jpeg", q); if (d.length <= p.max) return ok(d); } }
+      mal(new Error("«" + file.name + "» no entra en el tamaño permitido: probá con una foto más de cerca.")); };
+    im.onerror = () => { URL.revokeObjectURL(url); mal(new Error("No se pudo leer «" + file.name + "».")); }; im.src = url;
+  });
+}
+/** Las fotos elegidas para una experiencia nueva (`exFotos`), con su miniatura. */
+const listaExFotos = () => S.exFotos.length ? S.exFotos.map((f, i) => '<figure style="margin:.2rem;text-align:center"><img alt="foto ' + (i + 1) + '" src="' + esc(f.d) + '" style="height:64px;border-radius:6px"><figcaption><button type="button" class="link mal" data-a="quitarExFoto" data-i="' + i + '" aria-label="Quitar la foto ' + (i + 1) + '">✕</button></figcaption></figure>').join("") : '<span class="mut">Sin fotos todavía.</span>';
 /* ───────── pantallas ───────── */
 const V = {
   inicio() {
@@ -114,7 +128,7 @@ const V = {
       return '<div class="card" data-t="' + esc(t.id) + '"><h3>' + esc(t.titulo) + ' <span class="mut">· ' + esc(k.alias) + " · " + esc(t.fecha) + " · " + esc(E.TIPOS_TRABAJO[t.tipo] || t.tipo) + (t.minutos ? " · " + t.minutos + " min" : "") + '</span></h3>'
         + "<ol>" + (t.enunciado || []).map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" + (t.musica ? "<p><b>🎵 La clase:</b> " + esc(E.textoMusica(t.musica)) + "</p>" : "") + (t.respuesta && t.respuesta.texto ? "<p><b>Respuesta:</b> " + esc(t.respuesta.texto) + "</p>" : "") + (t.observacion ? "<p><b>💭 Lo que contó:</b> " + esc(t.observacion) + "</p>" : "") + (Array.isArray(t.hechos) && (t.enunciado || []).length ? '<p class="mut">Tildó ' + t.hechos.length + " de " + t.enunciado.length + " consignas.</p>" : "") + (t.respuesta && t.respuesta.roli ? "<p class='mut'>Roli: " + esc(JSON.stringify(t.respuesta.roli)) + "</p>" : "")
         + (t.autoeval ? '<p class="mut">Cómo se sintió: ' + "★".repeat(t.autoeval) + "</p>" : "") + (f && f.clave ? '<details><summary>Clave</summary><pre style="white-space:pre-wrap">' + esc(f.clave) + "</pre></details>" : "")
-        + ((t.fotos || []).length ? '<button data-a="fotos" data-id="' + esc(t.id) + '">Ver fotos (' + t.fotos.length + ')</button><div data-fotos="' + esc(t.id) + '">' + (S.fotos[t.id] || "") + "</div>" : "")
+        + '<div class="row"><button data-a="fotos" data-id="' + esc(t.id) + '">Ver fotos' + ((t.fotos || []).length ? " (" + t.fotos.length + ")" : "") + '</button><label class="mut">📷 Agregar fotos <input type="file" accept="image/*" multiple data-foto-para="' + esc(t.id) + '"></label></div><div data-fotos="' + esc(t.id) + '">' + (S.fotos[t.id] || "") + "</div>"
         + "<h4>Objetivos</h4>" + lista.map((c) => '<div class="row"><b style="width:6rem">' + esc(c) + '</b><span class="f mut">' + esc(((cods.find((o) => o.codigo === c) || {}).texto) || "") + '</span><select data-obj="' + esc(c) + '"><option value="">—</option>' + E.NIVELES.map((n, i) => '<option value="' + i + '">' + i + " · " + esc(n) + "</option>").join("") + "</select></div>").join("") + (lista.length ? "" : '<p class="mut">La ficha no tiene objetivos: elegí uno abajo.</p>')
         + '<div class="row"><select data-extra><option value="">+ otro objetivo…</option>' + cods.filter((o) => o.edad === k.edad && !lista.includes(o.codigo)).map((o) => '<option value="' + esc(o.codigo) + '">' + esc(o.codigo) + " " + esc(o.texto) + "</option>").join("") + '</select></div><label>Comentario<input name="com"></label><button class="pri" data-a="evaluar" data-id="' + esc(t.id) + '">Guardar evaluación</button></div>';
     }).join("") : '<div class="card">No hay trabajos pendientes de revisión.</div>';
@@ -133,7 +147,7 @@ const V = {
       + '<div class="card" style="overflow:auto"><table><tr><th>Fecha</th><th>Chico</th><th>Tipo</th><th>Actividad</th><th>Área</th><th>Objetivos (logro)</th><th>Min</th><th>Fotos</th><th>Lo que contó</th></tr>'
       + filas.slice(0, 300).map((x) => "<tr><td>" + esc(x.fecha) + "</td><td>" + esc(x.nino) + "</td><td>" + esc(x.tipoNombre) + "</td><td>" + esc(x.titulo) + (x.proyecto ? ' <span class="mut">· ' + esc(x.proyecto) + "</span>" : "") + (x.fichaId ? ' <span class="mut">· ficha ' + esc(x.fichaId) + " v" + esc(x.fichaVersion || "") + "</span>" : "") + "</td><td>" + esc(x.areaNombre) + "</td><td>" + x.objetivos.map((o) => esc(o.codigo) + " " + lg(o.logro)).join(", ") + "</td><td>" + x.minutos + "</td><td>" + x.fotos + "</td><td>" + esc((x.observacion || x.texto || x.musica).slice(0, 140)) + (x.musica && (x.observacion || x.texto) ? '<br><span class="mut">🎵 ' + esc(x.musica.slice(0, 140)) + "</span>" : "") + (x.comentarioAdulto ? '<br><span class="mut">👩‍🏫 ' + esc(x.comentarioAdulto.slice(0, 120)) + "</span>" : "") + "</td></tr>").join("") + "</table>" + (filas.length > 300 ? '<p class="mut">Se muestran 300; afiná el filtro.</p>' : "") + "</div>"
       + '<details class="card"><summary><b>＋ Registrar una experiencia</b> (proyecto, exploración o vida cotidiana)</summary><div class="row"><select id="exK" class="f">' + ninos().map((n) => '<option value="' + esc(n.id) + '">' + esc(n.alias) + "</option>").join("") + '</select><input type="date" id="exF" value="' + E.hoyISO() + '"><select id="exT">' + ["exploracion", "vida", "proyecto"].map((k) => '<option value="' + k + '">' + esc(E.TIPOS_TRABAJO[k]) + "</option>").join("") + '</select><select id="exA"><option value="">Área…</option>' + areas.map(([k, t]) => '<option value="' + k + '">' + esc(t) + "</option>").join("") + '</select><select id="exP"><option value="">Proyecto (opcional)…</option>' + (S.d.proyectos || []).map((p) => '<option value="' + esc(p.id) + '">' + esc(p.titulo) + "</option>").join("") + "</select></div>"
-      + '<input class="f" id="exTi" placeholder="Qué hicieron (título)"><textarea id="exTx" placeholder="Qué pasó: lo que hicieron, lo que se preguntaron, lo que descubrieron"></textarea><textarea id="exOb" placeholder="Tu observación pedagógica (cómo lo vivieron, qué mirar la próxima vez)"></textarea><div class="row"><input type="number" id="exM" min="0" max="600" placeholder="Minutos" style="width:7rem"><button class="pri" data-a="nuevaExperiencia">Guardar la experiencia</button></div><p class="mut">Después la evaluás en Revisión con los objetivos que trabajó, como cualquier otra actividad.</p></details>';
+      + '<input class="f" id="exTi" placeholder="Qué hicieron (título)"><textarea id="exTx" placeholder="Qué pasó: lo que hicieron, lo que se preguntaron, lo que descubrieron"></textarea><textarea id="exOb" placeholder="Tu observación pedagógica (cómo lo vivieron, qué mirar la próxima vez)"></textarea><label>📷 Fotos del trabajo (hasta ' + E.FOTOS_POR_TRABAJO + '; se reducen en este aparato antes de guardarse)<input type="file" id="exFotos" accept="image/*" multiple></label><div id="exFotosLista" class="row">' + listaExFotos() + '</div><div class="row"><input type="number" id="exM" min="0" max="600" placeholder="Minutos" style="width:7rem"><button class="pri" data-a="nuevaExperiencia">Guardar la experiencia</button></div><p class="mut">Después la evaluás en Revisión con los objetivos que trabajó, como cualquier otra actividad.</p></details>';
   },
   evolucion() {
     const niv = E.nivelesPorObjetivo(S.d.evaluaciones || []);
@@ -245,7 +259,8 @@ const ACC = {
   },
   async fotos(el) {
     const id = el.dataset.id, s = await F.getDocs(F.query(F.collection(F.db, "fotos"), F.where("trabajoId", "==", id)));
-    S.fotos[id] = s.docs.map((d) => '<img alt="foto del trabajo" style="max-width:100%;margin:.4rem 0" src="' + esc(d.data().datos) + '">').join("") || "<p class='mut'>Sin fotos.</p>"; pintar();
+    S.fotos[id] = s.docs.map((d) => '<img alt="foto del trabajo" style="max-width:100%;margin:.4rem 0" src="' + esc(d.data().datos) + '">').join("") || "<p class='mut'>Sin fotos.</p>";
+    const c = document.querySelector('[data-fotos="' + id + '"]'); if (c) c.innerHTML = S.fotos[id]; else pintar();   // sin redibujar: no se pierde lo que se tildó en la evaluación
   },
   async evaluar(el) {
     const r = el.closest("[data-t]"), t = (S.d.trabajos || []).find((x) => x.id === r.dataset.t), os = [];
@@ -275,9 +290,13 @@ const ACC = {
   },
   async nuevaExperiencia() {
     const k = $("#exK").value, titulo = $("#exTi").value.trim(); if (!k || !titulo) { S.msg = "Elegí el chico y escribí qué hicieron."; return pintar(); }
-    const d = E.docTrabajo({ asignada: { kidId: k, fecha: $("#exF").value || E.hoyISO() }, tipo: $("#exT").value, titulo, respuesta: { texto: $("#exTx").value }, observacion: $("#exOb").value, minutos: $("#exM").value, area: $("#exA").value, proyectoId: $("#exP").value }, quien());
-    await guardar("trabajos", null, d, "trabajo", E.TIPOS_TRABAJO[d.tipo] + ": " + titulo); await refrescar("Experiencia registrada: ya está en Revisión para evaluarla.");
+    const ref = F.doc(F.collection(F.db, "trabajos")), ids = [], ahora = Date.now();
+    for (const f of S.exFotos) { const r = await F.addDoc(F.collection(F.db, "fotos"), E.docFoto({ kidId: k, trabajoId: ref.id, datos: f.d }, quien(), ahora)); ids.push(r.id); }
+    const d = E.docTrabajo({ asignada: { kidId: k, fecha: $("#exF").value || E.hoyISO() }, tipo: $("#exT").value, titulo, respuesta: { texto: $("#exTx").value }, observacion: $("#exOb").value, minutos: $("#exM").value, area: $("#exA").value, proyectoId: $("#exP").value, fotos: ids, miniatura: S.exFotos[0] && S.exFotos[0].m }, quien(), ahora);
+    await F.setDoc(ref, d); await F.addDoc(F.collection(F.db, "cambios"), E.docCambio("trabajo", E.TIPOS_TRABAJO[d.tipo] + ": " + titulo, "", quien()));
+    const n = S.exFotos.length; S.exFotos = []; await refrescar("Experiencia registrada" + (n ? " con " + n + " foto" + (n > 1 ? "s" : "") : "") + ": ya está en Revisión para evaluarla.");
   },
+  quitarExFoto(el) { S.exFotos.splice(Number(el.dataset.i), 1); const l = $("#exFotosLista"); if (l) l.innerHTML = listaExFotos(); },
   async nuevoProyecto() { const t = $("#npT").value; try { await guardar("proyectos", null, E.docProyecto({ titulo: t }, quien()), "proyecto", t); await refrescar("Proyecto agregado."); } catch (e) { S.msg = e.message; pintar(); } },
   async guardarProyecto(el) { const r = el.closest("[data-p]"), g = (n) => r.querySelector('[data-f="' + n + '"]').value, x = (S.d.proyectos || []).find((p) => p.id === el.dataset.id); await guardar("proyectos", el.dataset.id, E.docProyecto({ ...x, titulo: g("titulo"), estado: g("estado"), nota: g("nota"), objetivos: (x.objetivos || []).join(" ") }, quien()), "proyecto", g("titulo"), x); await refrescar("Proyecto guardado."); },
   async nuevaDecision() { try { await guardar("decisiones", null, E.docDecision({ pregunta: $("#ndQ").value, opciones: $("#ndO").value.split("|") }, quien())); await refrescar("Decisión agregada."); } catch (e) { S.msg = e.message; pintar(); } },
@@ -307,6 +326,28 @@ export async function iniciar() {
   await cargar(); pintar();
   document.addEventListener("click", async (ev) => { const el = ev.target.closest("[data-a]"); if (!el || el.tagName === "SELECT" || !ACC[el.dataset.a]) return; try { await ACC[el.dataset.a](el); } catch (e) { S.msg = explicar(e); pintar(); } });
   document.addEventListener("change", async (ev) => {
+    const t = ev.target;
+    if (t.id === "exFotos") {      // fotos de una experiencia nueva: se reducen acá y se suben al guardarla
+      const lista = $("#exFotosLista"); lista.innerHTML = '<span class="mut">Reduciendo…</span>'; let falla = "";
+      for (const f of [...t.files]) {
+        if (S.exFotos.length >= E.FOTOS_POR_TRABAJO) { falla = "Hasta " + E.FOTOS_POR_TRABAJO + " fotos por trabajo."; break; }
+        try { S.exFotos.push({ d: await reducirFoto(f, E.FOTO), m: await reducirFoto(f, E.MINI) }); } catch (e) { falla = e.message; }
+      }
+      t.value = ""; lista.innerHTML = listaExFotos() + (falla ? ' <span class="mal">' + esc(falla) + "</span>" : ""); return;
+    }
+    if (t.dataset && t.dataset.fotoPara) {   // fotos de un trabajo que ya está: un registro nuevo por foto (el trabajo no se toca)
+      const id = t.dataset.fotoPara, tr = (S.d.trabajos || []).find((x) => x.id === id), caja = t.closest("[data-t]").querySelector("[data-fotos]");
+      if (!tr) return; caja.innerHTML = '<p class="mut">Reduciendo y guardando…</p>'; let n = 0, falla = "";
+      try {
+        const ya = (await F.getDocs(F.query(F.collection(F.db, "fotos"), F.where("trabajoId", "==", id)))).size, ahora = Date.now();
+        for (const f of [...t.files]) {
+          if (ya + n >= E.FOTOS_POR_TRABAJO) { falla = "Hasta " + E.FOTOS_POR_TRABAJO + " fotos por trabajo."; break; }
+          await F.addDoc(F.collection(F.db, "fotos"), E.docFoto({ kidId: tr.kidId, trabajoId: id, datos: await reducirFoto(f, E.FOTO) }, quien(), ahora)); n++;
+        }
+        if (n) await F.addDoc(F.collection(F.db, "cambios"), E.docCambio("foto", n + " foto" + (n > 1 ? "s" : "") + " agregada" + (n > 1 ? "s" : "") + " a «" + tr.titulo + "»", "", quien()));
+      } catch (e) { falla = explicar(e); }
+      t.value = ""; await ACC.fotos({ dataset: { id } }); const c2 = document.querySelector('[data-fotos="' + id + '"]'); if (c2 && (falla || n)) c2.insertAdjacentHTML("afterbegin", '<p class="' + (falla ? "mal" : "ok") + '">' + esc(falla || n + " foto" + (n > 1 ? "s agregadas" : " agregada") + ".") + "</p>"); return;
+    }
     if (ev.target.id !== "impImgs") return;
     const lista = $("#impImgsLista"); lista.innerHTML = '<span class="mut">Reduciendo…</span>';
     for (const f of [...ev.target.files]) {
