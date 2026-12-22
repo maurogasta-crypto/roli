@@ -216,6 +216,24 @@ const casos = [
     await assertFails(addDoc(collection(db("chico7"), "trabajos"), { ...trabajo("chico7", "k7"), musica: bien }));   // el detalle sólo en un trabajo de música
     await assertFails(addDoc(collection(db(AGENTE), "trabajos"), { ...m(bien), uid: AGENTE }));
   }],
+  ["v14: el MANDO: las órdenes las corrigen un adulto o el agente, con versión que sube de a uno; las leen la casa y los chicos", async () => {
+    const { docOrden } = await import("../../ordenes.js"); const o = (uid, version = 1, extra = {}) => ({ ...docOrden({ nombre: "Sector azul", lineas: ["adelante 1", "girar izq 90"], version }, { uid, nombre: "x" }, 5), ...extra });
+    await assertSucceeds(setDoc(doc(db(AGENTE), "mandoOrdenes", "o1"), o(AGENTE)));
+    await assertSucceeds(setDoc(doc(db("adulto"), "mandoOrdenes", "o1"), o("adulto", 2)));
+    await assertFails(setDoc(doc(db(AGENTE), "mandoOrdenes", "o1"), o(AGENTE, 2)));   // pisaría una versión
+    await assertFails(setDoc(doc(db("casa"), "mandoOrdenes", "o1"), o("casa", 3)));
+    await assertFails(setDoc(doc(db(AGENTE), "mandoOrdenes", "o2"), o(AGENTE, 1, { clave: "x" }))); await assertFails(setDoc(doc(db(AGENTE), "mandoOrdenes", "o3"), o(AGENTE, 1, { lineas: [] })));
+    for (const q of ["casa", "chico7", "adulto", AGENTE]) await assertSucceeds(getDocs(collection(db(q), "mandoOrdenes")));
+    await assertFails(getDocs(collection(db(null), "mandoOrdenes")));
+  }],
+  ["v14: las PRUEBAS las crea quien maneja, a su nombre; las leen los adultos y el agente; el agente no las inventa y nadie las edita", async () => {
+    const { docPrueba } = await import("../../ordenes.js"); const x = (uid, extra = {}) => ({ ...docPrueba({ nombre: "Sector azul", version: 1, lineas: ["adelante 1"], registro: "ok", resultado: "mal", paso: 0, motivos: ["choco"], nota: "" }, { uid, nombre: "x" }, 5), ...extra });
+    for (const q of ["casa", "chico7", "adulto"]) await assertSucceeds(setDoc(doc(db(q), "mandoPruebas", "p-" + q), x(q)));
+    await assertFails(setDoc(doc(db("casa"), "mandoPruebas", "p1"), x("adulto"))); await assertFails(setDoc(doc(db("casa"), "mandoPruebas", "p2"), x("casa", { resultado: "otro" })));
+    await assertFails(setDoc(doc(db("casa"), "mandoPruebas", "p3"), x("casa", { registro: "x".repeat(8001) })));
+    await assertFails(setDoc(doc(db(AGENTE), "mandoPruebas", "p4"), x(AGENTE))); await assertFails(updateDoc(doc(db("adulto"), "mandoPruebas", "p-adulto"), { nota: "y" }));
+    await assertSucceeds(getDoc(doc(db(AGENTE), "mandoPruebas", "p-casa"))); await assertFails(getDoc(doc(db("chico7"), "mandoPruebas", "p-casa")));
+  }],
   ["v11: el agente NO da permisos, NO borra contenidos y NO toca evidencias ni evaluaciones", async () => {
     await assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo9"), { activo: true, rol: "nino", nombre: "x", kidId: "k7" }));
     await assertFails(deleteDoc(doc(db(AGENTE), "fichas", "f1"))); await assertFails(deleteDoc(doc(db(AGENTE), "guias", "fa")));

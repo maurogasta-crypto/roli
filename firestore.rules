@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v13 (8-dic-2026: la CLASE DE MÚSICA que llega de BandoMaps —`trabajos` de tipo `musica` con su detalle en `musica`, que crea el chico con su cuenta—; nada más cambia); v12 (8-dic-2026: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos); v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v14 (22-dic-2026: el MANDO de Roli —`mandoOrdenes`, las listas de órdenes que se corrigen sin recargar el robot, y `mandoPruebas`, lo que se probó y si funcionó—; nada más cambia); v13 (8-dic-2026: la CLASE DE MÚSICA que llega de BandoMaps —`trabajos` de tipo `musica` con su detalle en `musica`, que crea el chico con su cuenta—; nada más cambia); v12 (8-dic-2026: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos); v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -57,7 +57,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v13-4a76e572" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v14-46e01954" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function esMauro()  { return request.auth != null && request.auth.uid == "TU-UID-ACA"; }
@@ -482,6 +482,34 @@ service cloud.firestore {
       allow create: if adulto() && mio() && ahora()
         && request.resource.data.keys().hasOnly(['kidId', 'incluye', 'formato', 'desde', 'hasta', 'uid', 'por', 'creado']);
       allow update, delete: if false;
+    }
+
+    // ══ EL MANDO DE ROLI (v14, 22-dic-2026) ═════════════════════════════════
+    // Las listas de órdenes que se mandan por Bluetooth desde mando.html: las corrige un adulto o el agente (a pedido en el chat) y el teléfono las recibe en vivo.
+    match /mandoOrdenes/{id} {
+      allow read: if equipo() || esCasa() || esNino();
+      allow create, update: if edita() && mio() && ahora()
+        && request.resource.data.keys().hasOnly(['nombre', 'para', 'lineas', 'nota', 'version', 'activa', 'uid', 'por', 'creado', 'actualizado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.para is string && request.resource.data.para.size() <= 200
+        && request.resource.data.nota is string && request.resource.data.nota.size() <= 300
+        && request.resource.data.lineas is list && request.resource.data.lineas.size() > 0 && request.resource.data.lineas.size() <= 60
+        && request.resource.data.activa is bool
+        && request.resource.data.version is number && (resource == null || request.resource.data.version == resource.data.version + 1);
+      allow delete: if admin();
+    }
+    // Cada prueba con el robot: qué se mandó, qué contestó y si funcionó. La crea una persona (o la sesión de la casa); el agente la lee y NO la crea. No se edita.
+    match /mandoPruebas/{id} {
+      allow read: if lee();
+      allow create: if (esMauro() || activo()) && mio() && ahora()
+        && request.resource.data.keys().hasOnly(['ordenId', 'nombre', 'version', 'lineas', 'registro', 'resultado', 'paso', 'motivos', 'nota', 'uid', 'por', 'creado'])
+        && request.resource.data.resultado in ['bien', 'medias', 'mal']
+        && request.resource.data.lineas is list && request.resource.data.lineas.size() <= 60
+        && request.resource.data.motivos is list && request.resource.data.motivos.size() <= 8
+        && request.resource.data.registro is string && request.resource.data.registro.size() <= 8000
+        && request.resource.data.nota is string && request.resource.data.nota.size() <= 500;
+      allow update: if false;
+      allow delete: if admin();
     }
 
     // ══ LA COPIA DEL AGENTE ═════════════════════════════════════════════════

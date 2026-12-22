@@ -447,6 +447,17 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(!shell.some((f) => /^(index|roli_misiones|roli_escuela)\.html$|^\.?\/?$/.test(f)), "las páginas públicas no están en SHELL (PROTOCOLO-DESARROLLO § 5.1)");
   ok_(/if \(!propio\) return;/.test(sw) && /PROPIOS\.has\(url\.pathname\)/.test(sw) && /\(await red\) \|\| guardada/.test(sw), "el service worker sólo toca lo de SHELL y con la red primero");
   for (const f of ["index.html", "roli_misiones.html", "roli_escuela.html", "armar.html", "calibrar-distancia.html", "cargar-baterias.html", "hoja-roli.html"]) ok_(!/manifest|instalar\.js|serviceWorker/.test(leerR(f)), f + " (pública) no se instala"); }
+// El mando de Roli (mando.html, 22-dic-2026): las órdenes que se corrigen sin recargar el robot. La página con el robot simulado: pruebas/mando.mjs.
+{ const O = await import("./ordenes.js"), ino = leerR("firmware/roli_programa.ino"), h = leerR("mando.html"), m = leerR("mando.js"), menu = leerR("menu.js");
+  ok_(O.PASOS === Number(ino.match(/#define PASOS (\d+)/)[1]) && O.PASO === Number(ino.match(/#define PASO_LEN (\d+)/)[1]) - 1 && O.LINEA === Number(ino.match(/#define LINEA_MAX (\d+)/)[1]) - 1, "mando: los topes de un programa son los del firmware");
+  const falta = [...O.PALABRAS].filter((p) => !new RegExp('"' + p + '[" ]').test(ino)); ok_(!falta.length, "mando: cada palabra que acepta existe en el firmware " + falta.join(", "));
+  ok_(O.FABRICA.every((o) => !O.validarOrden(o).length) && O.MOTIVOS.every(([, , c]) => !c || !O.validarOrden({ nombre: "x", lineas: [c] }).length), "mando: las listas de fábrica y las correcciones son válidas");
+  const largo = O.partir(Array(30).fill("adelante 1")); ok_(largo.tandas.map((t) => t.pasos.length).join() === "12,12,6" && O.partir("adelante 1\ngirar der 90\nejecutar 3").tandas[0].pasos.length === 6, "mando: una lista larga se parte en tandas de 12, y «ejecutar 3» la repite");
+  const reg = leerR("firestore.rules"), ll = (c) => reg.match(new RegExp("match /" + c + "/\\{id\\}[\\s\\S]*?hasOnly\\(\\[([^\\]]+)\\]"))[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort().join(), q = { uid: "u", nombre: "n" };
+  ok_(ll("mandoOrdenes") === Object.keys(O.docOrden({}, q)).sort().join() && ll("mandoPruebas") === Object.keys(O.docPrueba({}, q)).sort().join(), "mando: docOrden y docPrueba arman lo que dejan las reglas");
+  ok_(menu.includes('"mando.html"') && !/localStorage|sessionStorage|gstatic/.test(h + m) && /noindex/.test(h) && /visibilitychange/.test(m) && /" 0\.8"/.test(m), "mando: está en la barra, no guarda en el aparato y frena solo al soltar, salir o cortarse");
+  const cpm = new URL("../casapuntos/android/app/src/main/java/com/maurogasta/casapuntos/", import.meta.url);
+  if (fs.existsSync(cpm)) { const ma = fs.readFileSync(new URL("MainActivity.java", cpm), "utf8"), usa = [...new Set([...m.matchAll(/\bnat\.(\w+)/g)].map((x) => x[1]))]; ok_(ma.includes('p.equals("/roli/mando.html")') && usa.length === 3 && usa.every((f) => ma.includes(" " + f + "(")) && ma.includes("mandoRoli()"), "la APK abre el mando adentro y tiene el puente que usa: " + usa.join(", ")); } }
 // La guía de armado (armar.html, 5-dic-2026): sus pines son los del programa (MAPA_PINES 1), el medidor de batería se dibuja BIEN y MAL
 // (el error del 4/5-dic: A2 en una punta de la tira), y la prueba de componentes que ofrece existe y usa los mismos pines.
 { const g = leerR("armar.html"), ino = leerR("firmware/roli_programa.ino"), test = leerR("firmware/roli_test_componentes/roli_test_componentes.ino");

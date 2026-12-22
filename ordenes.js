@@ -1,0 +1,84 @@
+/* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
+   Sello: ordenes-1 (22-dic-2026). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
+   Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
+   Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
+   Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
+export const VERSION = "ordenes-1";
+export const PASOS = 12, PASO = 21, LINEA = 39;
+export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
+export const RESULTADOS = ["bien", "medias", "mal"];
+// Lo que puede ir adentro de un programa del robot; lo demás se manda suelto, de a una línea.
+const DE_PROGRAMA = new Set(["adelante", "atras", "izquierda", "derecha", "girar", "avanzar", "retroceder", "esperar", "di", "bocina", "parar"]);
+export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear"]);
+
+/** Limpia lo escrito: minúsculas, sin tildes ni comentarios (#), una orden por línea. */
+export const limpiar = (texto) => (Array.isArray(texto) ? texto : String(texto || "").split(/\n/))
+  .map((l) => String(l).replace(/#.*/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+
+/** Parte una lista en tandas: { tipo: "suelta", linea } o { tipo: "programa", pasos: [{ texto, n }] } de hasta 12 pasos.
+ *  `programa`, `fin` y `ejecutar` escritos a mano se sacan: los pone el teléfono (así una lista larga entra aunque la memoria del robot sea corta). */
+export function partir(lineas) {
+  const out = [], errores = []; let actual = null, inicio = 0;
+  const cerrar = () => { if (actual) { out.push(actual); actual = null; } };
+  const L = limpiar(lineas);
+  const poner = (texto, n) => { if (!actual) actual = { tipo: "programa", pasos: [] }; actual.pasos.push({ texto, n }); if (actual.pasos.length === PASOS) cerrar(); };
+  L.forEach((l, n) => {
+    const p = l.split(" ")[0];
+    if (p === "programa") { cerrar(); inicio = n + 1; return; }
+    if (p === "fin") return;
+    if (p === "ejecutar") {
+      const veces = Math.min(20, Math.max(1, parseInt(l.split(" ")[1], 10) || 1)), cuerpo = L.slice(inicio, n).map((t, i) => [t, inicio + i]).filter(([t]) => DE_PROGRAMA.has(t.split(" ")[0]));
+      for (let v = 1; v < veces; v++) for (const [t, i] of cuerpo) poner(t, i);
+      cerrar(); inicio = n + 1; return;
+    }
+    if (DE_PROGRAMA.has(p)) { if (l.length > PASO) errores.push({ n, texto: l, por: "es más larga que lo que entra en un paso (" + PASO + " letras)" }); poner(l, n); return; }
+    if (l.length > LINEA) errores.push({ n, texto: l, por: "es más larga que lo que lee Roli (" + LINEA + " letras)" });
+    if (!PALABRAS.has(p)) errores.push({ n, texto: l, por: "Roli no conoce la palabra «" + p + "»" });
+    cerrar(); out.push({ tipo: "suelta", linea: l, n });
+  });
+  cerrar();
+  return { lineas: L, tandas: out, errores };
+}
+/** Cuánto esperar como mucho a que termine una tanda (ms): lo que suman sus tiempos, con margen. */
+export function espera(tanda) {
+  const seg = (l) => { const [p, a, b] = l.split(" "); const x = parseFloat(a) || 0;
+    return p === "explorar" ? (x || 60) + 2 : p === "avanzar" || p === "retroceder" ? 21 : p === "girar" ? Math.ceil((parseFloat(b) || 90) * 0.03) : ["adelante", "atras", "izquierda", "derecha", "esperar"].includes(p) ? (x || 1) : 1; };
+  return 1000 * (tanda.tipo === "programa" ? 6 + tanda.pasos.reduce((s, p) => s + seg(p.texto) + 0.6, 0) : seg(tanda.linea));
+}
+
+/** Lo que se marca al decir cómo salió, y la corrección que se puede mandar ahí mismo (el robot la recuerda con «calibrar guardar»). */
+export const MOTIVOS = [
+  ["giro-menos", "Giró de menos", "calibrar giro mas"], ["giro-mas", "Giró de más", "calibrar giro menos"],
+  ["torcio-izq", "Se fue a la izquierda", "desvio izq"], ["torcio-der", "Se fue a la derecha", "desvio der"],
+  ["choco", "Chocó", ""], ["freno-antes", "Frenó antes", ""], ["no-arranco", "No arrancó", ""], ["patino", "Patinó", ""],
+];
+export const FABRICA = [
+  { id: "f-ruedas", nombre: "¿Cuentan las ruedas?", para: "Un metro libre adelante. Anda 2 segundos y dice si los dos sensores cuentan bien.", lineas: ["ruedas probar"] },
+  { id: "f-giro", nombre: "Medir el giro", para: "Cuatro giros de 90: tiene que terminar mirando igual que al principio.", lineas: ["girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90"] },
+  { id: "f-recto", nombre: "Ir derecho", para: "Poné una cinta recta en el piso y mirá para qué lado se va.", lineas: ["ruedas cero", "adelante 2", "ruedas", "rumbo"] },
+  { id: "f-cuadrado", nombre: "Un cuadrado", para: "¿Termina donde empezó?", lineas: ["adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "di cuadrado"] },
+];
+
+const cortar = (s, n) => String(s == null ? "" : s).trim().slice(0, n);
+export function docOrden(o, quien, cuando = Date.now()) {
+  return { nombre: cortar(o.nombre, TOPES.nombre), para: cortar(o.para, TOPES.para), lineas: limpiar(o.lineas).slice(0, TOPES.lineas), nota: cortar(o.nota, TOPES.nota),
+    version: Number(o.version) || 1, activa: o.activa !== false, uid: quien.uid, por: cortar(quien.nombre, 60), creado: Number(o.creado) || cuando, actualizado: cuando };
+}
+export function validarOrden(o) {
+  const e = [], p = partir((o && o.lineas) || []);
+  if (!o || !cortar(o.nombre, 60)) e.push("falta el nombre");
+  if (!p.lineas.length) e.push("no tiene órdenes");
+  if (p.lineas.length > TOPES.lineas) e.push("tiene más de " + TOPES.lineas + " líneas");
+  for (const x of p.errores) e.push("línea " + (x.n + 1) + " «" + x.texto + "»: " + x.por);
+  return e;
+}
+export function docPrueba(x, quien, cuando = Date.now()) {
+  return { ordenId: cortar(x.ordenId, 60), nombre: cortar(x.nombre, TOPES.nombre), version: Number(x.version) || 0, lineas: limpiar(x.lineas).slice(0, TOPES.lineas),
+    registro: String(x.registro || "").slice(-TOPES.registro), resultado: RESULTADOS.includes(x.resultado) ? x.resultado : "medias", paso: Number.isInteger(x.paso) ? x.paso : -1,
+    motivos: (x.motivos || []).slice(0, TOPES.motivos).map((m) => cortar(m, 40)), nota: cortar(x.nota, TOPES.notaPrueba), uid: quien.uid, por: cortar(quien.nombre, 60), creado: cuando };
+}
+/** La prueba escrita para pegar en el chat (cuando no hay sesión o no hay señal). */
+export const textoPrueba = (p) => ["PRUEBA DE ROLI · " + (p.nombre || "sin nombre") + (p.version ? " v" + p.version : "") + " · " + { bien: "FUNCIONÓ", medias: "A MEDIAS", mal: "NO FUNCIONÓ" }[p.resultado],
+  p.paso >= 0 ? "Falló en la línea " + (p.paso + 1) + ": " + p.lineas[p.paso] : "", p.motivos.length ? "Qué pasó: " + p.motivos.map((m) => (MOTIVOS.find((x) => x[0] === m) || [0, m])[1]).join(", ") : "", p.nota ? "Nota: " + p.nota : "",
+  "Órdenes: " + p.lineas.join(" | "), "Registro:", p.registro].filter(Boolean).join("\n");

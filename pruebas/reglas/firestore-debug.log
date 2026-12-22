@@ -1,6 +1,6 @@
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=46691 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=38839 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
 Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
-Dec 07, 2026 10:47:33 PM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start
+Dec 22, 2026 4:08:53 PM com.google.cloud.datastore.emulator.firestore.websocket.WebSocketServer start
 INFO: Started WebSocket server on ws://127.0.0.1:9150
 API endpoint: http://127.0.0.1:8080
 If you are using a library that supports the FIRESTORE_EMULATOR_HOST environment variable, run:
@@ -14,19 +14,19 @@ If you are running a Firestore in Datastore Mode project, run:
 Note: Support for Datastore Mode is in preview. If you encounter any bugs please file at https://github.com/firebase/firebase-tools/issues.
 Dev App Server is now running.
 
-Dec 07, 2026 10:47:33 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 22, 2026 4:08:53 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected non-HTTP/2 connection.
-Dec 07, 2026 10:47:34 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 22, 2026 4:08:53 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 07, 2026 10:47:35 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 22, 2026 4:08:55 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 07, 2026 10:47:36 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
+Dec 22, 2026 4:08:55 PM io.gapi.emulators.netty.HttpVersionRoutingHandler channelRead
 INFO: Detected HTTP/2 connection.
-Dec 07, 2026 10:47:36 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:56 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -53,11 +53,11 @@ evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'u
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:36 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:56 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -84,11 +84,11 @@ evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'u
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:36 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:56 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-Property kidId is undefined on object. for 'create' @ L86, Property kidId is undefined on object. for 'update' @ L86, Property kidId is undefined on object. for 'create' @ L86
+Property kidId is undefined on object. for 'create' @ L94, Property kidId is undefined on object. for 'update' @ L94, Property kidId is undefined on object. for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-Property kidId is undefined on object. for 'create' @ L86, Property kidId is undefined on object. for 'update' @ L86, Property kidId is undefined on object. for 'create' @ L86
+Property kidId is undefined on object. for 'create' @ L94, Property kidId is undefined on object. for 'update' @ L94, Property kidId is undefined on object. for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -114,7 +114,7 @@ Property kidId is undefined on object. for 'create' @ L86, Property kidId is und
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
-Caused by: com.google.firebase.rules.runtime.common.EvaluationException: Error:  line [90], column [53]. Property kidId is undefined on object.
+Caused by: com.google.firebase.rules.runtime.common.EvaluationException: Error:  line [98], column [53]. Property kidId is undefined on object.
 	at com.google.firebase.rules.runtime.impl.DefaultEvaluator$TransformEvaluationException.apply(DefaultEvaluator.java:275)
 	at com.google.firebase.rules.runtime.impl.DefaultEvaluator$TransformEvaluationException.apply(DefaultEvaluator.java:261)
 	at com.google.common.util.concurrent.AbstractCatchingFuture$AsyncCatchingFuture.doFallback(AbstractCatchingFuture.java:211)
@@ -142,11 +142,11 @@ Caused by: com.google.firebase.rules.runtime.common.EvaluationException: Error: 
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:290)
 	... 22 more
 
-Dec 07, 2026 10:47:36 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:56 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L86, false for 'update' @ L86
+false for 'create' @ L94, false for 'update' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L86, false for 'update' @ L86
+false for 'create' @ L94, false for 'update' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -173,11 +173,11 @@ false for 'create' @ L86, false for 'update' @ L86
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:56 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L97:24 for 'create' @ L97, false for 'create' @ L97
+evaluation error at L105:24 for 'create' @ L105, false for 'create' @ L105
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L97:24 for 'create' @ L97, false for 'create' @ L97
+evaluation error at L105:24 for 'create' @ L105, false for 'create' @ L105
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -204,11 +204,11 @@ evaluation error at L97:24 for 'create' @ L97, false for 'create' @ L97
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -235,11 +235,11 @@ evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'update' @ L292
+false for 'update' @ L307
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'update' @ L292
+false for 'update' @ L307
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -266,11 +266,11 @@ false for 'update' @ L292
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284
+false for 'create' @ L292
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284
+false for 'create' @ L292
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -297,11 +297,11 @@ false for 'create' @ L284
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
+evaluation error at L349:24 for 'create' @ L349, false for 'create' @ L349
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
+evaluation error at L349:24 for 'create' @ L349, false for 'create' @ L349
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -328,11 +328,11 @@ evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:37 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L270, false for 'update' @ L270
+false for 'create' @ L278, false for 'update' @ L278
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L270, false for 'update' @ L270
+false for 'create' @ L278, false for 'update' @ L278
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -359,11 +359,11 @@ false for 'create' @ L270, false for 'update' @ L270
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L219:24 for 'create' @ L219, false for 'create' @ L219
+false for 'create' @ L227
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L219:24 for 'create' @ L219, false for 'create' @ L219
+false for 'create' @ L227
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -390,11 +390,11 @@ evaluation error at L219:24 for 'create' @ L219, false for 'create' @ L219
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for 'update' @ L270, false for 'create' @ L270
+false for 'create' @ L278, false for 'update' @ L278
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for 'update' @ L270, false for 'create' @ L270
+false for 'create' @ L278, false for 'update' @ L278
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -421,11 +421,11 @@ evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
+evaluation error at L349:24 for 'create' @ L349, false for 'create' @ L349
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
+evaluation error at L349:24 for 'create' @ L349, false for 'create' @ L349
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -452,11 +452,11 @@ evaluation error at L313:24 for 'create' @ L313, false for 'create' @ L313
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -483,11 +483,11 @@ evaluation error at L284:24 for 'create' @ L284, false for 'create' @ L284
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, Property version is undefined on object. for 'update' @ L247
+false for 'create' @ L174, false for 'update' @ L177
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, Property version is undefined on object. for 'update' @ L247
+false for 'create' @ L174, false for 'update' @ L177
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -513,39 +513,12 @@ evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
-Caused by: com.google.firebase.rules.runtime.common.EvaluationException: Error:  line [248], column [12]. Property version is undefined on object.
-	at com.google.firebase.rules.runtime.impl.DefaultEvaluator$TransformEvaluationException.apply(DefaultEvaluator.java:275)
-	at com.google.firebase.rules.runtime.impl.DefaultEvaluator$TransformEvaluationException.apply(DefaultEvaluator.java:261)
-	at com.google.common.util.concurrent.AbstractCatchingFuture$AsyncCatchingFuture.doFallback(AbstractCatchingFuture.java:211)
-	at com.google.common.util.concurrent.AbstractCatchingFuture$AsyncCatchingFuture.doFallback(AbstractCatchingFuture.java:198)
-	at com.google.common.util.concurrent.AbstractCatchingFuture.run(AbstractCatchingFuture.java:140)
-	at com.google.common.util.concurrent.DirectExecutor.execute(DirectExecutor.java:32)
-	at com.google.common.util.concurrent.AbstractFuture.executeListener(AbstractFuture.java:1306)
-	at com.google.common.util.concurrent.AbstractFuture.addListener(AbstractFuture.java:767)
-	at com.google.common.util.concurrent.FluentFuture$TrustedFuture.addListener(FluentFuture.java:122)
-	at com.google.common.util.concurrent.AbstractCatchingFuture.createAsync(AbstractCatchingFuture.java:63)
-	at com.google.common.util.concurrent.Futures.catchingAsync(Futures.java:413)
-	at com.google.firebase.rules.runtime.impl.DefaultEvaluator.evaluate(DefaultEvaluator.java:177)
-	at com.google.cloud.datastore.emulator.impl.rules.EmulatorRuleClient$EmulatorRuleEvaluator.evaluate(EmulatorRuleClient.java:88)
-	at com.google.cloud.datastore.core.auth.rules.AsyncTwoPhaseRulesAuthorizer.lambda$fullEvaluate$12(AsyncTwoPhaseRulesAuthorizer.java:952)
-	at com.google.cloud.datastore.computation.Computation.tryCatch(Computation.java:416)
-	at com.google.cloud.datastore.core.auth.rules.AsyncTwoPhaseRulesAuthorizer.fullEvaluate(AsyncTwoPhaseRulesAuthorizer.java:951)
-	at com.google.cloud.datastore.core.auth.rules.AsyncTwoPhaseRulesAuthorizer$CommitAuthorizerImpl.lambda$checkWrite$1(AsyncTwoPhaseRulesAuthorizer.java:1192)
-	at com.google.cloud.datastore.computation.Computation.lambda$tryClose$27(Computation.java:685)
-	at com.google.cloud.datastore.computation.Computation.tryCatch(Computation.java:416)
-	at com.google.cloud.datastore.computation.Computation.tryFinally(Computation.java:652)
-	at com.google.cloud.datastore.computation.Computation.tryFinally(Computation.java:658)
-	at com.google.cloud.datastore.computation.Computation.tryClose(Computation.java:685)
-	at com.google.cloud.datastore.core.auth.rules.AsyncTwoPhaseRulesAuthorizer$CommitAuthorizerImpl.checkWrite(AsyncTwoPhaseRulesAuthorizer.java:1161)
-	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.lambda$checkCommit$0(DefaultEmulatorRulesAuthorizer.java:124)
-	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:290)
-	... 22 more
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:57 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L166, evaluation error at L169:24 for 'update' @ L169, false for 'update' @ L169
+false for 'update' @ L188
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L166, evaluation error at L169:24 for 'update' @ L169, false for 'update' @ L169
+false for 'update' @ L188
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -572,11 +545,11 @@ false for 'create' @ L166, evaluation error at L169:24 for 'update' @ L169, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L166, false for 'update' @ L169
+false for 'create' @ L316
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L166, false for 'update' @ L169
+false for 'create' @ L316
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -603,11 +576,11 @@ false for 'create' @ L166, false for 'update' @ L169
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'update' @ L180
+false for 'create' @ L292
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'update' @ L180
+false for 'create' @ L292
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -634,11 +607,11 @@ false for 'update' @ L180
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L184:32 for 'create' @ L184, evaluation error at L184:32 for 'update' @ L184, false for 'update' @ L184
+evaluation error at L362:32 for 'create' @ L362, evaluation error at L362:32 for 'update' @ L362, false for 'update' @ L362
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L184:32 for 'create' @ L184, evaluation error at L184:32 for 'update' @ L184, false for 'update' @ L184
+evaluation error at L362:32 for 'create' @ L362, evaluation error at L362:32 for 'update' @ L362, false for 'update' @ L362
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -665,11 +638,11 @@ evaluation error at L184:32 for 'create' @ L184, evaluation error at L184:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L301
+evaluation error at L362:32 for 'create' @ L362, evaluation error at L362:32 for 'update' @ L362, false for 'update' @ L362
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L301
+evaluation error at L362:32 for 'create' @ L362, evaluation error at L362:32 for 'update' @ L362, false for 'update' @ L362
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -696,11 +669,11 @@ false for 'create' @ L301
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284
+false for 'create' @ L362, false for 'update' @ L362
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284
+false for 'create' @ L362, false for 'update' @ L362
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -727,11 +700,11 @@ false for 'create' @ L284
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -758,11 +731,11 @@ evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+false for 'create' @ L94, false for 'update' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+false for 'create' @ L94, false for 'update' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -789,11 +762,11 @@ evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+false for 'delete' @ L99
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for 'update' @ L326, false for 'update' @ L326
+false for 'delete' @ L99
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -820,11 +793,11 @@ evaluation error at L326:32 for 'create' @ L326, evaluation error at L326:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L326, false for 'update' @ L326
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L326, false for 'update' @ L326
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -851,11 +824,11 @@ false for 'create' @ L326, false for 'update' @ L326
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L140:24 for 'delete' @ L140, false for 'delete' @ L140
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L140:24 for 'delete' @ L140, false for 'delete' @ L140
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -882,11 +855,11 @@ evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'u
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:38 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L86, false for 'update' @ L86
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L86, false for 'update' @ L86
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -913,11 +886,11 @@ false for 'create' @ L86, false for 'update' @ L86
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'delete' @ L91
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'delete' @ L91
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -944,11 +917,11 @@ false for 'delete' @ L91
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -975,11 +948,11 @@ evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'u
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:58 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L132:24 for 'delete' @ L132, false for 'delete' @ L132
+evaluation error at L278:32 for 'create' @ L278, evaluation error at L278:32 for 'update' @ L278, false for 'update' @ L278
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L132:24 for 'delete' @ L132, false for 'delete' @ L132
+evaluation error at L278:32 for 'create' @ L278, evaluation error at L278:32 for 'update' @ L278, false for 'update' @ L278
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1006,11 +979,11 @@ evaluation error at L132:24 for 'delete' @ L132, false for 'delete' @ L132
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1037,11 +1010,11 @@ evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1068,11 +1041,11 @@ false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, eval
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'create' @ L456
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1099,11 +1072,11 @@ evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1130,11 +1103,11 @@ false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, eval
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'update' @ L86, false for 'create' @ L86
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1161,11 +1134,11 @@ evaluation error at L86:32 for 'create' @ L86, evaluation error at L86:32 for 'u
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for 'update' @ L270, false for 'update' @ L270
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for 'update' @ L270, false for 'update' @ L270
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1192,11 +1165,11 @@ evaluation error at L270:32 for 'create' @ L270, evaluation error at L270:32 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L472, false for 'update' @ L475
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L472, false for 'update' @ L475
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1223,11 +1196,11 @@ evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1254,11 +1227,11 @@ evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1285,11 +1258,11 @@ evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+false for 'create' @ L456, false for 'update' @ L463, evaluation error at L465:24 for 'update' @ L465, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+false for 'create' @ L456, false for 'update' @ L463, evaluation error at L465:24 for 'update' @ L465, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1316,11 +1289,11 @@ false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'update' @ L463, false for 'update' @ L465
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L456:24 for 'create' @ L456, false for 'update' @ L463, false for 'update' @ L465, false for 'update' @ L463, false for 'update' @ L465
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1347,11 +1320,11 @@ false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L418:24 for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'create' @ L418
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L418:24 for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'create' @ L418
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1378,11 +1351,11 @@ false for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:39 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:08:59 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L436, false for 'update' @ L439
+evaluation error at L418:24 for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'create' @ L418
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L436, false for 'update' @ L439
+evaluation error at L418:24 for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'create' @ L418
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1409,11 +1382,11 @@ false for 'create' @ L436, false for 'update' @ L439
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, evaluation error at L433:24 for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'create' @ L420
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, evaluation error at L433:24 for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1440,11 +1413,11 @@ evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L420, false for 'update' @ L427, evaluation error at L429:24 for 'update' @ L429, false for 'update' @ L427, false for 'update' @ L429
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L420, false for 'update' @ L427, evaluation error at L429:24 for 'update' @ L429, false for 'update' @ L427, false for 'update' @ L429
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, false for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1471,11 +1444,11 @@ false for 'create' @ L420, false for 'update' @ L427, evaluation error at L429:2
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L444:26 for 'create' @ L444, false for 'update' @ L448, false for 'update' @ L448
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, false for 'update' @ L429, false for 'update' @ L427, false for 'update' @ L429
+evaluation error at L444:26 for 'create' @ L444, false for 'update' @ L448, false for 'update' @ L448
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1502,11 +1475,11 @@ evaluation error at L420:24 for 'create' @ L420, false for 'update' @ L427, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'create' @ L382
+false for 'create' @ L444, false for 'update' @ L448
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'create' @ L382
+false for 'create' @ L444, false for 'update' @ L448
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1533,11 +1506,11 @@ evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'create' @ L382
+evaluation error at L383:24 for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, false for 'update' @ L402, false for 'create' @ L383
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'create' @ L382
+evaluation error at L383:24 for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, false for 'update' @ L402, false for 'create' @ L383
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1564,11 +1537,11 @@ evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+evaluation error at L383:24 for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, false for 'update' @ L402, false for 'create' @ L383
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+evaluation error at L383:24 for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, false for 'update' @ L402, false for 'create' @ L383
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1595,11 +1568,11 @@ false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, eval
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'create' @ L382
+false for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, evaluation error at L402:24 for 'update' @ L402, false for 'update' @ L392, false for 'update' @ L402
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'create' @ L382
+false for 'create' @ L383, evaluation error at L392:24 for 'update' @ L392, evaluation error at L402:24 for 'update' @ L402, false for 'update' @ L392, false for 'update' @ L402
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1626,11 +1599,11 @@ evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, false for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1657,11 +1630,11 @@ false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L408:26 for 'create' @ L408, false for 'update' @ L412, false for 'update' @ L412
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L408:26 for 'create' @ L408, false for 'update' @ L412, false for 'update' @ L412
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1688,11 +1661,11 @@ evaluation error at L408:26 for 'create' @ L408, false for 'update' @ L412, fals
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L408, false for 'update' @ L412
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L408, false for 'update' @ L412
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1719,11 +1692,11 @@ false for 'create' @ L408, false for 'update' @ L412
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:40 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, false for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, false for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L383, false for 'update' @ L392, false for 'update' @ L402
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1750,11 +1723,11 @@ evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, false for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, evaluation error at L433:24 for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, false for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L418, evaluation error at L425:24 for 'update' @ L425, evaluation error at L433:24 for 'update' @ L433, false for 'update' @ L425, false for 'update' @ L433
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1781,11 +1754,11 @@ evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'create' @ L347
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1812,11 +1785,11 @@ evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L227, evaluation error at L236:24 for 'update' @ L236, evaluation error at L247:24 for 'update' @ L247, evaluation error at L255:24 for 'update' @ L255, false for 'update' @ L236, false for 'update' @ L247, false for 'update' @ L255
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1843,11 +1816,11 @@ evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+evaluation error at L372:24 for 'create' @ L372, false for 'create' @ L372
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+evaluation error at L372:24 for 'create' @ L372, false for 'create' @ L372
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1874,11 +1847,11 @@ false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L372
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L372
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1905,11 +1878,11 @@ false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L292, false for 'update' @ L307
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L292, false for 'update' @ L307
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1936,11 +1909,11 @@ false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L292, false for 'update' @ L307
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L292, false for 'update' @ L307
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1967,11 +1940,11 @@ false for 'create' @ L347, false for 'update' @ L356, false for 'update' @ L366
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:00 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L292, false for 'update' @ L307
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L292, false for 'update' @ L307
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -1998,11 +1971,11 @@ evaluation error at L382:24 for 'create' @ L382, evaluation error at L389:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L292, false for 'update' @ L307
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, evaluation error at L397:24 for 'update' @ L397, false for 'update' @ L389, false for 'update' @ L397
+false for 'create' @ L292, false for 'update' @ L307
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2029,11 +2002,11 @@ false for 'create' @ L382, evaluation error at L389:24 for 'update' @ L389, eval
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L418, false for 'update' @ L425, false for 'update' @ L433
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for 'update' @ L356, evaluation error at L366:24 for 'update' @ L366, false for 'update' @ L356, false for 'update' @ L366
+false for 'create' @ L418, false for 'update' @ L425, false for 'update' @ L433
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2060,11 +2033,11 @@ evaluation error at L347:24 for 'create' @ L347, evaluation error at L356:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L418, false for 'update' @ L425, false for 'update' @ L433
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L418, false for 'update' @ L425, false for 'update' @ L433
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2091,11 +2064,11 @@ evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L329, false for 'update' @ L338
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L329, false for 'update' @ L338
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2122,11 +2095,11 @@ false for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, eval
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for 'update' @ L228, evaluation error at L239:24 for 'update' @ L239, evaluation error at L247:24 for 'update' @ L247, false for 'update' @ L228, false for 'update' @ L239, false for 'update' @ L247
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2153,11 +2126,11 @@ evaluation error at L219:24 for 'create' @ L219, evaluation error at L228:24 for
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L336:24 for 'create' @ L336, false for 'create' @ L336
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L336:24 for 'create' @ L336, false for 'create' @ L336
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2184,11 +2157,11 @@ evaluation error at L336:24 for 'create' @ L336, false for 'create' @ L336
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L336
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L336
+false for 'create' @ L329, evaluation error at L338:24 for 'update' @ L338, false for 'create' @ L329
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2215,11 +2188,11 @@ false for 'create' @ L336
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2246,11 +2219,11 @@ false for 'create' @ L284, false for 'update' @ L292
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2277,11 +2250,11 @@ false for 'create' @ L284, false for 'update' @ L292
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284, false for 'update' @ L292
+evaluation error at L338:24 for 'update' @ L338, false for 'update' @ L338
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2308,11 +2281,11 @@ false for 'create' @ L284, false for 'update' @ L292
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L284, false for 'update' @ L292
+false for 'update' @ L338
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L284, false for 'update' @ L292
+false for 'update' @ L338
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2339,11 +2312,11 @@ false for 'create' @ L284, false for 'update' @ L292
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
+false for 'delete' @ L342
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
+false for 'delete' @ L342
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2370,11 +2343,11 @@ false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
+false for 'delete' @ L342
 com.google.cloud.datastore.core.exception.DatastoreException: 
-false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
+false for 'delete' @ L342
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2401,11 +2374,629 @@ false for 'create' @ L382, false for 'update' @ L389, false for 'update' @ L397
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 07, 2026 10:47:41 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: No matching allow statements
+com.google.cloud.datastore.core.exception.DatastoreException: No matching allow statements
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L292:24 for 'create' @ L292, false for 'create' @ L292
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L491:32 for 'create' @ L491, evaluation error at L491:32 for 'update' @ L491, false for 'update' @ L491
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L491:32 for 'create' @ L491, evaluation error at L491:32 for 'update' @ L491, false for 'update' @ L491
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L491:32 for 'create' @ L491, evaluation error at L491:32 for 'update' @ L491, false for 'update' @ L491
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L491:32 for 'create' @ L491, evaluation error at L491:32 for 'update' @ L491, false for 'update' @ L491
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L491, false for 'update' @ L491
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L491, false for 'update' @ L491
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:01 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L491, false for 'update' @ L491
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L491, false for 'update' @ L491
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L504, false for 'update' @ L511
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L504, false for 'update' @ L511
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L504, false for 'update' @ L511
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L504, false for 'update' @ L511
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'create' @ L504, false for 'update' @ L511
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'create' @ L504, false for 'update' @ L511
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L504:24 for 'create' @ L504, false for 'update' @ L511, false for 'create' @ L504
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L504:24 for 'create' @ L504, false for 'update' @ L511, false for 'create' @ L504
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+false for 'update' @ L511
+com.google.cloud.datastore.core.exception.DatastoreException: 
+false for 'update' @ L511
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L94:32 for 'create' @ L94, evaluation error at L94:32 for 'update' @ L94, false for 'create' @ L94
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L262:24 for 'delete' @ L262, false for 'delete' @ L262
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L262:24 for 'delete' @ L262, false for 'delete' @ L262
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L440:24 for 'delete' @ L440, false for 'delete' @ L440
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L440:24 for 'delete' @ L440, false for 'delete' @ L440
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
+WARNING: Operation failed: 
+evaluation error at L316:24 for 'create' @ L316, false for 'create' @ L316
+com.google.cloud.datastore.core.exception.DatastoreException: 
+evaluation error at L316:24 for 'create' @ L316, false for 'create' @ L316
+	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
+	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.checkCommit(DefaultEmulatorRulesAuthorizer.java:114)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.commitHelper(FirestoreEmulatorHelper.java:360)
+	at com.google.cloud.datastore.emulator.impl.firestore.FirestoreEmulatorHelper.internalCommit(FirestoreEmulatorHelper.java:314)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.internalCommit(CloudFirestoreV1.java:1077)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1.write(CloudFirestoreV1.java:1065)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.handleRequest(CloudFirestoreV1WriteStream.java:218)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.write(CloudFirestoreV1WriteStream.java:140)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:95)
+	at com.google.cloud.datastore.emulator.impl.firestore.CloudFirestoreV1WriteStream.onNext(CloudFirestoreV1WriteStream.java:27)
+	at io.grpc.stub.ServerCalls$StreamingServerCallHandler$StreamingServerCallListener.onMessage(ServerCalls.java:262)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.ForwardingServerCallListener.onMessage(ForwardingServerCallListener.java:33)
+	at io.grpc.Contexts$ContextualizedServerCallListener.onMessage(Contexts.java:76)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailableInternal(ServerCallImpl.java:334)
+	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.messagesAvailable(ServerCallImpl.java:319)
+	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1MessagesAvailable.runInContext(ServerImpl.java:834)
+	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 22, 2026 4:09:02 PM com.google.cloud.datastore.emulator.impl.util.WrappedStreamObserver onError
 WARNING: Operation failed: 
-evaluation error at L293:24 for 'delete' @ L293, false for 'delete' @ L293
+evaluation error at L308:24 for 'delete' @ L308, false for 'delete' @ L308
 com.google.cloud.datastore.core.exception.DatastoreException: 
-evaluation error at L293:24 for 'delete' @ L293, false for 'delete' @ L293
+evaluation error at L308:24 for 'delete' @ L308, false for 'delete' @ L308
 	at com.google.cloud.datastore.core.exception.DatastoreException$Builder.build(DatastoreException.java:121)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.verboseError(DefaultEmulatorRulesAuthorizer.java:318)
 	at com.google.cloud.datastore.emulator.impl.rules.DefaultEmulatorRulesAuthorizer.withVerboseErrors(DefaultEmulatorRulesAuthorizer.java:295)
@@ -2434,3 +3025,4 @@ evaluation error at L293:24 for 'delete' @ L293, false for 'delete' @ L293
 
 *** shutting down gRPC server since JVM is shutting down
 *** server shut down
+2612

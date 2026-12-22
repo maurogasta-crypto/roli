@@ -1,0 +1,42 @@
+/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-1 (22-dic-2026). */
+.mando .estado{margin:0;padding:10px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--line);font-weight:800;color:var(--muted)}
+.mando .estado.si{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.mando .estado.mal{border-color:var(--danger);color:var(--danger)}
+.mando #conectar{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mando .solapas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mando .solapas button{border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:12px;font-family:var(--font-display);font-weight:700;font-size:1.15rem;min-height:52px}
+.mando .solapas button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mando #pararFijo{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:40;max-width:640px;margin:0 auto;border:0;border-radius:18px;padding:14px;min-height:52px;background:var(--danger);color:#fff;font-family:var(--font-display);font-weight:700;font-size:1.15rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.mando .wrap{padding-bottom:84px}
+.mando #sOrdenes{display:flex;flex-direction:column;gap:18px}
+.mando .burbuja{margin:0;background:var(--ok-soft);border-radius:16px;padding:10px 14px;font-weight:800;text-align:center}
+.mando .cruz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". ar ." "iz pa de" ". ab .";gap:10px;max-width:360px;width:100%;margin:0 auto}
+.mando .cruz button{aspect-ratio:1;border:2px solid var(--line);border-radius:24px;background:var(--bg);font-size:2rem;font-weight:800;color:var(--accent);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mando .cruz button.on{background:var(--accent);color:var(--accent-ink)}
+.mando .cruz .ar{grid-area:ar}.mando .cruz .iz{grid-area:iz}.mando .cruz .de{grid-area:de}.mando .cruz .ab{grid-area:ab}
+.mando .cruz .pa{grid-area:pa;background:var(--danger);border-color:var(--danger);color:#fff;font-size:1.05rem;font-family:var(--font-display)}
+.mando .rapidas,.mando .chips{display:flex;flex-wrap:wrap;gap:8px}
+.mando .rapidas button,.mando .chips button{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font-weight:800;min-height:44px}
+.mando .chips button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.mando #ordenes{display:flex;flex-direction:column;gap:10px}
+.mando .orden{border:2px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.mando .orden b{font-family:var(--font-display);font-size:1.1rem}
+.mando .orden .nueva{color:var(--ok);font-weight:800}
+.mando .orden .btns{display:flex;gap:8px;flex-wrap:wrap}
+.mando .orden button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 14px;font-weight:800;min-height:44px}
+.mando .orden button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mando .orden p{margin:0}
+.mando #texto,.mando #linea,.mando pre,.mando .pasos{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.mando .pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.95rem}
+.mando .pasos button{display:flex;gap:10px;width:100%;text-align:left;border:2px solid transparent;border-radius:12px;padding:7px 10px;background:var(--bg);min-height:40px;align-items:baseline;font:inherit;color:inherit}
+.mando .pasos .m{width:1.4em;flex:none}
+.mando .pasos small{margin-left:auto;color:var(--muted);text-align:right}
+.mando .pasos .ya{color:var(--ok)}
+.mando .pasos .va{border-color:var(--accent);font-weight:800}
+.mando .pasos .fallo{border-color:var(--danger);color:var(--danger)}
+.mando pre{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#12152e;color:#dfe4ff;border-radius:14px;padding:12px;font-size:.85rem;min-height:90px}
+.mando #una{display:flex;gap:8px}
+.mando #linea{flex:1;min-width:0;font-size:1rem;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.mando #detalle{display:flex;flex-direction:column;gap:10px}
+.mando summary{cursor:pointer;font-weight:700}
+.mando [hidden]{display:none!important}

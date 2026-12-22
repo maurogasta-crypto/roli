@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Manejar a Roli</title>
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="chicos.css">
+<link rel="stylesheet" href="mando.css">
+<meta name="theme-color" content="#3b4cf0">
+<link rel="icon" href="iconos/padres-192.png">
+<script src="instalar.js" defer></script>
+</head>
+<!--
+  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-1 (22-dic-2026).
+  Anda en Chrome de Android (Web Bluetooth) y adentro de la APK de Casa de Puntos (puente CasaNativa.roli*). Manejar NO necesita cuenta ni señal;
+  guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#o=<órdenes separadas por |> trae una lista escrita (no la ejecuta).
+-->
+<body class="chicos mando">
+<div class="wrap">
+  <header class="cab">
+    <a class="volver" href="https://maurogasta-crypto.github.io/casapuntos/">← Casa de Puntos</a>
+    <h1>🎮 Roli</h1>
+    <button class="gear" id="conectar" type="button">Conectar</button>
+  </header>
+  <p class="estado" id="estado" role="status">Prendé a Roli y tocá «Conectar».</p>
+
+  <div class="solapas" role="tablist" aria-label="Qué querés hacer">
+    <button type="button" role="tab" id="tabJugar" data-s="jugar" aria-controls="sJugar">🕹️ Jugar</button>
+    <button type="button" role="tab" id="tabOrdenes" data-s="ordenes" aria-controls="sOrdenes">⌨️ Órdenes</button>
+  </div>
+
+  <section class="board" id="sJugar" role="tabpanel" aria-labelledby="tabJugar">
+    <p class="mut">Mantené apretada una flecha: Roli se mueve. Al soltar, frena.</p>
+    <div class="cruz">
+      <button type="button" data-mov="adelante" class="ar" aria-label="Adelante">▲</button>
+      <button type="button" data-mov="izquierda" class="iz" aria-label="Izquierda">◀</button>
+      <button type="button" id="parar" class="pa">PARAR</button>
+      <button type="button" data-mov="derecha" class="de" aria-label="Derecha">▶</button>
+      <button type="button" data-mov="atras" class="ab" aria-label="Atrás">▼</button>
+    </div>
+    <div class="rapidas" id="rapidas"></div>
+    <p class="burbuja" id="burbuja" role="status" hidden></p>
+  </section>
+
+  <div id="sOrdenes" role="tabpanel" aria-labelledby="tabOrdenes" hidden>
+  <section class="log">
+    <h2>Listas de órdenes</h2>
+    <div id="ordenes"></div>
+  </section>
+
+  <section class="log" id="secPrograma">
+    <h2 id="titPrograma">Escribir órdenes</h2>
+    <label class="mut" for="texto">Una por línea. Si son más de 12, el teléfono se las va pasando por partes.</label>
+    <textarea id="texto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" placeholder="adelante 1&#10;girar der 90"></textarea>
+    <p class="msj-chico mal" id="errores" hidden></p>
+    <button class="redeem" id="ejecutar" type="button">▶ Ejecutar</button>
+    <ol class="pasos" id="pasos" hidden></ol>
+  </section>
+
+  <section class="log" id="feedback" hidden>
+    <h2>¿Funcionó?</h2>
+    <div class="caras" id="caras">
+      <button class="cara" type="button" data-r="bien"><span>✅</span>Sí</button>
+      <button class="cara" type="button" data-r="medias"><span>🟡</span>A medias</button>
+      <button class="cara" type="button" data-r="mal"><span>❌</span>No</button>
+    </div>
+    <div id="detalle" hidden>
+      <p class="mut">Tocá arriba el paso donde falló. ¿Qué pasó?</p>
+      <div class="chips" id="motivos"></div>
+      <div id="corregir"></div>
+    </div>
+    <label class="mut" for="nota">¿Algo más? (si querés)</label>
+    <textarea id="nota" maxlength="500" rows="2"></textarea>
+    <button class="redeem" id="guardar" type="button" disabled>Guardar la prueba</button>
+    <button class="gear" id="copiar" type="button">Copiar para el chat</button>
+    <p class="msj-chico" id="msjGuardar" role="status" hidden></p>
+  </section>
+
+  <section class="log">
+    <h2>Lo que dice Roli</h2>
+    <pre id="consola" aria-live="off" tabindex="0"></pre>
+    <form id="una"><input id="linea" aria-label="Una orden" placeholder="hola" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="39"><button class="gear" type="submit">Enviar</button></form>
+  </section>
+
+  </div>
+  <details class="log" id="cuenta"><summary>Cuenta de la escuela: <b id="quien">sin entrar</b></summary>
+    <p class="mut">Para guardar las pruebas y recibir las órdenes corregidas. Para manejar no hace falta.</p>
+    <div id="puerta"></div></details>
+  <p class="pie" id="sello"></p>
+</div>
+<button type="button" id="pararFijo" hidden>PARAR A ROLI</button>
+<script type="module" src="mando.js"></script>
+</body>
+</html>

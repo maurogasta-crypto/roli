@@ -18,7 +18,7 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-8";   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
+export const VERSION = "fichas-9";   // fichas-9 (22-dic-2026): «Pasárselas a Roli»   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set(), obs: "" };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -109,6 +109,9 @@ function selector() {
   return '<div class="kids">' + S.ninos.map((n) => '<button class="kid" data-k="' + esc(n.id) + '" aria-pressed="' + (n.id === S.kidId) + '"><span class="avatar" style="background:' + color(n) + '">' + esc(n.alias.charAt(0).toUpperCase()) + "</span>" + esc(n.alias) + "</button>").join("") + "</div>";
 }
 
+// fichas-9 (22-dic-2026): las órdenes de la ficha pasan escritas al mando de Roli (mando.html); allá no se ejecutan solas. Una APK de antes no sabe abrirlo: no se ofrece.
+const mandoRoli = (c) => (c.length && !(window.CasaNativa && !window.CasaNativa.mandoRoli) ? '<a class="volver" href="mando.html#ordenes&o=' + encodeURIComponent(c.join("|")) + '">🎮 Pasárselas a Roli</a>' : "");
+
 function pintar() {
   const hoy = E.hoyISO(), desde7 = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   // la de hoy; si no, la más reciente SIN ENTREGAR de los últimos 7 días (no se pierde); si no, la próxima
@@ -120,7 +123,7 @@ function pintar() {
   if (!a) { app.innerHTML = cab + '<section class="board listo"><div class="em">🌞</div><h2>¡Hola' + (S.nino.alias ? ", " + esc(S.nino.alias) : "") + '!</h2><p class="mut">Hoy no tenés ficha. ¡Buen día!</p></section>'; return; }
   const pendiente = a.fecha < hoy, esHoy = a.fecha === hoy || pendiente, ya = hecho(a), svg = E.sanearSvg(a.img), puntos = Number(a.puntos) || 0;
   const items = a.items.map((x, i) => '<button class="item' + (S.hechos.has(i) ? " done" : "") + '" data-i="' + i + '" aria-pressed="' + S.hechos.has(i) + '"><span class="num">' + (i + 1) + "</span><span>" + esc(x) + "</span></button>").join("");
-  const roli = a.roli && a.roli.mision ? '<section class="roli"><h3>🤖 Con Roli: ' + esc(a.roli.mision) + "</h3>" + (a.roli.comandos.length ? '<div class="cmds">' + a.roli.comandos.map((c) => "<code>" + esc(c) + "</code>").join("") + "</div>" : "") + (a.roli.nota ? '<p class="mut">' + esc(a.roli.nota) + "</p>" : "") + "</section>" : "";
+  const roli = a.roli && a.roli.mision ? '<section class="roli"><h3>🤖 Con Roli: ' + esc(a.roli.mision) + "</h3>" + (a.roli.comandos.length ? '<div class="cmds">' + a.roli.comandos.map((c) => "<code>" + esc(c) + "</code>").join("") + "</div>" : "") + (a.roli.nota ? '<p class="mut">' + esc(a.roli.nota) + "</p>" : "") + mandoRoli(a.roli.comandos) + "</section>" : "";
   const listos = a.items.filter((_, i) => S.hechos.has(i)).length;
   let fin = "";
   if (ya) fin = '<section class="board listo"><div class="em">✅</div><h2>¡Listo! Ya entregaste esta ficha.</h2>' + (puntos ? '<p class="mut">Ahora marcala en Casa de Puntos: ' + puntos + " puntos.</p>" : "") + volver + "</section>";
