@@ -504,7 +504,7 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(/"paquete-chat\.js"/.test(leerR("sw.js")) && !/firebase|fetch\(|localStorage/.test(leerR("paquete-chat.js")), "paquete-chat.js está en el SHELL y es puro (sin base, red ni almacenamiento)"); }
 // La hoja de calibración (hoja-roli.html, 8-dic-2026): cada orden que nombra existe en el firmware.
 { const h = leerR("hoja-roli.html"), ino = leerR("firmware/roli_programa.ino");
-  for (const o of ["calibrar recto", "desvio izq", "calibrar ender", "ruedas oir", "calibrar ruedas", "avanzar 50", "girar der 90", "calibrar giro", "calibrar guardar", "calibrar cero", "calibrar exportar", "bocina"]) ok_(h.includes("<code>" + o), "hoja-roli.html nombra «" + o + "»");
+  for (const o of ["calibrar recto", "desvio izq", "calibrar ender", "ruedas oir", "ruedas probar", "calibrar ruedas", "avanzar 50", "girar der 90", "calibrar giro", "calibrar guardar", "calibrar cero", "calibrar exportar", "bocina"]) ok_(h.includes("<code>" + o), "hoja-roli.html nombra «" + o + "»");
   ok_(h.includes("cargar-baterias.html") && h.includes("calibrar-distancia.html") && h.includes("armar.html") && /NEGATIVO[\s\S]{0,20}NEGRO/.test(h), "hoja-roli.html enlaza las guias y repite la polaridad");
   for (const w of ["ruedas", "avanzar", "bocina", "girar", "desvio", "probar", "escanear", "explorar"]) ok_(new RegExp('"' + w + '"').test(ino), "firmware tiene la orden " + w);
   ok_(!/localStorage|sessionStorage|firebase/i.test(h), "hoja-roli.html no guarda nada ni toca la base"); }
@@ -522,7 +522,7 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const pin = (n) => (ino.match(new RegExp(n + " = (\\d+)")) || [])[1];
   ok_(g.includes('<span class="pin">' + pin("ENC_IZQ") + '</span>') && g.includes('<span class="pin">' + pin("ENC_DER") + '</span>'), "calibrar-distancia.html: los encoders en los pines " + pin("ENC_IZQ") + " y " + pin("ENC_DER"));
   ok_(/attachInterrupt\(digitalPinToInterrupt\(ENC_IZQ\), ticIzq, RISING\)/.test(ino), "el programa cuenta un tic por agujero (RISING): 22 por vuelta, no 44");
-  for (const o of ["ruedas", "ruedas cero", "calibrar ruedas", "avanzar", "retroceder"]) ok_(g.includes("<code>" + o) , "calibrar-distancia.html explica «" + o + "»");
+  for (const o of ["ruedas", "ruedas cero", "ruedas probar", "calibrar ruedas", "avanzar", "retroceder"]) ok_(g.includes("<code>" + o) , "calibrar-distancia.html explica «" + o + "»");
   ok_(/!strcmp\(pal, "ruedas"\)/.test(ino) && /!strcmp\(pal, "avanzar"\) \|\| !strcmp\(pal, "retroceder"\)/.test(ino) && /!strcmp\(a1, "ruedas"\)/.test(ino), "esas órdenes existen en roli_programa.ino");
   ok_(/#if NIVEL >= 3\r?\n  else if \(!strcmp\(pal, "ruedas"\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
   ok_(!/localStorage|sessionStorage|firebase/i.test(g) && g.includes('href="firmware/roli_programa.ino"'), "calibrar-distancia.html no guarda nada ni toca la base, y ofrece el programa nuevo");

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Medir las ruedas de Roli (distancia)</title>
 <!--
-  calibrar-distancia.html — la guía para MEDIR LAS RUEDAS de Roli y poder pedirle «avanzá 50 cm». Sello: distancia-1 (8-dic-2026).
+  calibrar-distancia.html — la guía para MEDIR LAS RUEDAS de Roli y poder pedirle «avanzá 50 cm». Sello: distancia-2 (22-dic-2026: «ruedas probar», los sensores andando); distancia-1 (8-dic-2026).
   Mauro, 8-dic-2026: «el disco tenía una cantidad de ranuras […] falta el archivo para hacer las configuraciones y probar cómo están funcionando
   los discos para la medida de las distancias de cada una de las ruedas y poder darle órdenes: que avance cierta distancia […] un documento similar
   al del armado en un html […] utilizando la consola en la laptop».
@@ -173,6 +173,21 @@
   <label class="tilde"><input type="checkbox"><span>La consola mostró tus números en «ruedas (mm por agujero)».</span></label>
 </section>
 
+<section class="card" id="e4b">
+  <h2><span class="n">⚡</span> Comprobar los sensores <b>andando</b></h2>
+  <p>Girar la rueda con la mano prueba el disco y el sensor. Falta lo más difícil: que sigan contando bien <b>con los motores en marcha</b>, que hacen ruido eléctrico y tiemblan. Hacelo antes de medir y de programar recorridos. Necesita el programa del 22-dic-2026 o posterior.</p>
+  <label class="tilde"><input type="checkbox"><span>Roli en el piso, con <b>1 metro libre</b> adelante, por Bluetooth (sin el cable USB) y con las baterías cargadas.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Escribí <code>ruedas probar</code>. Anda 2 segundos sin corregir el rumbo, para solo y dice los agujeros de cada rueda, el ruido y el resultado.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Repetilo <b>3 veces</b> y anotá. Los números de cada rueda tienen que ser parecidos entre una vez y otra.</span></label>
+  <table><tr><th>Qué dice</th><th>Qué hacer</th></tr>
+  <tr><td>BIEN: las dos cuentan andando</td><td>seguí con el paso siguiente</td></tr>
+  <tr><td>MAL: la izquierda / la derecha no cuenta andando</td><td>mirá si el disco se corre o roza al andar, y si el cable azul de ese lado hace falso contacto</td></tr>
+  <tr><td>DUDOSO: mucho ruido de los motores</td><td>alejá el cable del sensor de los cables del motor y revisá su GND. El programa ya descarta los chispazos muy seguidos; si son muchos, alguno puede pasar</td></tr>
+  <tr><td>DUDOSO: una cuenta mucho menos</td><td>si anduvo derecho, ese sensor pierde agujeros; si se torció, ajustá <code>calibrar recto</code> y repetí</td></tr>
+  <tr><td>MUY CORTA</td><td>frenó por un obstáculo: dejá más lugar</td></tr></table>
+  <p><b>La prueba de la verdad:</b> <code>ruedas cero</code>, <code>adelante 2</code>, medí con la cinta cuánto avanzó y escribí <code>ruedas</code>. Centímetros × 10 ÷ agujeros tiene que dar unos <b>9 mm</b> en cada rueda. Si da 5, cuenta de más; si da 15, pierde.</p>
+</section>
+
 <section class="card" id="e5">
   <h2><span class="n">5</span> Probar: «avanzá 50 cm»</h2>
   <label class="tilde"><input type="checkbox"><span>Pegá una cinta de <b>salida</b> en el piso y poné a Roli con el <b>centro de las ruedas</b> sobre ella. Despejá 1 metro por delante.</span></label>
@@ -211,6 +226,7 @@
     <tr><td><code>ruedas cero</code></td><td>pone los contadores en cero</td></tr>
     <tr><td><code>calibrar ruedas 9.3 9.4</code></td><td>enseña los mm por agujero (izq der, de 1 a 30). <code>calibrar ruedas 0 0</code> las borra</td></tr>
     <tr><td><code>avanzar 50</code> · <code>retroceder 50</code></td><td>va hasta que las ruedas cuentan esa distancia (1 a 300 cm) y avisa <code>llegue: …</code> <b>con un pitido de la bocina</b>. Tope de 20 segundos: si no llega, avisa <code>no llegue: …</code> <b>con tres pitidos cortos</b> (una rueda trabada o un sensor que no cuenta). Sin medidas guardadas se niega y te dice qué falta. En los niveles 5 y 6, no arranca hacia adelante si ya hay algo cerca</td></tr>
+    <tr><td><code>ruedas probar</code></td><td>anda 2 segundos y dice si los dos sensores cuentan bien con los motores en marcha</td></tr>
     <tr><td><code>ruedas oir</code></td><td>enciende o apaga el aviso por bocina: un pitido <b>corto</b> por cada vuelta entera de la rueda izquierda y uno <b>largo</b> por cada vuelta de la derecha</td></tr>
     <tr><td><code>bocina</code> · <code>bocina 300</code></td><td>hace sonar la bocina (por defecto 200 ms; de 20 a 1000 ms)</td></tr>
     <tr><td><code>calibrar guardar</code></td><td>guarda todo (también las ruedas) en la memoria del robot</td></tr>
@@ -237,7 +253,7 @@
   <h2>Para anotar</h2>
   <p>Agujeros por vuelta del disco <b>22</b> · diámetro de la rueda ___ mm · mm por agujero izq ___ der ___ · fecha ___ · prueba «avanzar 50» → avanzó de verdad ___ cm · velocidad usada ___ / ___ · piso ___ · quién midió ___.</p>
 </section>
-<p class="sello">calibrar-distancia · distancia-1 · 8-dic-2026</p>
+<p class="sello">calibrar-distancia · distancia-2 · 22-dic-2026</p>
 </main>
 <script>
 (() => {

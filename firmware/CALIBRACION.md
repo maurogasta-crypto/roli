@@ -78,6 +78,7 @@ Pegá ese texto en el chat y pedile **«reajustá `roli_programa.ino` con esta c
 | Orden | Qué hace |
 |---|---|
 | `ruedas` · `ruedas cero` | agujeros contados por rueda (22 por vuelta) y las medidas guardadas · pone los contadores en cero |
+| `ruedas probar` | anda 2 segundos sin `rumbo` y dice si los dos sensores cuentan bien **con los motores en marcha** (BIEN, MAL o DUDOSO, con el ruido de cada uno) |
 | `ruedas oir` | la bocina suena cada vuelta entera: corto = izquierda, largo = derecha |
 | `calibrar ruedas 9.3 9.4` | mm por agujero (izq der). Se guardan con `calibrar guardar` en un bloque **aparte** de la EEPROM (dirección 30); `calibrar cero` no lo borra |
 | `avanzar 50` · `retroceder 50` | cm; para al llegar con un pitido (`llegue: …`) o a los 20 s con tres pitidos cortos (`no llegue: …`) |
@@ -94,4 +95,5 @@ Mientras va derecho (`adelante`, `atras`, `avanzar`, `retroceder`), cada 150 ms 
 | `rumbo` | dice si está encendido, la corrección actual (`+` ayuda a la izquierda, `−` a la derecha) y la diferencia izq − der |
 | `rumbo 0` · `rumbo 1` | lo apaga / lo enciende (arranca encendido) |
 
+**Desde el 22-dic-2026** los sensores tienen un filtro (`TIC_MIN_MS`: dos agujeros a menos de 5 ms es ruido del motor, se descarta y se cuenta aparte) y `rumbo` deja de corregir si una rueda cuenta 40 % menos que la otra (es un sensor que falla, no el piso; `rumbo` avisa). Andando, los pitidos de `ruedas oir` son más cortos para no demorar el freno. Todo probado en simulación (`pruebas/sim_ruedas.cpp`); **en el robot falta**: empezar por `ruedas probar`.
 Si una rueda cuenta menos de 3 agujeros (encoder tapado o desconectado) no corrige nada. **Para afinar las velocidades**: después de un recorrido largo, `rumbo` muestra la corrección que necesitó; si siempre es negativa, la rueda izquierda rinde más y conviene bajar `velocidad izq`. Probado en simulación (`pruebas/sim_rumbo.cpp`: con una rueda 15 % más fuerte, sin rumbo se adelanta 15 agujeros en 6 s y con rumbo 3); **no probado** en las ruedas reales.

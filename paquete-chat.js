@@ -1,5 +1,5 @@
 /* paquete-chat.js — el PAQUETE PARA EL CHAT: un .zip con lo que otro chat necesita para ayudar a armar una ficha (y su guía y sus fundamentos) y devolverla en el
-   formato que padres → Importar lee. Sello: paquete-1 (9-dic-2026).
+   formato que padres → Importar lee. Sello: paquete-3 (22-dic-2026: «ruedas probar»); paquete-1 (9-dic-2026).
    Mauro, 9-dic-2026: «un botón que me descargue un zip con toda la información necesaria para que un chat pueda recibir como prompt esa información y colaborar
    en la creación de una ficha, y tener la interfaz en la que se cargue la ficha directamente importando el resultado de este chat».
    PURO: sin DOM ni red ni base (el botón y la lectura de la base están en padres.js). Escribe un .zip sin compresión (CRC-32 propio: sin dependencias).
@@ -43,7 +43,7 @@ export const idImagen = (nombre) => String(nombre || "").replace(/\.[A-Za-z0-9]{
 export const COMANDOS_ROLI = Object.freeze([
   ["hola", "saluda"], ["info", "estado y agujeros contados"], ["bateria", "tensión y %"], ["bocina | bocina 300", "suena (ms)"], ["probar", "prueba cada rueda"],
   ["adelante 2 | atras 2", "mueve N SEGUNDOS"], ["izquierda | derecha | parar", "gira o frena"], ["avanzar 50 | retroceder 50", "mueve N CENTÍMETROS (necesita las ruedas medidas)"],
-  ["girar der 90 | girar izq 90", "gira N grados (nivel 6)"], ["velocidad 150", "velocidad"], ["ruedas | ruedas cero | ruedas oir", "agujeros contados por rueda"],
+  ["girar der 90 | girar izq 90", "gira N grados (nivel 6)"], ["velocidad 150", "velocidad"], ["ruedas | ruedas cero | ruedas oir | ruedas probar", "agujeros contados por rueda; probar = si los sensores cuentan bien andando"],
   ["distancia", "distancia al obstáculo (nivel 5)"], ["escanear | mirar izq|der|frente", "sensor con el servo (nivel 5)"], ["proteccion 20", "frena si hay algo a menos de N cm"],
   ["programa … fin | listar | ejecutar 2 | esperar 1 | borrar", "programas de pasos (nivel 4)"], ["explorar | explorar 60", "explora solo (nivel 6)"], ["cuando obstaculo <orden>", "reacción"],
 ]);

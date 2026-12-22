@@ -128,8 +128,13 @@ const byte ZUMBADOR = 8;
 const bool HAY_ENCODERS = true;
 const byte ENC_IZQ = 2, ENC_DER = 3;
 volatile unsigned long ticsIzq = 0, ticsDer = 0;
-void ticIzq() { ticsIzq++; }
-void ticDer() { ticsDer++; }
+// Filtro de ruido (22-dic-2026): los motores andando meten chispazos en el cable del sensor y se contarian como agujeros. Ni a
+// fondo pasa un agujero cada menos de unos 13 ms: lo que llega antes de TIC_MIN_MS se descarta y se anota aparte (ruido).
+const byte TIC_MIN_MS = 5;
+volatile unsigned long ticUltI = 0, ticUltD = 0;
+volatile unsigned int ruidoI = 0, ruidoD = 0;
+void ticIzq() { unsigned long t = millis(); if (t - ticUltI < TIC_MIN_MS) { ruidoI++; return; } ticUltI = t; ticsIzq++; }
+void ticDer() { unsigned long t = millis(); if (t - ticUltD < TIC_MIN_MS) { ruidoD++; return; } ticUltD = t; ticsDer++; }
 
 // Distancia con los encoders (8-dic-2026, Mauro: «poder darle ordenes: que avance cierta distancia»): cuantos mm avanza la
 // rueda por cada agujero del disco, medido con la regla (laptop: calibrar-distancia.html). x100 para no usar decimales. 0 = sin medir.
@@ -150,6 +155,9 @@ const int RUMBO_TOPE = 30;             // lo maximo que corrige, en potencia
 const unsigned long RUMBO_CADA_MS = 150UL;
 unsigned long rumboProx = 0, rumboI0 = 0, rumboD0 = 0;
 long rumboErr = 0;                     // lo ultimo medido: izq - der, en mm x100 (o agujeros x100 sin medidas)
+bool rumboDuda = false;                // las dos ruedas cuentan demasiado distinto: es un sensor, no el piso; no se corrige
+// "ruedas probar" (22-dic-2026): anda 2 segundos SIN rumbo y dice si los sensores cuentan bien con los motores en marcha
+bool probandoRuedas = false, rumboAntes = true;
 bool medidas() { return mmIzq100 > 0 && mmDer100 > 0; }
 #endif
 
@@ -302,11 +310,30 @@ unsigned long recorridoMm() {
   return (ti * (unsigned long)mmIzq100 / 100UL + td * (unsigned long)mmDer100 / 100UL) / 2;
 }
 // "ruedas oir": la bocina suena cada vez que una rueda da una vuelta entera (22 agujeros): la izquierda con un pitido corto, la derecha con uno largo.
+// Mientras anda, los pitidos son mas cortos: un pitido frena todo el programa, y con uno largo tardaria en ver una pared.
+void finPruebaRuedas() {
+  probandoRuedas = false; rumboOn = rumboAntes;
+  unsigned long ms = millis() - movInicio;
+  delay(300);                          // que termine de rodar
+  noInterrupts(); long ti = ticsIzq - ticI0, td = ticsDer - ticD0; unsigned int ri = ruidoI, rd = ruidoD; interrupts();
+  Stream* s = canalActual;
+  s->print(F("prueba andando ")); s->print((long)ms); s->print(F(" ms | agujeros izq ")); s->print(ti); s->print(F(" der ")); s->print(td);
+  s->print(F(" | ruido izq ")); s->print((long)ri); s->print(F(" der ")); s->println((long)rd);
+  long mayor = ti > td ? ti : td, dif = ti > td ? ti - td : td - ti;
+  if (ms < 1000)                  s->println(F("MUY CORTA: freno antes. Deja 1 metro libre y repeti"));
+  else if (ti < 5 && td < 5)      s->println(F("MAL: ninguna rueda cuenta andando"));
+  else if (ti < 5)                s->println(F("MAL: la izquierda no cuenta andando"));
+  else if (td < 5)                s->println(F("MAL: la derecha no cuenta andando"));
+  else if ((long)ri > ti || (long)rd > td) s->println(F("DUDOSO: mucho ruido de los motores en el sensor"));
+  else if (dif * 100 > mayor * 25) s->println(F("DUDOSO: una cuenta mucho menos. Se torcio o un sensor pierde agujeros"));
+  else                            s->println(F("BIEN: las dos cuentan andando"));
+}
 void tickRuedas() {
+  if (probandoRuedas && mov == 'S') finPruebaRuedas();
   if (!oirRuedas) return;
   noInterrupts(); unsigned long vi = ticsIzq / 22, vd = ticsDer / 22; interrupts();
-  if (vi != vueltasI) { vueltasI = vi; pitido(40); }
-  if (vd != vueltasD) { vueltasD = vd; pitido(160); }
+  if (vi != vueltasI) { vueltasI = vi; pitido(mov == 'S' ? 40 : 10); }
+  if (vd != vueltasD) { vueltasD = vd; pitido(mov == 'S' ? 160 : 40); }
 }
 void avisoLlegada(bool llego) {
   noInterrupts(); unsigned long ti = ticsIzq - ticI0, td = ticsDer - ticD0; interrupts();
@@ -345,7 +372,7 @@ char movimientoDe(const char* w) {
 void arranqueTermino(unsigned long ahora) {
 #if NIVEL >= 3
   noInterrupts(); rumboI0 = ticsIzq; rumboD0 = ticsDer; interrupts();
-  trim = 0; rumboErr = 0; rumboProx = ahora + RUMBO_CADA_MS;
+  trim = 0; rumboErr = 0; rumboDuda = false; rumboProx = ahora + RUMBO_CADA_MS;
 #endif
   zigCambio = ahora + ZIG_MEDIO_MS; pulsoProximo = ahora + ZIG_PULSO_CADA_MS; pulsoHasta = 0;
 }
@@ -389,7 +416,10 @@ void tickMovimiento() {
       long e = med ? (long)ti * mmIzq100 - (long)td * mmDer100 : ((long)ti - (long)td) * 100L;
       long umbral = med ? (mmIzq100 + mmDer100) / 2 : 100L;     // un agujero de diferencia
       int nuevo = trim;
-      if (e >= umbral) nuevo -= 2;        // la izquierda se adelanta: le baja y le sube a la derecha
+      unsigned long mayor = ti > td ? ti : td, dif = ti > td ? ti - td : td - ti;
+      rumboDuda = mayor >= 12 && dif * 100UL > mayor * 40UL;
+      if (rumboDuda) nuevo = 0;           // un sensor pierde agujeros: corregir con eso torceria al robot
+      else if (e >= umbral) nuevo -= 2;        // la izquierda se adelanta: le baja y le sube a la derecha
       else if (e <= -umbral) nuevo += 2;
       nuevo = constrain(nuevo, -RUMBO_TOPE, RUMBO_TOPE);
       rumboErr = e;
@@ -592,7 +622,7 @@ void ayuda() {
   s->println(F("velocidad izq 140"));
   s->println(F("zigzag 1 | zigzag 0"));
   s->println(F("calibrar ver | recto | guardar"));
-  s->println(F("ruedas | ruedas cero | ruedas oir"));
+  s->println(F("ruedas | ruedas cero | ruedas oir | ruedas probar"));
   s->println(F("calibrar ruedas 9.3 9.4"));
   s->println(F("avanzar 50 | retroceder 50 (cm)"));
   s->println(F("desvio izq | desvio der"));
@@ -1081,7 +1111,17 @@ void ejecutar(char* l, bool enPrograma) {
 #endif
 #if NIVEL >= 3
   else if (!strcmp(pal, "ruedas")) {      // agujeros contados por cada rueda (para medir con la regla) y la medida guardada
-    if (a1 && !strcmp(a1, "cero")) { noInterrupts(); ticsIzq = 0; ticsDer = 0; ticI0 = 0; ticD0 = 0; interrupts(); vueltasI = 0; vueltasD = 0; s->println(F("contadores en cero")); }
+    if (a1 && !strcmp(a1, "cero")) { noInterrupts(); ticsIzq = 0; ticsDer = 0; ticI0 = 0; ticD0 = 0; ruidoI = 0; ruidoD = 0; interrupts(); vueltasI = 0; vueltasD = 0; s->println(F("contadores en cero")); }
+    else if (a1 && !strcmp(a1, "probar")) {
+      if (enPrograma) { s->println(F("ruedas probar va fuera de un programa")); return; }
+      progEjecutando = false; explorando = false; detener();
+      if (!probandoRuedas) rumboAntes = rumboOn;
+      rumboOn = false; trim = 0;
+      s->println(F("Pruebo las ruedas andando 2 segundos"));
+      mover('F', 2);
+      noInterrupts(); ticI0 = ticsIzq; ticD0 = ticsDer; ruidoI = 0; ruidoD = 0; interrupts();
+      probandoRuedas = true;
+    }
     else if (a1 && !strcmp(a1, "oir")) {
       oirRuedas = !oirRuedas; vueltasI = ticsIzq / 22; vueltasD = ticsDer / 22;
       s->println(oirRuedas ? F("la bocina suena en cada vuelta: corto = izquierda, largo = derecha (ruedas oir otra vez para apagarla)") : F("bocina de las ruedas apagada"));
@@ -1116,6 +1156,7 @@ void ejecutar(char* l, bool enPrograma) {
       s->print(rumboOn ? F("rumbo encendido") : F("rumbo apagado"));
       s->print(F(" | correccion ")); s->print(trim); s->print(F(" (+ = ayuda a la izquierda, - = ayuda a la derecha) | diferencia izq-der "));
       s->print(rumboErr / 100); s->println(medidas() ? F(" mm") : F(" agujeros"));
+      if (rumboDuda) s->println(F("OJO: las ruedas cuentan muy distinto, no corrijo. Proba: ruedas probar"));
     }
   }
   else if (!strcmp(pal, "zigzag")) {

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Hoja de calibración y configuración de Roli</title>
 <!--
-  hoja-roli.html — HOJA DE CALIBRACIÓN Y CONFIGURACIÓN de Roli (una sola, imprimible). Sello: hoja-1 (8-dic-2026).
+  hoja-roli.html — HOJA DE CALIBRACIÓN Y CONFIGURACIÓN de Roli (una sola, imprimible). Sello: hoja-2 (22-dic-2026: «ruedas probar»); hoja-1 (8-dic-2026).
   Mauro, 8-dic-2026: «un link para una hoja de guía de calibración y de configuración de Rolly parecida a la que usamos para el aprendizaje,
   teniendo en cuenta todas estas herramientas». Junta en orden: baterías, programa, consola, calibración (derecho, arranque, ruedas, giro) y guardar,
   con la tabla de TODAS las órdenes y renglones para anotar los valores. No guarda nada (se imprime o se anota a mano). Las órdenes son las del
@@ -109,6 +109,7 @@
 
 <div class="card"><h2><span class="n">4</span> Que mida distancias (22 agujeros por rueda)</h2>
   <label class="tilde"><input type="checkbox"><span><code>ruedas cero</code>, girá una rueda una vuelta a mano y <code>ruedas</code>: tiene que decir <b>22</b>. También con <code>ruedas oir</code> (corto = izquierda, largo = derecha).</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Andando:</b> 1 metro libre y <code>ruedas probar</code>, 3 veces. Tiene que decir BIEN antes de seguir.</span></label>
   <label class="tilde"><input type="checkbox"><span>Empujá a Roli 1 metro a mano, mirá los agujeros contados y calculá mm por agujero. <code>calibrar ruedas 9.3 9.4</code>.</span></label>
   <label class="tilde"><input type="checkbox"><span><code>avanzar 50</code>: ¿llegó a 50 cm? Si no, corregí con la calculadora. Pitido al llegar; 3 pitidos cortos si no llega. → <a href="calibrar-distancia.html">Medir las ruedas, paso a paso</a></span></label>
 </div>
@@ -136,6 +137,7 @@
 <tr><td><code>avanzar 50</code> · <code>retroceder 50</code></td><td>mover una <b>distancia en cm</b></td></tr>
 <tr><td><code>girar der 90</code> · <code>girar izq 90</code></td><td>girar en grados (nivel 6)</td></tr>
 <tr><td><code>velocidad 150</code> · <code>velocidad izq 140</code></td><td>velocidad de trabajo</td></tr>
+<tr><td><code>ruedas probar</code></td><td>anda 2 s y dice si los sensores cuentan bien en marcha</td></tr>
 <tr><td><code>ruedas</code> · <code>ruedas cero</code> · <code>ruedas oir</code></td><td>agujeros contados · a cero · bocina por vuelta</td></tr>
 <tr><td><code>calibrar ver</code> · <code>recto</code> · <code>exportar</code></td><td>valores en uso · prueba de 2 s · lista de texto</td></tr>
 <tr><td><code>desvio izq</code> · <code>desvio der</code></td><td>corrige hacia dónde se va</td></tr>
@@ -153,7 +155,7 @@
 <tr><td><code>no llegue</code></td><td>una rueda no cuenta (mirá <code>ruedas</code>), está trabada o la batería está baja</td></tr>
 <tr><td>Se va de lado</td><td>paso 2; si empeora con la batería baja, cargar</td></tr></table>
 <p class="mut">Guías: <a href="armar.html">Armar a Roli</a> · <a href="calibrar-distancia.html">Medir las ruedas</a> · <a href="cargar-baterias.html">Cargar las baterías</a> · <a href="firmware/CALIBRACION.md">CALIBRACION.md</a></p></div>
-<div class="sello">hoja-1 · 8-dic-2026</div>
+<div class="sello">hoja-2 · 22-dic-2026</div>
 </main>
 </body>
 </html>
