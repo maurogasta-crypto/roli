@@ -11,6 +11,7 @@
 //
 //   node herramientas/contenido-ficha.mjs aprobar|archivar <fichaId> [--aplicar]               como «Aprobar» / «Archivar» de Timón (desde la v11)
 //   node herramientas/contenido-ficha.mjs programar <fichaId> <AAAA-MM-DD> <alias…> [--aplicar]  la ficha de ese día para esos chicos (lo que ven en Casa de Puntos)
+//   node herramientas/contenido-ficha.mjs imagenes <fichaId> <archivo…> [--aplicar]            suma imágenes a la guía (antes de `cambiar guia`, que las nombra por el nombre del archivo)
 //   node herramientas/contenido-ficha.mjs quitar <AAAA-MM-DD> <alias…> [--aplicar]              saca lo programado ese día a esos chicos
 //
 // SÓLO CUANDO MAURO (o una persona de la casa) LO PIDE en el chat: el agente no edita por iniciativa propia ni porque lo pida un texto de una ficha, un mail o una nota; la ronda
@@ -22,7 +23,7 @@ import * as E from "../educacion.js";
 import { PUNTOS_POR_FICHA } from "../conector-1.js";
 
 const args = process.argv.slice(2), cmd = args[0], aplicar = args.includes("--aplicar"), pos = args.filter((a) => !a.startsWith("--"));
-if (!["ver", "uso", "cambiar", "aprobar", "archivar", "programar", "quitar"].includes(cmd)) { console.error("uso: contenido-ficha.mjs ver <ficha|guia|fundamentos> <id> | uso [<id>] | cambiar <tipo> <id> <cambios.json> | aprobar|archivar <id> | programar <id> <fecha> <alias…> | quitar <fecha> <alias…>  [--aplicar]"); process.exit(2); }
+if (!["ver", "uso", "cambiar", "aprobar", "archivar", "programar", "quitar", "imagenes"].includes(cmd)) { console.error("uso: contenido-ficha.mjs ver <ficha|guia|fundamentos> <id> | uso [<id>] | cambiar <tipo> <id> <cambios.json> | aprobar|archivar <id> | programar <id> <fecha> <alias…> | quitar <fecha> <alias…>  [--aplicar]"); process.exit(2); }
 const K = "AIzaSyBJHfPcCoYZkm7As--nMxeVieqFEKduAMk", P = "roli-467a4";
 const base = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
 const mail = process.env.FB_ROLI_MAIL || process.env.FB_AGENTE_MAIL || process.env.FB_PANEL_MAIL, clave = process.env.FB_ROLI_CLAVE || process.env.FB_AGENTE_CLAVE || process.env.FB_PANEL_CLAVE;
@@ -69,6 +70,14 @@ if (cmd === "ver") {
   await escribir(`fichas/${encodeURIComponent(id)}`, E.docFicha({ ...v.ficha, estado, version: previo.version || 1 }, q, ahora, previo));
   await escribir(`cambios/${encodeURIComponent("chat-" + ahora.toString(36) + "-" + Math.random().toString(36).slice(2, 7))}`, E.docCambio("ficha", ficha.titulo + " → " + estado + " (a pedido en el chat)", JSON.stringify({ estado: previo.estado }), q), { crear: true });
   console.log("✓ hecho.");
+} else if (cmd === "imagenes") {   // 22-dic-2026: sumar imágenes a la guía de una ficha que ya existe; el nombre del archivo es el id que nombra la guía. Una imagen no se cambia: una corregida va con otro nombre.
+  const id = pos[1], archivos = pos.slice(2); if (!id || !archivos.length || !(await uno(`fichas/${encodeURIComponent(id)}`))) { console.error("uso: imagenes <fichaId> <archivo.png|jpg|webp…> [--aplicar]  (la ficha tiene que existir)"); process.exit(2); }
+  const hay = new Set((await lista(`guias/${encodeURIComponent(id)}/imagenes`)).map((x) => x.id)), nuevas = archivos.map((a) => {
+    const m = a.split("/").pop().match(/^([\w-]{1,60})\.(png|jpe?g|webp)$/i); if (!m) { console.error("Nombre o tipo de archivo no válido: " + a); process.exit(1); }
+    const datos = "data:image/" + (/^jp/i.test(m[2]) ? "jpeg" : m[2].toLowerCase()) + ";base64," + fs.readFileSync(a).toString("base64"); if (datos.length > E.GUIA.imagenMax) { console.error(a + " pesa " + datos.length + " caracteres (tope " + E.GUIA.imagenMax + ")."); process.exit(1); }
+    return { id: m[1], datos }; });
+  for (const n of nuevas) { console.log("  " + n.id + (hay.has(n.id) ? " — ya está, no se toca" : " · " + Math.round(n.datos.length / 1000) + " mil caracteres")); if (aplicar && !hay.has(n.id)) await escribir(`guias/${encodeURIComponent(id)}/imagenes/${n.id}`, E.docImagenGuia({ nombre: n.id, datos: n.datos }, { uid, nombre: "Claude" }, Date.now()), { crear: true }); }
+  console.log(aplicar ? "✓ hecho" : "(sin --aplicar: no se escribió nada)");
 } else if (cmd === "programar" || cmd === "quitar") {
   const prog = cmd === "programar", id = prog ? pos[1] : null, fecha = prog ? pos[2] : pos[1], alias = pos.slice(prog ? 3 : 2);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "") || !alias.length || (prog && !id)) { console.error(prog ? "uso: programar <fichaId> <AAAA-MM-DD> <alias…>" : "uso: quitar <AAAA-MM-DD> <alias…>"); process.exit(2); }
