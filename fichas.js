@@ -116,6 +116,11 @@ const prepararRoli = (c) => (!c.length ? "" : '<section class="roli"><h3>🔧 An
   : '<p class="mut">Conectarlo, probar las ruedas, los giros y el freno. Paso a paso.</p><a class="volver" href="mando.html#preparar">🔧 Abrir los pasos</a>') + "</section>");
 const mandoRoli = (c) => (c.length && !(window.CasaNativa && !window.CasaNativa.mandoRoli) ? '<a class="volver" href="mando.html#ordenes&o=' + encodeURIComponent(c.join("|")) + '">🎮 Pasárselas a Roli</a>' : "");
 
+// fichas-11 (23-dic-2026): una ficha que se hace con una página propia la enlaza arriba (hoy, el cubo mágico). Una APK de antes no la deja abrir: lo dice.
+const PAGINAS = { "cubo-magico": ["🧩", "El cubo, giro por giro", "Elegí tu paso y copiá cada giro con tu cubo.", "cubo.html", "abreCubo"] };
+const paginaDe = (id) => { const p = PAGINAS[id]; return !p ? "" : '<section class="roli"><h3>' + p[0] + " " + p[1] + "</h3>" + (window.CasaNativa && !window.CasaNativa[p[4]]
+  ? '<p class="mut">Para abrirlo desde acá hay que actualizar la app de Casa de Puntos. Pedíselo a un adulto.</p>' : '<p class="mut">' + p[2] + '</p><a class="volver" href="' + p[3] + '">' + p[0] + " Abrir</a>") + "</section>"; };
+
 function pintar() {
   const hoy = E.hoyISO(), desde7 = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   // la de hoy; si no, la más reciente SIN ENTREGAR de los últimos 7 días (no se pierde); si no, la próxima
@@ -142,6 +147,7 @@ function pintar() {
     + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (pendiente ? "Quedó pendiente: " + esc(fechaLinda(a.fecha)) : esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
     + (a.roli && esHoy && !ya ? prepararRoli(a.roli.comandos || []) : "")
+    + paginaDe(a.fichaId)
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
     + '<div class="items">' + items + "</div>" + (esHoy && !ya && !S.previa ? '<section class="obs"><label for="obs">💭 ¿Algo que notaste, te sorprendió o querés contar? <span class="mut">(lo podés escribir en cualquier momento)</span></label><textarea id="obs" maxlength="' + E.OBSERVACION_MAX + '" placeholder="Escribí lo que quieras…">' + esc(S.obs) + "</textarea></section>" : "") + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + (S.nino && S.nino.alias ? "&chico=" + encodeURIComponent(S.nino.alias) : "") + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
   if (!ya && esHoy && !S.previa) {

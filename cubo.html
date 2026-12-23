@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Cubo mágico paso a paso</title>
+<meta name="robots" content="noindex">
+<!-- cubo.html — el tutorial del cubo mágico, giro por giro. Sello: cubo-1 (23-dic-2026, Mauro: «la guía tutorial para niños del armado de el cubo Rubik paso a paso… fácil de seguir visualizando cada instancia»; «que lo pueda seguir un niño de 10 años»).
+     Una sola página, sin cuenta, sin base y sin guardar nada. La cuenta del cubo y los pasos van entre CUBO-INI y CUBO-FIN: el banco comprueba que cada ejemplo termine como dice.
+     Se abre desde Casa de Puntos (tarjeta), la ficha «cubo-magico» y la barra de los padres. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11152f);--ink:light-dark(#1b2250,#eef1ff);--suave:light-dark(#565e8b,#b3bbe4);--linea:light-dark(#d8def5,#343c70);--campo:light-dark(#3b4cf0,#2a37bd);--papel:light-dark(#eef2ff,#1b2148);--sol:#ffc42e;--ok:light-dark(#14794f,#5fd6a2);--link:light-dark(#3040d8,#aab4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.giro b{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,38px)}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px}p{margin:0}
+button{font-size:17px;min-height:48px;border:0;border-radius:14px;padding:8px 16px;background:var(--papel);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--sol);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.ancho{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--campo);color:#fff;padding-block:18px 0}
+header .ancho{display:flex;gap:6px 24px;align-items:baseline;flex-wrap:wrap}header p{color:#e3e7ff}#salir{flex-basis:100%;color:#fff;font-weight:800;min-height:36px;display:flex;align-items:center}
+nav{background:var(--campo);padding-block:14px}
+nav .ancho{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+nav button{background:#ffffff24;color:#fff;font-size:15px;padding:6px 4px;min-height:56px;line-height:1.15}
+nav button span{display:block;font-size:20px}nav button[aria-current=step]{background:var(--sol);color:#3a2800}nav button.ya:not([aria-current]) span::after{content:" ✓"}
+.taller{background:var(--campo);color:#fff}
+.taller .ancho{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px 36px;padding-block:4px 28px;align-items:center}
+.vista{position:relative;touch-action:pan-y;cursor:grab;height:clamp(250px,42vw,430px);display:grid;place-items:center;perspective:1100px;user-select:none;-webkit-user-select:none}
+.sombra{position:absolute;bottom:4%;width:46%;height:9%;border-radius:50%;background:#1a2490;opacity:.55}
+#cubo,.pieza{position:absolute;transform-style:preserve-3d;left:50%;top:50%;width:0;height:0}
+.cara{position:absolute;width:var(--t);height:var(--t);margin:calc(var(--t)/-2);background:#12163a;border-radius:14%;backface-visibility:hidden;display:grid;place-items:center}
+.cara i{width:86%;height:86%;border-radius:16%}
+.busco .cara i{box-shadow:inset 0 0 0 calc(var(--t)*.07) #fff,inset 0 0 0 calc(var(--t)*.12) #12163a}
+.lados{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;pointer-events:none}.lados button{pointer-events:auto}.lados button{background:#ffffff24;color:#fff;font-size:15px;min-height:44px}
+.giro{background:#fff;color:#1b2250;border-radius:20px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 16px;align-items:center}
+.giro svg{width:104px;grid-row:1/4}.giro b{font-size:clamp(22px,2.6vw,28px)}.giro p{color:#4d5583}.giro small{font-size:15px;color:#4d5583;font-weight:700}
+.panel{display:grid;gap:14px}.que{font-size:19px;font-weight:700;min-height:3em;display:flex;align-items:center}
+.mandos{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}.mandos button{background:#ffffff24;color:#fff;min-height:58px}.mandos #seguir{background:var(--sol);color:#3a2800;font-size:21px}
+.extra{display:flex;gap:10px;flex-wrap:wrap}.extra button{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:16px;padding:4px 2px;min-height:44px;margin-right:14px}
+.fila{display:flex;gap:6px;flex-wrap:wrap}.fila i{font:700 15px/1 Nunito,sans-serif;min-width:34px;padding:8px 6px;text-align:center;border-radius:9px;background:#ffffff24;color:#fff}.fila i.fue{background:#ffffff10;color:#c5ccff}.fila i.va{background:var(--sol);color:#3a2800}.fila i.corte{margin-left:12px}
+main{padding-block:32px}
+.casos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px;margin-top:14px}
+.casos button{display:grid;justify-items:center;gap:6px;padding:14px 10px;align-content:start;font-size:17px;border:3px solid transparent}.casos button[aria-pressed=true]{border-color:var(--link)}
+.casos svg{width:112px;height:112px}
+.paso{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px 40px;align-items:center;margin-bottom:32px}
+.paso ol{margin:14px 0 0;padding-left:1.3em;max-width:62ch}.paso li{padding:4px 0 4px 4px}.paso li::marker{font-weight:800;color:var(--link)}
+.meta{text-align:center;font-weight:700}.meta svg{width:190px;max-width:100%;display:block;margin:0 auto 4px}.busca{font-size:20px;color:var(--suave);margin-top:6px}
+.truco{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.truco div{display:flex;flex-wrap:wrap;gap:8px}.truco figure{margin:0;width:78px;text-align:center;font-weight:700;font-size:15px;line-height:1.2}.truco figure svg{width:72px}
+.nosale{margin-top:28px;background:var(--papel);border-radius:18px;padding:18px 20px;max-width:75ch}
+.pie{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.pie .si{background:var(--ok);color:light-dark(#fff,#0b2a1c)}
+.jugar{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:16px}.jugar button{display:grid;justify-items:center;gap:4px;padding:12px 6px;font-size:16px}.jugar svg{width:72px}
+footer{background:var(--papel);padding-block:28px}footer ul{margin:10px 0 0;padding-left:1.2em;max-width:72ch}
+[hidden]{display:none!important}
+@media(max-width:760px){.taller .ancho{grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:20px}.vista{height:270px}
+ nav{padding-block:10px}nav .ancho{display:flex;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}nav button{flex:0 0 92px}
+ header{padding-top:12px}header p{display:none}.giro{grid-template-columns:72px minmax(0,1fr);padding:12px}.giro svg{width:72px}.que{min-height:0;font-size:17px}
+ .paso{grid-template-columns:minmax(0,1fr)}.casos{grid-template-columns:repeat(2,minmax(0,1fr))}.mandos button{font-size:16px;padding:6px}}
+</style></head><body>
+<header><div class="ancho"><a id="salir" href="https://maurogasta-crypto.github.io/casapuntos/">← Casa de Puntos</a><h1>El cubo mágico, paso a paso</h1><p>Agarrá tu cubo y hacé cada giro junto con éste.</p></div></header>
+<nav aria-label="Pasos"><div class="ancho" id="pasos"></div></nav>
+<section class="taller"><div class="ancho">
+ <div class="vista" id="vista" aria-label="Cubo en tres dimensiones. Arrastralo para mirarlo de otro lado."><div class="sombra"></div><div id="cubo"></div>
+  <div class="lados"><button id="abajo">Ver de abajo</button><button id="atras">Ver atrás</button></div></div>
+ <div class="panel"><p class="que" id="que" aria-live="polite"></p><div class="giro" id="giro"></div><div class="fila" id="fila"></div>
+  <div class="mandos" id="mandos"><button id="volver">Atrás</button><button id="seguir">Hacer el giro</button><button id="todo">Ver todo</button></div>
+  <div class="extra"><button id="inicio">Empezar de nuevo</button><button id="lento" aria-pressed="false">Más lento</button></div></div>
+</div></section>
+<main class="ancho" id="main"></main>
+<footer><div class="ancho"><h3>Para quien acompaña</h3><ul><li>Un paso por día está muy bien. Conviene repetir el mismo paso hasta que salga sin mirar.</li><li>El cubo de la mesa tiene que quedar siempre como el de la pantalla: amarillo arriba, y el mismo color adelante.</li><li>Si alguna vez se desarmó y se volvió a poner a presión, puede no tener solución: hay que abrirlo y armarlo ordenado.</li><li>No todos los cubos tienen los colores en el mismo orden. Los giros sirven igual; lo que cambia es qué color va en cada lado.</li></ul></div></footer>
+<script>
+{
+/*CUBO-INI*/
+// ---- El cubo: 26 piezas con lugar (p) y giro (m). x = derecha, y = arriba, z = adelante. Amarillo arriba, blanco abajo.
+const EJE = { R: [0, 1, -1], L: [0, -1, 1], U: [1, 1, -1], D: [1, -1, 1], F: [2, 1, -1], B: [2, -1, 1], y: [1, 0, -1] };   // eje, capa (0 = todo el cubo), sentido
+const CARAS = { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] };
+const COLOR = { U: "amarillo", D: "blanco", F: "verde", B: "azul", R: "naranja", L: "rojo" };
+const por = (m, v) => m.map((f) => f[0] * v[0] + f[1] * v[1] + f[2] * v[2]);
+const mul = (a, b) => a.map((f) => [0, 1, 2].map((j) => f[0] * b[0][j] + f[1] * b[1][j] + f[2] * b[2][j]));
+function rot(eje, a) { const c = Math.cos(a), s = Math.sin(a); return eje === 0 ? [[1, 0, 0], [0, c, -s], [0, s, c]] : eje === 1 ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]]; }
+const nombre = (h) => (h[1] ? (h[1] > 0 ? "U" : "D") : "") + (h[2] ? (h[2] > 0 ? "F" : "B") : "") + (h[0] ? (h[0] > 0 ? "R" : "L") : "");
+function armado() { const c = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) c.push({ id: nombre([x, y, z]), h: [x, y, z], p: [x, y, z], m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }); return c; }
+const enCapa = (g, p) => { const e = EJE[g[0]]; return !e[1] || Math.round(p[e[0]]) === e[1]; };
+const angulo = (g) => EJE[g[0]][2] * (g[1] === "'" ? -1 : g[1] === "2" ? 2 : 1) * Math.PI / 2;
+function girar(c, g) { const r = rot(EJE[g[0]][0], angulo(g)).map((f) => f.map(Math.round)); return c.map((k) => enCapa(g, k.p) ? { ...k, p: por(r, k.p), m: mul(r, k.m) } : k); }
+const lista = (a) => a.trim().split(/\s+/).filter(Boolean);
+const hacer = (c, a) => (Array.isArray(a) ? a : lista(a)).reduce(girar, c);
+const alReves = (a) => [...a].reverse().map((g) => g[1] === "2" ? g : g[1] === "'" ? g[0] : g[0] + "'");
+// dónde está cada cartelito: { id, cara de origen, lugar, hacia dónde mira }
+const pegados = (c) => c.flatMap((k) => Object.entries(CARAS).filter(([, n]) => n.some((v, i) => v && v === k.h[i])).map(([f, n]) => ({ id: k.id, f, p: k.p, n: por(k.m, n) })));
+const mira = (n) => Object.keys(CARAS).find((f) => CARAS[f].every((v, i) => v === n[i]));
+
+// ---- Los pasos. Cada caso arranca del final buscado y deshace los giros: así siempre termina bien.
+const TRUCO = "R U R' U'", MEDIA_D = "U R U' R' U' F' U F", MEDIA_I = "U' L' U L U F U' F'", CRUZ = "F R U R' U' F'", PEZ = "R U R' U R U2 R'", ESQ = "U R U' L' U R' U' L", FIN = "R' D' R D";
+const TORCIDAS = "R' D' R D R' D' R D U R' D' R D R' D' R D U R' D' R D R' D' R D U2";
+const PASOS = [
+  { id: "margarita", corto: "Margarita", titulo: "La margarita", busca: "Cuatro pétalos blancos alrededor del centro amarillo.", ver: (id, f) => id.length === 2 && f === "D", meta: "F2 R2 B2 L2", desde: 30,
+    como: ["Poné el centro amarillo arriba. No lo cambies de lugar en todo el armado.", "Buscá las piezas de dos colores que tienen blanco. Hay cuatro.", "Subilas de a una hasta que el blanco quede arriba, al lado del amarillo."],
+    casos: [
+      { n: "Está al costado", mirar: "El blanco está en la fila del medio, mirando al frente.", g: [["Subí la cara de la derecha.", "R"]] },
+      { n: "Está abajo, mirando al piso", mirar: "El blanco está en la parte de abajo. Girá la vista para encontrarlo.", g: [["Media vuelta del frente y llega arriba.", "F2"]] },
+      { n: "Está abajo, mirando al frente", mirar: "El blanco está en la fila de abajo, de tu lado.", g: [["Llevalo al costado.", "F'"], ["Ahora subilo.", "R"], ["Devolvé el frente a su lugar.", "F"]] },
+      { n: "El lugar está ocupado", mirar: "Si subís ahora, sacás un pétalo que ya estaba bien.", g: [["Girá arriba hasta que haya un hueco a la derecha.", "U"], ["Ahora sí, subilo.", "R"]] }],
+    ayuda: "Si un pétalo se te va, no pasa nada: buscalo y subilo otra vez." },
+  { id: "cruz-blanca", corto: "Cruz blanca", titulo: "La cruz blanca", busca: "Una cruz blanca abajo, con cada punta del color de su lado.", ver: (id) => id.length === 2 && id[0] === "D", meta: "", desde: -30,
+    como: ["Mirá el otro color de un pétalo, el que está al costado.", "Girá sólo la fila de arriba hasta que ese color coincida con el centro de abajo.", "Dale media vuelta a esa cara. El blanco baja."],
+    casos: [
+      { n: "Un pétalo", mirar: "El pétalo verde todavía no está sobre el centro verde.", g: [["Girá arriba hasta que el verde toque el verde.", "U"], ["Media vuelta: el pétalo baja.", "F2"]] },
+      { n: "Los cuatro pétalos", mirar: "Es lo mismo cuatro veces. Fijate cómo primero coincide el color y después baja.", g: [["Verde con verde, y baja.", "U F2"], ["Naranja con naranja, y baja.", "U R2"], ["Azul con azul, y baja.", "U2 B2"], ["Rojo con rojo, y baja.", "U L2"]] }],
+    ayuda: "Si bajó con el color equivocado, dale media vuelta de nuevo: sube y probás en otro lado." },
+  { id: "esquinas-blancas", corto: "Esquinas blancas", titulo: "Las esquinas blancas", busca: "Toda la capa de abajo armada: blanco en el piso y los lados del mismo color.", ver: (id) => id[0] === "D", meta: "", desde: -30,
+    como: ["Buscá arriba una esquina que tenga blanco. Mirá sus otros dos colores.", "Girá arriba hasta que quede justo encima de su hueco, entre esos dos colores.", "Hacé el truco de los cuatro giros hasta que baje bien."], truco: ["El truco", TRUCO],
+    casos: [
+      { n: "El blanco mira a la derecha", mirar: "Es la más fácil: el truco, una sola vez.", g: [["El truco.", TRUCO]] },
+      { n: "El blanco mira arriba", mirar: "Hay que hacer el truco tres veces seguidas.", g: [["El truco.", TRUCO, 3]] },
+      { n: "El blanco te mira a vos", mirar: "Son cinco veces. Parece mucho, pero es siempre lo mismo.", g: [["El truco.", TRUCO, 5]] },
+      { n: "No está encima de su hueco", mirar: "La esquina está arriba, pero en otro lugar.", g: [["Primero llevala encima de su hueco.", "U"], ["Ahora el truco.", TRUCO]] },
+      { n: "Está abajo, pero torcida", mirar: "Está en su lugar, con el blanco al costado.", g: [["El truco también la endereza.", TRUCO, 2]] }],
+    ayuda: "Terminá siempre los cuatro giros del truco antes de mirar si salió. Si parás en la mitad, se desarma." },
+  { id: "fila-del-medio", corto: "Fila del medio", titulo: "La fila del medio", busca: "Las dos filas de abajo completas.", ver: (id) => id[0] !== "U", meta: "", desde: 24,
+    como: ["Buscá arriba una pieza de dos colores que NO tenga amarillo.", "Girá arriba hasta que el color que mira al frente coincida con su centro.", "Mirá el color de arriba de esa pieza: te dice si va a la derecha o a la izquierda."],
+    casos: [
+      { n: "Va a la derecha", mirar: "Al frente, verde. Arriba, naranja: el centro naranja está a la derecha.", g: [["Alejala.", "U"], ["Truco con la derecha.", "R U' R'"], ["Vuelve el frente.", "U' F' U F"]] },
+      { n: "Va a la izquierda", mirar: "Al frente, verde. Arriba, rojo: el centro rojo está a la izquierda.", g: [["Alejala.", "U'"], ["Truco con la izquierda.", "L' U L"], ["Vuelve el frente.", "U F U' F'"]] },
+      { n: "Está en su lugar, dada vuelta", mirar: "Los colores son los correctos, pero al revés.", g: [["Hacé los giros de la derecha: la pieza sale.", MEDIA_D], ["Media vuelta arriba para acomodarla.", "U2"], ["Los mismos giros: ahora entra bien.", MEDIA_D]] }],
+    ayuda: "Si arriba todas las piezas tienen amarillo y falta alguna en el medio, está mal puesta: sacala con los giros de la derecha." },
+  { id: "cruz-amarilla", corto: "Cruz amarilla", titulo: "La cruz amarilla", busca: "Una cruz amarilla arriba. Los costados todavía no importan.", ver: (id, f) => id[0] !== "U" || (id.length === 2 && f === "U"), meta: "", desde: 40,
+    como: ["Mirá sólo la cara de arriba y no cuentes las esquinas.", "Vas a ver una cruz, una línea, una L o sólo el punto del centro.", "Acomodá el dibujo como en la foto y hacé los seis giros."], truco: ["Los seis giros", CRUZ],
+    casos: [
+      { n: "Una línea", mirar: "Ponela acostada, de izquierda a derecha.", g: [["Los seis giros.", CRUZ]] },
+      { n: "Una L", mirar: "Ponela atrás y a la izquierda, como las 9 en punto del reloj.", g: [["Los seis giros.", CRUZ, 2]] },
+      { n: "Sólo el punto", mirar: "No hay nada que acomodar.", g: [["Los seis giros: aparece una L.", CRUZ], ["Acomodá la L.", "U2"], ["Los seis giros.", CRUZ, 2]] }],
+    ayuda: "Si se desarmó abajo, faltó un giro o uno fue para el otro lado. Volvé a la fila del medio y repasá." },
+  { id: "bordes-amarillos", corto: "Bordes", titulo: "La cruz con sus colores", busca: "Cada punta de la cruz amarilla coincide con el centro de su lado.", ver: (id) => id[0] !== "U" || id.length === 2, meta: "", desde: 24,
+    como: ["Girá arriba hasta que por lo menos dos puntas coincidan con su centro.", "Si coinciden las cuatro, pasá al paso siguiente.", "Si son dos, mirá si están juntas o enfrentadas."], truco: ["Los siete giros", PEZ],
+    casos: [
+      { n: "Dos que se tocan", mirar: "Poné las dos que están bien atrás y a la derecha.", g: [["Los siete giros.", PEZ], ["Girá arriba hasta que todo coincida.", "U"]] },
+      { n: "Dos enfrentadas", mirar: "Las que están bien quedan a la izquierda y a la derecha.", g: [["Los siete giros.", PEZ], ["Buscá dos juntas que coincidan.", "U2"], ["Girá todo el cubo para que queden atrás y a la derecha.", "y"], ["Los siete giros, otra vez.", PEZ], ["Girá arriba hasta que coincidan.", "U"]] }],
+    ayuda: "U2 es media vuelta. Es el giro que más se olvida en este paso." },
+  { id: "esquinas-en-su-lugar", corto: "Esquinas", titulo: "Las esquinas en su lugar", busca: "Cada esquina en su rincón, aunque esté torcida.", ver: () => true, meta: "TORCIDAS", desde: 28,
+    como: ["Mirá cada esquina de arriba: ¿tiene los mismos tres colores que los tres centros que la rodean?", "Si es así, está en su lugar. No importa que esté torcida.", "Poné la que está bien adelante a la derecha y hacé los ocho giros."], truco: ["Los ocho giros", ESQ],
+    casos: [
+      { n: "Una está bien", mirar: "La de adelante a la derecha ya está en su rincón. Las otras tres cambian de lugar.", g: [["Los ocho giros. Después mirá: si no están todas, repetilos.", ESQ]] },
+      { n: "Ninguna está bien", mirar: "Hacé los giros una vez y va a aparecer una bien.", g: [["Los ocho giros.", ESQ], ["Girá todo el cubo para poner la que está bien adelante a la derecha.", "y"], ["Los ocho giros, otra vez.", ESQ]] }],
+    ayuda: "Desde acá no gires más la fila de arriba suelta: si hace falta, girá el cubo entero." },
+  { id: "final", corto: "Final", titulo: "El último paso", busca: "El cubo armado.", ver: () => true, meta: "", desde: 28,
+    como: ["Elegí una esquina torcida y ponela adelante a la derecha.", "Hacé los cuatro giros, siempre de a dos veces, hasta que el amarillo quede arriba.", "Sin mover el cubo, girá sólo la fila de arriba para traer la próxima torcida."], truco: ["Los cuatro giros", FIN],
+    casos: [
+      { n: "Tres esquinas torcidas", mirar: "Abajo se va a desarmar. Es normal: se arregla solo al terminar.", g: [["Los cuatro giros, dos veces.", FIN, 2], ["Traé la próxima esquina.", "U"], ["Otra vez.", FIN, 2], ["Traé la que falta.", "U"], ["Otra vez.", FIN, 2], ["Acomodá la fila de arriba.", "U2"]] },
+      { n: "Dos esquinas torcidas", mirar: "La primera necesita dos veces. La segunda, cuatro.", g: [["Los cuatro giros, dos veces.", FIN, 2], ["Traé la otra esquina.", "U"], ["Los cuatro giros, cuatro veces.", FIN, 4], ["Acomodá la fila de arriba.", "U'"]] }],
+    ayuda: "No gires el cubo entero en este paso y no pares en la mitad de los cuatro giros. Ahí se pierden casi todos." }];
+const girosDe = (c) => c.g.flatMap(([t, a, n = 1], i) => Array.from({ length: n }, (_, v) => lista(a).map((g) => ({ g, i, t, v: v + 1, n }))).flat());
+const finDe = (p, c) => { let f = armado(); if (c.g.some((x) => x[1] === "y")) f = hacer(f, "y"); return p.meta === "TORCIDAS" ? hacer(f, alReves(lista(TORCIDAS))) : hacer(f, p.meta); };
+const inicioDe = (p, c) => hacer(finDe(p, c), alReves(girosDe(c).map((x) => x.g)));
+
+/*CUBO-FIN*/
+const $ = (s) => document.querySelector(s), TINTA = { amarillo: "#ffd500", blanco: "#ffffff", verde: "#0fae5b", azul: "#1f6bff", naranja: "#ff8a1f", rojo: "#e02a3c", gris: "#767ca6" };
+const DICE = { R: ["Derecha, para arriba", "Derecha, para abajo", "Derecha, media vuelta"], L: ["Izquierda, para abajo", "Izquierda, para arriba", "Izquierda, media vuelta"], U: ["Arriba, a la izquierda", "Arriba, a la derecha", "Arriba, media vuelta"], D: ["Abajo, a la derecha", "Abajo, a la izquierda", "Abajo, media vuelta"], F: ["Frente, como el reloj", "Frente, al revés del reloj", "Frente, media vuelta"], B: ["Atrás, como el reloj", "Atrás, al revés del reloj", "Atrás, media vuelta"], y: ["Todo el cubo, a la izquierda", "Todo el cubo, a la derecha", "Todo el cubo, media vuelta"] };
+const dice = (g) => DICE[g[0]][g[1] === "'" ? 1 : g[1] === "2" ? 2 : 0];
+const PISTA = { R: "La columna de la derecha.", L: "La columna de la izquierda.", U: "La fila de arriba.", D: "La fila de abajo.", F: "La cara que te mira.", B: "La cara de atrás, mirada desde atrás.", y: "Los tres pisos juntos, sin girar ninguna fila." };
+// Dibujo de un giro: el frente del cubo, con la parte que se mueve en amarillo y la flecha
+function icono(g) {
+  const c = g[0], inv = g[1] === "'", dos = g[1] === "2"; let s = "";
+  for (let f = 0; f < 3; f++) for (let k = 0; k < 3; k++) { const va = c === "R" ? k === 2 : c === "L" ? k === 0 : c === "U" ? f === 0 : c === "D" ? f === 2 : c === "B" ? false : true; s += `<rect x="${12 + k * 26}" y="${12 + f * 26}" width="24" height="24" rx="5" fill="${va ? "#ffc42e" : "#d3d9f6"}"/>`; }
+  const fl = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d, r) => (x2 + Math.cos(a + d) * r) + " " + (y2 + Math.sin(a + d) * r); return `<path d="M${x1} ${y1}L${x2} ${y2}M${p(2.45, 14)}L${x2} ${y2}L${p(-2.45, 14)}" fill="none" stroke="#1b2250" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  if (c === "R" || c === "L") { const x = c === "R" ? 76 : 24, sube = (c === "R") !== inv; s += sube ? fl(x, 84, x, 18) : fl(x, 16, x, 82); }
+  else if (c === "U" || c === "D" || c === "y") { const y = c === "U" ? 24 : c === "D" ? 76 : 50, izq = (c !== "D") !== inv; s += izq ? fl(84, y, 18, y) : fl(16, y, 82, y); }
+  else { if (c === "B") s += '<rect x="8" y="8" width="84" height="84" rx="10" fill="none" stroke="#ffc42e" stroke-width="7" stroke-dasharray="10 7"/>'; const e = inv ? -1 : 1, P = (x, y) => (50 + e * x) + " " + y; s += `<path d="M${P(-24, 58)}A25 25 0 1 ${inv ? 0 : 1} ${P(19, 66)}M${P(35, 60)}L${P(19, 67)}L${P(16, 49)}" fill="none" stroke="#1b2250" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`; }
+  if (dos) s += '<circle cx="82" cy="82" r="15" fill="#1b2250"/><text x="82" y="88" text-anchor="middle" font-size="17" font-weight="700" font-family="sans-serif" fill="#fff">×2</text>';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}
+const pinta = (p, s) => TINTA[s.id.length === 1 || !p || p.ver(s.id, s.f) ? COLOR[s.f] : "gris"];
+// Foto quieta de un cubo (para los casos y para «así tiene que quedar»)
+function foto(c, p, desde = 28, giro = -34) {
+  const R = mul(rot(0, desde * Math.PI / 180), rot(1, giro * Math.PI / 180)); let s = "";
+  for (const k of pegados(c)) { const n = por(R, k.n); if (n[2] < 0.05) continue; const e = [0, 1, 2].filter((i) => !k.n[i]), q = (r, h) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const v = k.p.map((x, i) => x + k.n[i] * h); v[e[0]] += a * r; v[e[1]] += b * r; const w = por(R, v); return (100 + w[0] * 37).toFixed(1) + "," + (100 - w[1] * 37).toFixed(1); }).join(" "); s += `<polygon points="${q(.5, .5)}" fill="#12163a" stroke="#12163a" stroke-width="2" stroke-linejoin="round"/><polygon points="${q(.41, .5)}" fill="${pinta(p, k)}"/>`; }
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${s}</svg>`;
+}
+// El cubo en 3D
+const quieto = matchMedia("(prefers-reduced-motion: reduce)"), caja = $("#cubo"); let T = 80, est = armado(), rx = 28, ry = -34, ocupado = false, cancelar = 0, lento = false, verAuto = false;
+const GIRO = { F: "", B: "rotateY(180deg)", R: "rotateY(90deg)", L: "rotateY(-90deg)", U: "rotateX(90deg)", D: "rotateX(-90deg)" };
+const nodos = {};
+for (const k of est) { const d = document.createElement("div"); d.className = "pieza"; d.innerHTML = Object.keys(GIRO).map((f) => `<div class="cara" style="transform:${GIRO[f]} translateZ(calc(var(--t)/2))">${k.id.includes(f) ? `<i data-f="${f}"></i>` : ""}</div>`).join(""); caja.append(d); nodos[k.id] = d; }
+const S1 = [1, -1, 1];
+function coloca(k, r) { const m = r ? mul(r, k.m) : k.m, p = r ? por(r, k.p) : k.p, a = m.map((f, i) => f.map((v, j) => v * S1[i] * S1[j])); nodos[k.id].style.transform = `matrix3d(${[0, 1, 2].map((j) => [a[0][j], a[1][j], a[2][j], 0].map((v) => +v.toFixed(5)).join()).join()},${p.map((v, i) => (v * S1[i] * T).toFixed(2)).join()},1)`; }
+const dibuja = () => est.forEach((k) => coloca(k));
+const mirar = () => { caja.style.transform = `rotateX(${-rx}deg) rotateY(${ry}deg)`; };
+function tamano() { const v = $("#vista"); T = Math.min(v.clientWidth, v.clientHeight) / 5.1; caja.style.setProperty("--t", T + "px"); dibuja(); }
+function anima(g, listo) {
+  const mia = ++cancelar, e = EJE[g[0]], mueve = est.filter((k) => enCapa(g, k.p)), tot = angulo(g), dur = quieto.matches ? 1 : (lento ? 1500 : 750) * (g[1] === "2" ? 1.5 : 1), t0 = performance.now(); ocupado = true;
+  const cuadro = (t) => { if (mia !== cancelar) return; const x = Math.min(1, Math.max(0, (t - t0) / dur)), s = x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x), r = rot(e[0], tot * s); mueve.forEach((k) => coloca(k, r)); if (x < 1) return requestAnimationFrame(cuadro); est = girar(est, g); dibuja(); ocupado = false; listo && listo(); };
+  requestAnimationFrame(cuadro);
+}
+let paso = 0, caso = 0, giros = [], en = 0, libre = [], hechos = new Set();
+const P = () => PASOS[paso - 1], C = () => P().casos[caso];
+function colores() { const p = paso ? P() : null, i = paso ? inicioDe(p, C()) : null; const cent = i && Object.fromEntries(pegados(i).filter((s) => s.id.length === 1).map((s) => [s.f, mira(s.n)]));
+  const mal = !paso ? [] : i.filter((k) => k.id.length > 1).filter((k) => pegados([k]).some((s) => p.ver(s.id, s.f) && (paso === 1 ? mira(s.n) !== "U" : paso === 7 ? k.id[0] === "U" && k.id.length === 3 && ![...k.id].every((f) => nombre(k.p).includes(cent[f])) : mira(s.n) !== cent[s.f]))).map((k) => k.id);
+  for (const k of est) { nodos[k.id].classList.toggle("busco", mal.includes(k.id) && mal.length < 5); nodos[k.id].querySelectorAll("i").forEach((x) => { x.style.background = pinta(p, { id: k.id, f: x.dataset.f }); }); } }
+function panel() {
+  const n = giros.length;
+  if (!paso) { $("#que").textContent = libre.length ? "Hiciste " + libre.length + (libre.length === 1 ? " giro." : " giros.") + " ¿Podés volver atrás sin tocar el botón?" : "Cada giro tiene un nombre y una flecha. Tocá los de abajo y copialos con tu cubo."; const g = libre.at(-1); $("#giro").innerHTML = g ? icono(g) + `<b>${dice(g)}</b><p>${PISTA[g[0]]}</p><small>Se escribe ${g}</small>` : icono("R") + "<b>Así se lee una flecha</b><p>Lo amarillo es lo que se mueve.</p><small>El dibujo es el frente de tu cubo</small>"; $("#fila").innerHTML = ""; $("#volver").disabled = !libre.length; return; }
+  const x = giros[en], u = giros[en - 1]; $("#que").textContent = x ? (en ? "" : C().mirar + " ") + (en && u.i === x.i && u.v === x.v ? x.t : en ? x.t : "") : "¡Listo! " + P().busca;
+  if (x && x.n > 1) $("#que").textContent += " Vuelta " + x.v + " de " + x.n + ".";
+  $("#giro").innerHTML = x ? icono(x.g) + `<b>${dice(x.g)}</b><p>${PISTA[x.g[0]]}</p><small>Giro ${en + 1} de ${n} · se escribe ${x.g}</small>` : foto(finDe(P(), C()), P(), P().desde).replace("<svg", '<svg class="fin"') + "<b>¡Así tiene que quedar!</b><p>¿El tuyo está igual? Si no, tocá «Empezar de nuevo».</p>";
+  $("#fila").innerHTML = giros.map((q, i) => `<i class="${i < en ? "fue" : i === en ? "va" : ""}${i && (q.i !== giros[i - 1].i || q.v !== giros[i - 1].v) ? " corte" : ""}">${q.g}</i>`).join("");
+  $("#volver").disabled = !en; $("#todo").disabled = !x; $("#seguir").textContent = x ? "Hacer el giro" : "Verlo otra vez"; if (!x) document.querySelectorAll(".busco").forEach((d) => d.classList.remove("busco")); $("#todo").textContent = verAuto ? "Pausa" : "Ver todo";
+}
+function avanza() { if (ocupado || en >= giros.length) { verAuto = false; return panel(); } panel(); anima(giros[en].g, () => { en++; panel(); if (verAuto) setTimeout(() => verAuto && avanza(), quieto.matches ? 700 : 450); }); }
+function carga() { cancelar++; ocupado = verAuto = false; en = 0; libre = []; est = paso ? inicioDe(P(), C()) : armado(); giros = paso ? girosDe(C()) : []; dibuja(); colores(); panel(); }
+const TODOS = lista("R R' L L' U U' D D' F F' B B' R2 U2 y y'");
+function pagina() {
+  $("#pasos").innerHTML = ["Los giros", ...PASOS.map((p) => p.corto)].map((t, i) => `<button data-paso="${i}" class="${hechos.has(i) ? "ya" : ""}"${i === paso ? ' aria-current="step"' : ""}><span>${i || "↻"}</span>${t}</button>`).join("");
+  const a = $("#pasos [aria-current]"), q = $("#pasos"); q.scrollLeft = a.offsetLeft - q.clientWidth / 2 + a.offsetWidth / 2;
+  $("#seguir").hidden = $("#todo").hidden = !paso; const p = paso && P();
+  const pie = `<div class="pie"><button class="si" id="salio">${paso === 8 ? "¡Lo armé!" : "Me salió, sigamos"}</button>${paso ? '<button data-paso="' + (paso - 1) + '">Volver al anterior</button>' : ""}</div>`;
+  $("#main").innerHTML = !paso ? `<h2>Primero, conocé tu cubo</h2><div class="paso" style="margin:14px 0 24px"><ol><li>El centro de cada cara no cambia de lugar: te dice de qué color es ese lado.</li><li>Hay piezas de dos colores en los bordes y de tres colores en las esquinas. Una esquina nunca se vuelve borde.</li><li>Tené el cubo con el amarillo arriba y el verde mirándote.</li></ol><div class="meta">${foto(armado())}Así se agarra</div></div><h3>Tocá un giro y hacelo con tu cubo</h3><div class="jugar">${TODOS.map((g) => `<button data-g="${g}">${icono(g)}${dice(g)}</button>`).join("")}</div>${pie}`
+    : `<div class="paso"><div><h2>${paso}. ${p.titulo}</h2><p class="busca">${p.busca}</p><ol>${p.como.map((t) => `<li>${t}</li>`).join("")}</ol></div><div class="meta">${foto(finDe(p, { g: [] }), p, p.desde)}Así tiene que quedar</div></div>
+    <h3>¿Cómo está el tuyo? Elegí el que se parece</h3><div class="casos">${p.casos.map((c, i) => `<button data-caso="${i}" aria-pressed="${i === caso}">${foto(inicioDe(p, c), p, paso === 1 && (i === 1 || i === 2) ? -28 : paso === 5 ? 48 : 28)}${c.n}</button>`).join("")}</div>
+    ${p.truco ? `<div class="truco"><h3>${p.truco[0]}, para aprender de memoria</h3><div>${lista(p.truco[1]).map((g) => `<figure>${icono(g)}${g}</figure>`).join("")}</div></div>` : ""}
+    <div class="nosale"><h3>Si no te sale</h3><p style="margin-top:6px">${p.ayuda}</p></div>${pie}`;
+}
+const vistaDe = () => { rx = 28; ry = -34; if (paso === 1 && (caso === 1 || caso === 2)) rx = -24; if (paso === 5) rx = 40; $("#abajo").textContent = rx > 0 ? "Ver de abajo" : "Ver de arriba"; mirar(); };
+function ir(n, sinHash) { paso = Math.max(0, Math.min(8, n)); caso = 0; pagina(); carga(); vistaDe(); if (!sinHash) { try { history.replaceState(null, "", "#paso-" + paso); } catch (e) {} } scrollTo({ top: 0, behavior: quieto.matches ? "auto" : "smooth" }); }
+document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.paso) return ir(+b.dataset.paso);
+  if (b.dataset.caso) { caso = +b.dataset.caso; document.querySelectorAll("[data-caso]").forEach((x) => x.setAttribute("aria-pressed", x === b)); carga(); vistaDe(); return $(".taller").scrollIntoView({ block: "start", behavior: quieto.matches ? "auto" : "smooth" }); }
+  if (b.dataset.g) { if (ocupado) return; libre.push(b.dataset.g); panel(); if (innerWidth < 761) $(".taller").scrollIntoView({ block: "start" }); return anima(b.dataset.g); }
+  if (b.id === "salio") { hechos.add(paso); if (paso < 8) return ir(paso + 1); pagina(); $("#salio").textContent = "¡Cubo armado! Mezclalo y empezá otra vez"; return; }
+  if (b.id === "seguir") { verAuto = false; return en >= giros.length ? carga() : avanza(); }
+  if (b.id === "todo") { verAuto = !verAuto; return verAuto ? avanza() : panel(); }
+  if (b.id === "volver") { if (ocupado) return; verAuto = false; if (!paso) { const g = libre.pop(); return anima(alReves([g])[0], panel); } if (en) { en--; colores(); anima(alReves([giros[en].g])[0], panel); } return; }
+  if (b.id === "inicio") return carga();
+  if (b.id === "lento") { lento = !lento; b.setAttribute("aria-pressed", lento); b.textContent = lento ? "Velocidad normal" : "Más lento"; return; }
+  if (b.id === "atras") { ry += 180; return mirar(); }
+  if (b.id === "abajo") { rx = rx > 0 ? -28 : 28; b.textContent = rx > 0 ? "Ver de abajo" : "Ver de arriba"; return mirar(); } });
+let ag = null; const vis = $("#vista");
+vis.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; ag = [e.clientX, e.clientY, rx, ry]; vis.setPointerCapture(e.pointerId); });
+vis.addEventListener("pointermove", (e) => { if (!ag) return; ry = ag[3] + (e.clientX - ag[0]) * .5; rx = Math.max(-80, Math.min(80, ag[2] + (e.clientY - ag[1]) * .5)); mirar(); });
+for (const t of ["pointerup", "pointercancel"]) vis.addEventListener(t, () => { ag = null; });
+document.addEventListener("keydown", (e) => { if (!paso || e.target.closest("button,input")) return; if (e.key === "ArrowRight") $("#seguir").click(); if (e.key === "ArrowLeft") $("#volver").click(); });
+// de dónde vino: la ficha o la guía vuelven a su lugar; si no, a Casa de Puntos
+if (/\/(fichas|guia)\.html/.test(document.referrer) && document.referrer.startsWith(location.origin)) { $("#salir").href = document.referrer; $("#salir").textContent = /fichas/.test(document.referrer) ? "← La ficha" : "← La guía"; }
+const ojo = new ResizeObserver(tamano); ojo.observe(vis);
+addEventListener("hashchange", () => { const m = /paso-(\d)/.exec(location.hash); if (m && +m[1] !== paso) ir(+m[1], true); });
+{ const m = /paso-(\d)/.exec(location.hash); tamano(); ir(m ? +m[1] : 0, true); }
+}
+</script></body></html>
