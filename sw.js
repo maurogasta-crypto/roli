@@ -7,9 +7,9 @@
    sólo sirve para abrir sin señal. El SDK de Firebase tampoco pasa por acá: el único contacto con él es firebase-init.js,
    y sin señal la puerta lo dice («No se pudo cargar Firebase…»).
    Si cambia algo de SHELL, sube VERSION: al activarse borra toda caché que no sea la suya (§ 5.3). */
-const VERSION = "escuela-shell-v23";
+const VERSION = "escuela-shell-v24";
 const SHELL = [
-  "mando.html", "mando.js", "mando.css", "ordenes.js",
+  "escritorio.html", "mando.html", "mando.js", "mando.css", "ordenes.js",
   "padres.html", "fichas.html", "guia.html", "roli.html", "jugar.html",
   "padres.js", "fichas.js", "guia.js", "guia.css", "educacion.js", "paquete-chat.js", "acceso.js", "firebase-init.js", "registro.js", "instalar.js", "menu.js", "estilos.css", "chicos.css",
   "manifest-padres.json", "iconos/padres-192.png",

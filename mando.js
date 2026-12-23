@@ -4,7 +4,7 @@
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-3";
+export const VERSION = "mando-4";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -33,7 +33,7 @@ async function conectar() {
   if (C.si) { parar(); await dormir(250); if (nat) nat.roliCortar(); else if (C.disp) C.disp.gatt.disconnect(); return; }
   if (nat) { estado("Buscando a Roli…"); nat.roliConectar(); return; }
   if (window.CasaNativa) return estado("Esta app es la de antes y no sabe hablar con Roli: hay que instalar la nueva encima (Casa de Puntos → 🎮 explica cómo).", "mal");
-  if (!navigator.bluetooth) return estado("Este navegador no puede usar el Bluetooth. Abrí esta página en Chrome de Android, o en la app Casa de Puntos.", "mal");
+  if (!navigator.bluetooth) return estado("Este navegador no puede usar el Bluetooth. En el teléfono, abrila en Chrome o en la app Casa de Puntos; en la laptop, con la app «Escuela y Puntos».", "mal");
   try {
     estado("Elegí «HC-06» en la lista.");
     C.disp = await navigator.bluetooth.requestDevice({ filters: [{ services: [FFE0] }, { namePrefix: "HC-0" }, { namePrefix: "HM" }, { namePrefix: "BT0" }, { namePrefix: "JDY" }, { namePrefix: "Roli" }], optionalServices: [FFE0] });

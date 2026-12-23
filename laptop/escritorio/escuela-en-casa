@@ -1,0 +1,21 @@
+#!/bin/sh
+# Abre Casa de Puntos y la escuela en una ventana propia (sello escritorio-1, 23-dic-2026).
+#   escuela-en-casa           la de los chicos: puntos, ficha del dia y Roli (se entra con la cuenta de la casa)
+#   escuela-en-casa padres    la de los padres: eso mismo y el panel de la escuela, con sus sesiones aparte
+# Usa Chrome o Chromium porque Firefox no puede hablar con Roli por Bluetooth. Las paginas son las publicadas: se actualizan solas.
+quien=chicos; [ "$1" = padres ] && quien=padres
+url="https://maurogasta-crypto.github.io/roli/escritorio.html?de=$quien"
+nav=""
+for n in ${ESCUELA_NAVEGADOR:-} google-chrome-stable google-chrome chromium chromium-browser brave-browser microsoft-edge; do
+  if command -v "$n" >/dev/null 2>&1; then nav=$(command -v "$n"); break; fi
+done
+if [ -z "$nav" ]; then
+  m="Falta Chrome o Chromium. En una terminal: sudo apt install chromium-browser"
+  echo "$m" >&2; notify-send "Escuela y Puntos" "$m" 2>/dev/null; exit 1
+fi
+base="${XDG_DATA_HOME:-$HOME/.local/share}/escuela-en-casa"
+# El Chromium de snap solo puede escribir en su carpeta.
+case "$(basename "$nav"):$(readlink -f "$nav")" in chromium*:*snap*) base="$HOME/snap/chromium/common/escuela-en-casa";; chromium-browser:*) [ -d /snap/chromium ] && base="$HOME/snap/chromium/common/escuela-en-casa";; esac
+mkdir -p "$base/$quien" && chmod 700 "$base"
+rfkill unblock bluetooth 2>/dev/null
+exec "$nav" --app="$url" --user-data-dir="$base/$quien" --class="escuela-$quien" --no-first-run --no-default-browser-check --enable-features=WebBluetooth

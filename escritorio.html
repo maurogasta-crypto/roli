@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Escuela y Puntos</title>
+<meta name="theme-color" content="#1b1f3b">
+<link rel="icon" href="iconos/padres-192.png">
+<script src="instalar.js" defer></script>
+<!--
+  escritorio.html — la ventana de la app de la laptop (paquete laptop/escuela-en-casa.deb): Casa de Puntos y la escuela en una sola ventana, con pestañas.
+  Sello: escritorio-1 (23-dic-2026). Mauro: «una aplicación para lubuntu que tenga la escuela y casaPuntos». No copia nada: muestra las páginas de siempre en un marco
+  (son de la misma dirección, así que las sesiones y el Bluetooth andan igual). Una sola a la vez: al salir de «Manejar a Roli», la página lo frena.
+  ?de=padres agrega el panel de los padres; el paquete la abre con OTRO perfil, para que la cuenta de un adulto nunca quede en la ventana de los chicos.
+-->
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#1b1f3b;font:700 1rem system-ui,sans-serif}
+nav{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap}
+nav button{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:inherit;color:#dfe4ff;background:#2c3260;cursor:pointer}
+nav button[aria-current=page]{background:#fff;color:#1b1f3b}
+nav button:focus-visible{outline:3px solid #ffd25e;outline-offset:2px}
+nav .der{margin-left:auto}
+iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+</head>
+<body>
+<nav aria-label="Secciones"></nav>
+<iframe id="marco" title="Sección" allow="bluetooth; camera; microphone; clipboard-write; fullscreen; autoplay"></iframe>
+<script>
+(() => {
+  const padres = new URLSearchParams(location.search).get("de") === "padres";
+  const T = [["⭐ Casa de Puntos", "../casapuntos/", /^\/casapuntos\//], ["📘 Ficha de hoy", "fichas.html?desde=puntos", /\/fichas\.html$/], ["🎮 Manejar a Roli", "mando.html", /\/mando\.html$/]];
+  if (padres) { T.unshift(["🏠 Escuela", "padres.html", null]); document.title = "Escuela · padres"; }
+  const nav = document.querySelector("nav"), marco = document.getElementById("marco");
+  const marcar = (i) => nav.querySelectorAll("[data-i]").forEach((b) => (Number(b.dataset.i) === i ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  const ir = (i) => { marcar(i); marco.src = T[i][1]; };
+  nav.innerHTML = T.map((t, i) => '<button type="button" data-i="' + i + '">' + t[0] + "</button>").join("") + '<button type="button" class="der" data-r="1">⟳ Actualizar</button>';
+  nav.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.r) { try { marco.contentWindow.location.reload(); } catch (_) { ir(0); } } else ir(Number(b.dataset.i)); };
+  // Un enlace de adentro puede llevar a otra sección («📘 La ficha de hoy»): la pestaña acompaña.
+  marco.onload = () => { try { const p = marco.contentWindow.location.pathname, i = T.findIndex((t) => t[2] && t[2].test(p)); marcar(i < 0 ? (padres ? 0 : -1) : i); } catch (_) { /* otra dirección */ } };
+  ir(0);
+})();
+</script>
+</body>
+</html>
