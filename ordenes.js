@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-1 (22-dic-2026). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-2 (23-dic-2026). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-1";
+export const VERSION = "ordenes-2";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -54,9 +54,12 @@ export const MOTIVOS = [
   ["choco", "Chocó", ""], ["freno-antes", "Frenó antes", ""], ["no-arranco", "No arrancó", ""], ["patino", "Patinó", ""],
 ];
 export const FABRICA = [
-  { id: "f-ruedas", nombre: "¿Cuentan las ruedas?", para: "Un metro libre adelante. Anda 2 segundos y dice si los dos sensores cuentan bien.", lineas: ["ruedas probar"] },
-  { id: "f-giro", nombre: "Medir el giro", para: "Cuatro giros de 90: tiene que terminar mirando igual que al principio.", lineas: ["girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90"] },
-  { id: "f-recto", nombre: "Ir derecho", para: "Poné una cinta recta en el piso y mirá para qué lado se va.", lineas: ["ruedas cero", "adelante 2", "ruedas", "rumbo"] },
+  // Las cinco de «🔧 Preparar» (mando.js). `base`: el id de la misma lista en la base; si está, se usa ésa, que es la que se corrige desde el chat.
+  { id: "f-ruedas", base: "config-1-ruedas", nombre: "1 · Revisar las ruedas", para: "Un metro libre adelante. Tiene que decir BIEN. Repetila 3 veces.", lineas: ["proteccion 15", "ruedas probar"] },
+  { id: "f-recto", base: "config-2-derecho", nombre: "2 · ¿Va derecho?", para: "Un metro libre y una cinta recta en el piso. Si se tuerce, decile para qué lado y repetí.", lineas: ["rumbo 1", "proteccion 15", "adelante 2"] },
+  { id: "f-giro", base: "config-3-giros", nombre: "3 · ¿Gira justo?", para: "Con 4 giros tiene que quedar mirando igual que al principio.", lineas: ["girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90", "esperar 1", "girar der 90"] },
+  { id: "f-freno", base: "config-4-freno", nombre: "4 · ¿Frena ante la pared?", para: "Un cartón parado a 60 cm, bien de frente. Tiene que frenar antes de tocarlo.", lineas: ["proteccion 15", "rumbo 1", "adelante 4"] },
+  { id: "f-guardar", base: "config-5-guardar", nombre: "5 · Guardar lo que quedó bien", para: "Cuando va derecho y gira justo: lo recuerda aunque se apague.", lineas: ["calibrar guardar", "calibrar ver"] },
   { id: "f-cuadrado", nombre: "Un cuadrado", para: "¿Termina donde empezó?", lineas: ["adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "di cuadrado"] },
 ];
 

@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-1 (22-dic-2026).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-3 (23-dic-2026: «🔧 Preparar»).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-2";
+export const VERSION = "mando-3";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -17,7 +17,7 @@ const estado = (t, cl = "") => { const e = $("estado"); e.textContent = t; e.cla
 function anotar(q, t) { const l = ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + (q === "yo" ? " > " : "   ") + t; registro.push(l); if (registro.length > 600) registro.splice(0, 200); const c = $("consola"); c.textContent = registro.slice(-200).join("\n"); c.scrollTop = c.scrollHeight; }
 function llego(trozo) {
   resto += trozo; let i;
-  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; if (!(callar && /^ok /.test(l))) anotar("roli", l); for (const f of [...oyentes]) f(l); if (!/^(ok |->|paso )/.test(l)) burbuja(l); }
+  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; if (!(callar && /^ok /.test(l))) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); if (!/^(ok |->|paso )/.test(l)) burbuja(l); }
 }
 const burbuja = (t) => { const b = $("burbuja"); b.hidden = false; b.textContent = "🤖 " + t; };
 function corto(t) { const antes = C.si; C.si = false; C.car = null; soltar(false); if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
@@ -28,7 +28,7 @@ window.__roli = (tipo, texto) => {   // lo que cuenta el puente de la APK
   else if (tipo === "estado") estado(texto);
   else if (tipo === "error") corto(texto);
 };
-function listo() { C.si = true; resto = ""; estado("Conectado con Roli.", "si"); anotar("roli", "[conectado]"); if (C.grabando) { C.grabando = false; enviar("fin"); } enviar("hola"); }
+function listo() { C.si = true; resto = ""; estado("Conectado con Roli.", "si"); anotar("roli", "[conectado]"); if (C.grabando) { C.grabando = false; enviar("fin"); } enviar("hola"); prepHecho("conectar"); }
 async function conectar() {
   if (C.si) { parar(); await dormir(250); if (nat) nat.roliCortar(); else if (C.disp) C.disp.gatt.disconnect(); return; }
   if (nat) { estado("Buscando a Roli…"); nat.roliConectar(); return; }
@@ -141,12 +141,12 @@ async function copiar() { const t = O.textoPrueba(armar()); try { await navigato
 // ── La base: órdenes que se corrigen desde el chat (llegan en vivo) ──
 const B = { si: false, I: null, ctx: null, soltar: null };
 function pintarOrdenes() {
-  const todas = [...S.ordenes, ...O.FABRICA];
+  const todas = [...S.ordenes, ...O.FABRICA.filter((f) => !S.ordenes.some((o) => o.id === f.base))];
   $("ordenes").innerHTML = todas.map((o) => { const v = S.vistas.get(o.id), nueva = v && o.version > v; return '<div class="orden"><b>' + esc(o.nombre) + (o.version ? ' <span class="mut">v' + o.version + "</span>" : "") + "</b>" + (o.para ? '<p class="mut">' + esc(o.para) + "</p>" : "") + (o.nota ? '<p class="' + (nueva ? "nueva" : "mut") + '">' + (nueva ? "🆕 " : "") + "Qué cambió: " + esc(o.nota) + "</p>" : "") + '<div class="btns"><button type="button" class="pri" data-ej="' + esc(o.id) + '">▶ Ejecutar</button><button type="button" data-ver="' + esc(o.id) + '">Ver las órdenes</button></div></div>'; }).join("");
 }
 const cual = (id) => [...S.ordenes, ...O.FABRICA].find((o) => o.id === id);
-function solapa(s) { if (s !== "jugar") soltar(); for (const x of ["jugar", "ordenes"]) { const T = x[0].toUpperCase() + x.slice(1); $("s" + T).hidden = x !== s; $("tab" + T).setAttribute("aria-selected", String(x === s)); } $("pararFijo").hidden = s === "jugar"; }
-function traer(o) { solapa("ordenes"); S.orden = o; $("texto").value = o.lineas.join("\n"); $("titPrograma").textContent = o.nombre; $("errores").hidden = true; $("secPrograma").scrollIntoView({ block: "start" }); }
+function solapa(s) { if (s !== "jugar") soltar(); for (const x of ["preparar", "jugar", "ordenes"]) { const T = x[0].toUpperCase() + x.slice(1); $("s" + T).hidden = x !== s; $("tab" + T).setAttribute("aria-selected", String(x === s)); } $("pararFijo").hidden = s === "jugar"; }
+function traer(o) { $("aPasos").hidden = true; solapa("ordenes"); S.orden = o; $("texto").value = o.lineas.join("\n"); $("titPrograma").textContent = o.nombre; $("errores").hidden = true; $("secPrograma").scrollIntoView({ block: "start" }); }
 async function base() {
   try {
     const [A, I] = await Promise.all([import("./acceso.js"), import("./firebase-init.js")]); B.I = I; B.ctx = A.ctx;
@@ -163,6 +163,39 @@ async function base() {
   } catch (_) { $("quien").textContent = "sin señal"; }
 }
 
+// ── Preparar a Roli (mando-3, 23-dic-2026; Mauro: «los pasos completos en un link en la ficha de hoy para configurar a roli y hacer las pruebas antes de armar el laberinto») ──
+// Lo que se puede comprobar solo, se comprueba (conexión, programa cargado, tres BIEN); lo que hay que mirar con los ojos lo tilda la persona. Nada se guarda en el aparato.
+const PREP = [
+  { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", li: [window.CasaNativa ? "En la laptop: Escuela → 🎮 Manejar a Roli → 🔧 Preparar. Ahí se baja el programa." : 'Bajá el programa: <a href="firmware/roli_programa.ino" download>roli_programa.ino</a>', "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
+  { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
+  { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
+  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltá: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
+  { id: "ruedas", t: "¿Cuentan las ruedas?", li: ["Un metro libre adelante. Anda 2 segundos y contesta.", "Hacelo 3 veces, volviéndolo a la salida: las tres tienen que decir BIEN."], lista: "f-ruedas", mal: "Si dice MAL o DUDOSO: mirá que el disco no roce y que el cable de ese lado esté firme. Guardá la prueba y avisá en el chat." },
+  { id: "recto", t: "¿Va derecho?", li: ["Pegá en el piso una cinta recta de un metro y poné a Roli encima.", "Tiene que terminar sobre la cinta, o a menos de 3 dedos."], lista: "f-recto", tilde: "Va derecho", mal: "Si se tuerce: tocá «A medias», elegí para qué lado se fue, tocá la corrección 🔧 y repetí." },
+  { id: "giro", t: "¿Gira justo?", li: ["Poné a Roli mirando a lo largo de la cinta. Hace 4 giros.", "Tiene que quedar mirando igual que al principio. Es la prueba más importante para el laberinto."], lista: "f-giro", tilde: "Gira justo", mal: "Si quedó corto, «Giró de menos»; si se pasó, «Giró de más». Tocá la corrección 🔧 y repetí." },
+  { id: "freno", t: "¿Frena ante la pared?", li: ["Pará un cartón de 18 cm de alto a 60 cm de Roli, bien de frente.", "Tiene que frenar antes de tocarlo."], lista: "f-freno", tilde: "Frena antes", mal: "Si lo toca: probá con el cartón más derecho. Si sigue, guardá la prueba y avisá en el chat." },
+  { id: "guardar", t: "Que lo recuerde", li: ["Así no se pierde lo que corregiste cuando se apaga."], lista: "f-guardar" },
+];
+const H = { ya: new Set(), bien: 0, version: "" };
+const prepHecho = (id, si = true) => { if (si) H.ya.add(id); else H.ya.delete(id); pintarPrep(); };
+function mirar(l) {
+  if (/^(BIEN|MAL|DUDOSO|MUY CORTA)/.test(l)) { if (/^MUY/.test(l)) return; H.bien = /^BIEN/.test(l) ? H.bien + 1 : 0; prepHecho("ruedas", H.bien >= 3); }
+  else if (/^calibracion guardada/.test(l)) prepHecho("guardar");
+}
+async function preguntarVersion() {   // la ayuda del programa nuevo nombra «ruedas probar»; la del anterior, no
+  if (!C.si) return void enviar(""); H.version = "Preguntando…"; pintarPrep();
+  const r = esperar((l) => /ruedas probar/.test(l), 5000); enviar("ayuda"); const si = !!(await r);
+  H.version = si ? "Sí, es el nuevo." : C.si ? "Todavía tiene el anterior: volvé al paso 1." : ""; if (si) H.ya.add("programa"); prepHecho("version", si);
+}
+function pintarPrep() {
+  $("prep").innerHTML = PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "version" ? H.version : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
+    return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + p.li.map((x) => "<li>" + x + "</li>").join("") + "</ul>"
+      + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior/.test(res) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
+      + '<div class="btns">' + (p.b || []).map(([t, a]) => '<button type="button" class="pri" data-a="' + a + '">' + t + "</button>").join("") + (p.lista ? '<button type="button" class="pri" data-prep="' + p.lista + '">' + (p.id === "guardar" ? "💾 Guardar" : "▶ Probar") + "</button>" : "")
+      + (p.tilde ? '<button type="button" data-ok="' + p.id + '" aria-pressed="' + ya + '">' + (ya ? "Desmarcar" : "✔ " + p.tilde) + "</button>" : "") + "</div></li>"; }).join("")
+    + (PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
+}
+
 // ── Arranque ──
 $("conectar").onclick = conectar; $("parar").onclick = $("pararFijo").onclick = parar; $("ejecutar").onclick = () => (S.corriendo ? parar() : ejecutar()); $("guardar").onclick = guardar; $("copiar").onclick = copiar;
 document.querySelectorAll("[data-mov]").forEach((b) => {
@@ -176,6 +209,9 @@ $("rapidas").innerHTML = [["📣 Bocina", "bocina"], ["↺ Media vuelta", "girar
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.s) solapa(d.s);
+  else if (d.a) { if (d.a === "conectar") { if (!C.si) conectar(); scrollTo({ top: 0 }); } else if (d.a === "version") preguntarVersion(); else solapa(d.a); }
+  else if (d.ok) prepHecho(d.ok, !H.ya.has(d.ok));
+  else if (d.prep) { const f = cual(d.prep), o = S.ordenes.find((q) => q.id === f.base) || f; if (!S.corriendo) { traer(o); $("aPasos").hidden = false; ejecutar(); } }
   else if (d.c && !S.corriendo) enviar(d.c);
   else if (d.ej || d.ver) { const o = cual(d.ej || d.ver); if (o && !S.corriendo) { S.vistas.set(o.id, o.version || 0); traer(o); pintarOrdenes(); if (d.ej) ejecutar(); } }
   else if (d.p != null && S.prueba && !S.corriendo) { const n = Number(d.p); S.prueba.paso = S.prueba.paso === n ? -1 : n; pintarPasos(S.prueba); }
@@ -183,7 +219,8 @@ document.addEventListener("click", (e) => {
   else if (d.m) { const m = S.prueba.motivos, i = m.indexOf(d.m); if (i < 0) m.push(d.m); else m.splice(i, 1); pintarMotivos(); }
 });
 $("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (!S.corriendo) enviar(l); $("linea").value = ""; };
-solapa(/ordenes/.test(location.hash) ? "ordenes" : "jugar");
+solapa((/^#(preparar|ordenes)/.exec(location.hash) || [0, "jugar"])[1]); pintarPrep();
+if (/\/fichas\.html/.test(document.referrer) && document.referrer.startsWith(location.origin)) { $("atras").href = document.referrer; $("atras").textContent = "← La ficha"; }
 const h = /[#&]o=([^&]*)/.exec(location.hash); if (h) { try { traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }
 $("sello").textContent = VERSION + " · " + O.VERSION;
 pintarOrdenes(); base();

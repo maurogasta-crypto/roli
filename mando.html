@@ -14,22 +14,31 @@
 <script src="instalar.js" defer></script>
 </head>
 <!--
-  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-1 (22-dic-2026).
+  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-2 (23-dic-2026: «🔧 Preparar», #preparar).
   Anda en Chrome de Android (Web Bluetooth) y adentro de la APK de Casa de Puntos (puente CasaNativa.roli*). Manejar NO necesita cuenta ni señal;
   guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#o=<órdenes separadas por |> trae una lista escrita (no la ejecuta).
 -->
 <body class="chicos mando">
 <div class="wrap">
   <header class="cab">
-    <a class="volver" href="https://maurogasta-crypto.github.io/casapuntos/">← Casa de Puntos</a>
+    <a class="volver" id="atras" href="https://maurogasta-crypto.github.io/casapuntos/">← Casa de Puntos</a>
     <h1>🎮 Roli</h1>
     <button class="gear" id="conectar" type="button">Conectar</button>
   </header>
   <p class="estado" id="estado" role="status">Prendé a Roli y tocá «Conectar».</p>
 
   <div class="solapas" role="tablist" aria-label="Qué querés hacer">
+    <button type="button" role="tab" id="tabPreparar" data-s="preparar" aria-controls="sPreparar">🔧 Preparar</button>
     <button type="button" role="tab" id="tabJugar" data-s="jugar" aria-controls="sJugar">🕹️ Jugar</button>
     <button type="button" role="tab" id="tabOrdenes" data-s="ordenes" aria-controls="sOrdenes">⌨️ Órdenes</button>
+  </div>
+
+  <div id="sPreparar" role="tabpanel" aria-labelledby="tabPreparar" hidden>
+  <section class="log">
+    <h2>Preparar a Roli</h2>
+    <p class="mut">Antes de armar un recorrido. En orden: si un paso no sale, no sigas al otro.</p>
+    <ol class="prep" id="prep"></ol>
+  </section>
   </div>
 
   <section class="board" id="sJugar" role="tabpanel" aria-labelledby="tabJugar">
@@ -56,6 +65,7 @@
     <label class="mut" for="texto">Una por línea. Si son más de 12, el teléfono se las va pasando por partes.</label>
     <textarea id="texto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" placeholder="adelante 1&#10;girar der 90"></textarea>
     <p class="msj-chico mal" id="errores" hidden></p>
+    <button class="gear" id="aPasos" type="button" data-s="preparar" hidden>← Volver a los pasos</button>
     <button class="redeem" id="ejecutar" type="button">▶ Ejecutar</button>
     <ol class="pasos" id="pasos" hidden></ol>
   </section>

@@ -65,10 +65,22 @@ async function frenos() {   // PARAR en cualquier momento
   await p.click("#ejecutar"); await p.waitForFunction(() => /-> girar der/.test(document.getElementById("consola").textContent)); await p.evaluate(() => window.__disp.gatt.disconnect()); await p.waitForSelector("#feedback:not([hidden])");
   ok(/Se cortó/.test(await p.textContent("#estado")) && !(await p.$("#ejecutar:disabled")), "si se corta en el medio, lo dice y se puede volver a empezar"); await R.cerrar();
 }
+async function preparar() {   // los pasos antes de armar un recorrido
+  const R = await abrir("apk", 4, "#preparar"), p = R.p; const li = (id) => p.getAttribute('[data-paso="' + id + '"]', "class");
+  ok(await p.isVisible("#sPreparar") && (await p.$$("#prep > li")).length === 9 && R.recibido === "", "preparar: abre con los 9 pasos y no manda nada solo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar.png"), fullPage: true });
+  await p.click('[data-a=conectar]'); await dormir(500); ok(await li("conectar") === "ya", "preparar: al conectar, el paso se tilda solo");
+  await p.click('[data-a=version]'); await p.waitForFunction(() => /es el nuevo/.test(document.getElementById("prep").textContent)); ok(await li("programa") === "ya" && !R.movs.length, "preparar: reconoce el programa nuevo sin moverlo");
+  for (let i = 0; i < 3; i++) { await p.click('[data-prep=f-ruedas]'); await p.waitForSelector("#feedback:not([hidden])"); await p.click("#aPasos"); await p.evaluate(() => window.aRoli("girar der 90\n")); await dormir(500); }
+  ok(await li("ruedas") === "ya", "preparar: tres BIEN seguidos tildan las ruedas");
+  await p.click('[data-prep=f-giro]'); await p.waitForSelector("#feedback:not([hidden])", { timeout: 20000 }); ok(((await p.textContent("#consola")).match(/-> girar der 90/g) || []).length === 4 && (await p.$$eval("#pasos button", (x) => x.every((e) => e.className === "ya"))), "preparar: hace los cuatro giros"); await p.click("#aPasos"); await p.click('[data-ok=giro]');
+  await p.click('[data-prep=f-guardar]'); await p.waitForSelector("#feedback:not([hidden])"); await p.click("#aPasos"); ok(await li("guardar") === "ya" && await li("giro") === "ya", "preparar: guardar lo confirma Roli");
+  for (const x of ["flechas", "recto", "freno"]) await p.click('[data-ok=' + x + ']'); ok(/Roli está listo/.test(await p.textContent("#prep")) && !R.errores.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "preparar: con todo hecho, avisa que está listo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar2.png") }); await R.cerrar();
+  const V = await abrir("web", 4, "#preparar"); await V.p.click("#conectar"); await dormir(300); await V.p.evaluate(() => { const d = window.__dato; window.__dato = (t) => d(t.replace(/probar/g, "xxxxxx")); }); await V.p.click('[data-a=version]'); await V.p.waitForFunction(() => /tiene el anterior/.test(document.getElementById("prep").textContent)); ok(true, "preparar: si tiene el programa anterior, lo dice"); await V.cerrar();
+}
 async function varios() {
   const V = await abrir("vieja", 1); await V.p.click("#conectar"); ok(/instalar la nueva/.test(await V.p.textContent("#estado")), "una APK de antes dice que hay que actualizarla"); await V.cerrar();
   const M = await abrir("web", 1, "#o=" + encodeURIComponent("volar 3|girar derecha noventa grados")); await M.p.click("#ejecutar"); ok(/no conoce la palabra «volar»/.test(await M.p.textContent("#errores")) && /más larga/.test(await M.p.textContent("#errores")), "una orden que no existe o no entra se avisa antes de mandarla");
   ok(await M.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && Object.keys(localStorage).length === 0), "entra en la pantalla y no guarda nada en el aparato"); await M.cerrar();
 }
-await Promise.all([lista("apk"), lista("web"), flechas(), frenos(), varios()]);
+await Promise.all([lista("apk"), lista("web"), flechas(), frenos(), preparar(), varios()]);
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);

@@ -18,7 +18,7 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
 
-export const VERSION = "fichas-9";   // fichas-9 (22-dic-2026): «Pasárselas a Roli»   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
+export const VERSION = "fichas-10";   // fichas-9 (22-dic-2026): «Pasárselas a Roli»   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set(), obs: "" };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -110,6 +110,10 @@ function selector() {
 }
 
 // fichas-9 (22-dic-2026): las órdenes de la ficha pasan escritas al mando de Roli (mando.html); allá no se ejecutan solas. Una APK de antes no sabe abrirlo: no se ofrece.
+// fichas-10 (23-dic-2026): si la ficha usa a Roli, arriba de todo va el enlace a los pasos para prepararlo y probarlo (mando.html#preparar). Una APK de antes dice que hay que actualizarla.
+const prepararRoli = (c) => (!c.length ? "" : '<section class="roli"><h3>🔧 Antes de empezar: preparar a Roli</h3>' + (window.CasaNativa && !window.CasaNativa.mandoRoli
+  ? '<p class="mut">Para manejar a Roli desde acá hay que actualizar la app de Casa de Puntos. Pedíselo a un adulto.</p>'
+  : '<p class="mut">Conectarlo, probar las ruedas, los giros y el freno. Paso a paso.</p><a class="volver" href="mando.html#preparar">🔧 Abrir los pasos</a>') + "</section>");
 const mandoRoli = (c) => (c.length && !(window.CasaNativa && !window.CasaNativa.mandoRoli) ? '<a class="volver" href="mando.html#ordenes&o=' + encodeURIComponent(c.join("|")) + '">🎮 Pasárselas a Roli</a>' : "");
 
 function pintar() {
@@ -137,6 +141,7 @@ function pintar() {
   app.innerHTML = cab
     + '<section class="board"><span class="today' + (esHoy ? "" : " prox") + '">' + (pendiente ? "Quedó pendiente: " + esc(fechaLinda(a.fecha)) : esHoy ? "Hoy, " + esc(fechaLinda(a.fecha)) : "Tu próxima ficha: " + esc(fechaLinda(a.fecha))) + "</span>"
     + "<h2>" + esc(a.titulo) + "</h2>" + (svg ? '<div class="dib">' + svg + "</div>" : "") + "</section>"
+    + (a.roli && esHoy && !ya ? prepararRoli(a.roli.comandos || []) : "")
     + '<div class="tasks-head"><h2>Para hacer</h2><span id="cuenta">' + (esHoy && !ya ? listos + " de " + a.items.length + " · tocá la que terminaste" : a.items.length + " consignas") + "</span></div>"
     + '<div class="items">' + items + "</div>" + (esHoy && !ya && !S.previa ? '<section class="obs"><label for="obs">💭 ¿Algo que notaste, te sorprendió o querés contar? <span class="mut">(lo podés escribir en cualquier momento)</span></label><textarea id="obs" maxlength="' + E.OBSERVACION_MAX + '" placeholder="Escribí lo que quieras…">' + esc(S.obs) + "</textarea></section>" : "") + roli + (S.guias.has(a.fichaId) ? ((window.CasaNativa && !window.CasaNativa.abreGuia) ? '<p class="mut" style="text-align:center">📖 Esta ficha tiene una guía completa: actualizá la app de Casa de Puntos para abrirla desde acá.</p>' : '<p class="mut" style="text-align:center"><a class="volver" href="guia.html?ficha=' + encodeURIComponent(a.fichaId) + (S.nino && S.nino.alias ? "&chico=" + encodeURIComponent(S.nino.alias) : "") + '">📖 Guía completa de esta ficha</a></p>') : "") + fin;
   if (!ya && esHoy && !S.previa) {
