@@ -4,7 +4,7 @@
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-2";
+export const VERSION = "ordenes-3";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -61,6 +61,19 @@ export const FABRICA = [
   { id: "f-freno", base: "config-4-freno", nombre: "4 · ¿Frena ante la pared?", para: "Un cartón parado a 60 cm, bien de frente. Tiene que frenar antes de tocarlo.", lineas: ["proteccion 15", "rumbo 1", "adelante 4"] },
   { id: "f-guardar", base: "config-5-guardar", nombre: "5 · Guardar lo que quedó bien", para: "Cuando va derecho y gira justo: lo recuerda aunque se apague.", lineas: ["calibrar guardar", "calibrar ver"] },
   { id: "f-cuadrado", nombre: "Un cuadrado", para: "¿Termina donde empezó?", lineas: ["adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "adelante 1", "girar der 90", "di cuadrado"] },
+];
+
+/** Los pasos para preparar a Roli antes de un recorrido: los usa mando.html (con sus botones) y los muestra padres.html → Hoy. */
+export const PREP = [
+  { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", li: ["Bajá el programa a la laptop: roli_programa.ino.", "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
+  { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
+  { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
+  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltá: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
+  { id: "ruedas", t: "¿Cuentan las ruedas?", li: ["Un metro libre adelante. Anda 2 segundos y contesta.", "Hacelo 3 veces, volviéndolo a la salida: las tres tienen que decir BIEN."], lista: "f-ruedas", mal: "Si dice MAL o DUDOSO: mirá que el disco no roce y que el cable de ese lado esté firme. Guardá la prueba y avisá en el chat." },
+  { id: "recto", t: "¿Va derecho?", li: ["Pegá en el piso una cinta recta de un metro y poné a Roli encima.", "Tiene que terminar sobre la cinta, o a menos de 3 dedos."], lista: "f-recto", tilde: "Va derecho", mal: "Si se tuerce: tocá «A medias», elegí para qué lado se fue, tocá la corrección 🔧 y repetí." },
+  { id: "giro", t: "¿Gira justo?", li: ["Poné a Roli mirando a lo largo de la cinta. Hace 4 giros.", "Tiene que quedar mirando igual que al principio. Es la prueba más importante para el laberinto."], lista: "f-giro", tilde: "Gira justo", mal: "Si quedó corto, «Giró de menos»; si se pasó, «Giró de más». Tocá la corrección 🔧 y repetí." },
+  { id: "freno", t: "¿Frena ante la pared?", li: ["Pará un cartón de 18 cm de alto a 60 cm de Roli, bien de frente.", "Tiene que frenar antes de tocarlo."], lista: "f-freno", tilde: "Frena antes", mal: "Si lo toca: probá con el cartón más derecho. Si sigue, guardá la prueba y avisá en el chat." },
+  { id: "guardar", t: "Que lo recuerde", li: ["Así no se pierde lo que corregiste cuando se apaga."], lista: "f-guardar" },
 ];
 
 const cortar = (s, n) => String(s == null ? "" : s).trim().slice(0, n);

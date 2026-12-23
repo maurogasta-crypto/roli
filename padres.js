@@ -1,4 +1,4 @@
-/* padres.js — panel de los padres. Sello: padres-13 (9-dic-2026, Mauro: «falta… la posibilidad de agregar las fotos» a un trabajo: «Registrar una experiencia» acepta fotos y Revisión puede sumar fotos a cualquier trabajo); padres-12 (9-dic-2026: Importar también carga las IMÁGENES de la guía —por el nombre de archivo, que es el id que nombra el JSON—); padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
+/* padres.js — panel de los padres. Sello: padres-14 (23-dic-2026: pestaña «📘 Hoy», con la ficha, la preparación de Roli y las descargas); padres-13 (9-dic-2026, Mauro: «falta… la posibilidad de agregar las fotos» a un trabajo: «Registrar una experiencia» acepta fotos y Revisión puede sumar fotos a cualquier trabajo); padres-12 (9-dic-2026: Importar también carga las IMÁGENES de la guía —por el nombre de archivo, que es el id que nombra el JSON—); padres-11 (9-dic-2026: Importar trae el «paquete para el chat» —paquete-chat.js— y guarda la guía y los fundamentos que vengan con la ficha); padres-10 (8-dic-2026: la clase de música de BandoMaps se lee en Revisión y en el Registro —`textoMusica`—); padres-9 (8-dic-2026: el Informe marca 🔒 cada evidencia con su sello de tiempo —`sellos/`—); padres-8 (7-dic-2026: pestaña «Informe» —el informe automático para el orientador o una inspección, `informeEscuela`—; padres-7, el mismo día: pestaña «Registro» —la tabla de actividades de los chicos con filtros, resumen y CSV— y «Registrar una experiencia»; padres-6, 5-dic-2026: el rol «casa» —la sesión del aparato de los chicos, como en Casa de Puntos—;
    padres-5: más de un administrador —se da el rol «admin» desde Accesos— y la persona crea su cuenta
    en la puerta; padres-4: las misiones de «Roli va a la escuela» se editan enteras acá —área,
    referencia, materiales, orden—; padres-3: el programa completo, los objetivos y las fichas viven SÓLO en la
@@ -9,12 +9,13 @@ import * as F from "./firebase-init.js";
 import { ctx, esc, avisoEn as aviso, explicar, salir, rolDe } from "./acceso.js";
 import * as E from "./educacion.js";
 import * as PQ from "./paquete-chat.js";
+import { PREP } from "./ordenes.js";
 
-const S = { imgs: [], exFotos: [], inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "inicio", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
+const S = { imgs: [], exFotos: [], inf: { kidId: "", desde: "", hasta: "" }, reg: { kidId: "", tipo: "", area: "", desde: "", hasta: "", objetivo: "", evaluada: "", q: "" }, tab: "hoy", d: {}, semana: E.hoyISO(), edit: null, fotos: {}, msg: "" };
 const $ = (s, r = document) => r.querySelector(s);
 const quien = () => ({ uid: ctx.user.uid, nombre: (ctx.persona && ctx.persona.nombre) || "" });
 const COLS = ["ninos", "fichas", "asignadas", "trabajos", "evaluaciones", "objetivos", "proyectos", "decisiones", "misiones", "programa", "usuarios", "cambios", "carpetas", "sellos"];
-const TABS = [["inicio", "Inicio"], ["cronograma", "Cronograma"], ["fichas", "Fichas"], ["importar", "Importar"], ["revision", "Revisión"], ["registro", "Registro"], ["evolucion", "Evolución"], ["programa", "Programa"], ["roli", "Roli"], ["chicos", "Chicos y accesos"], ["informe", "Informe"], ["carpeta", "Carpeta orientador"], ["cambios", "Historial"]];
+const TABS = [["hoy", "📘 Hoy"], ["inicio", "Inicio"], ["cronograma", "Cronograma"], ["fichas", "Fichas"], ["importar", "Importar"], ["revision", "Revisión"], ["registro", "Registro"], ["evolucion", "Evolución"], ["programa", "Programa"], ["roli", "Roli"], ["chicos", "Chicos y accesos"], ["informe", "Informe"], ["carpeta", "Carpeta orientador"], ["cambios", "Historial"]];
 
 async function leer(c) { const s = await F.getDocs(F.collection(F.db, c)); return s.docs.map((x) => ({ id: x.id, ...x.data() })); }
 async function cargar() {
@@ -76,7 +77,24 @@ function reducirFoto(file, p) {
 /** Las fotos elegidas para una experiencia nueva (`exFotos`), con su miniatura. */
 const listaExFotos = () => S.exFotos.length ? S.exFotos.map((f, i) => '<figure style="margin:.2rem;text-align:center"><img alt="foto ' + (i + 1) + '" src="' + esc(f.d) + '" style="height:64px;border-radius:6px"><figcaption><button type="button" class="link mal" data-a="quitarExFoto" data-i="' + i + '" aria-label="Quitar la foto ' + (i + 1) + '">✕</button></figcaption></figure>').join("") : '<span class="mut">Sin fotos todavía.</span>';
 /* ───────── pantallas ───────── */
+const APK = "https://github.com/maurogasta-crypto/casapuntos/releases/download/ultimo/CasaDePuntos.apk";   // el release «ultimo» siempre es el más nuevo; el QR (iconos/qr-apk.svg) lleva esta misma dirección
 const V = {
+  // padres-14 (23-dic-2026, Mauro: «agrega una pestaña donde se descargue la APK y donde se pueda ver esta ficha»): la ficha de hoy entera, la preparación de Roli y las descargas.
+  hoy() {
+    const hoy = E.hoyISO(), del = (S.d.asignadas || []).filter((a) => a.fecha === hoy), porFicha = new Map(); for (const a of del) porFicha.set(a.fichaId, [...(porFicha.get(a.fichaId) || []), a]);
+    const conRoli = del.some((a) => a.roli && (a.roli.comandos || []).length), hecha = (a) => (S.d.trabajos || []).some((t) => t.asignadaId === a.id);
+    const fichas = [...porFicha].map(([id, as]) => '<div class="card"><h2>' + esc(as[0].titulo) + "</h2>" + dib(as[0].img)
+      + '<div class="row"><a class="btn" href="guia.html?ficha=' + encodeURIComponent(id) + '">📖 Guía paso a paso</a>' + as.map((a) => '<a class="btn" href="fichas.html?chico=' + encodeURIComponent(nino(a.kidId).alias) + '">👀 Como la ve ' + esc(nino(a.kidId).alias) + "</a>").join("") + "</div>"
+      + '<div class="grid">' + as.map((a) => "<div><h3>" + esc(nino(a.kidId).alias) + (hecha(a) ? " ✅ entregada" : " ⏳ sin entregar") + "</h3><ol>" + (a.items || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol></div>").join("") + "</div>"
+      + (as[0].roli && as[0].roli.mision ? "<p><b>🤖 Con Roli:</b> " + esc(as[0].roli.mision) + "</p>" + (as[0].roli.nota ? '<p class="mut">' + esc(as[0].roli.nota) + "</p>" : "") : "") + "</div>").join("");
+    const fichaHoy = '<div id="hoyFicha">' + (fichas || '<div class="card"><p>No hay ficha programada para hoy.</p><button data-a="tab" data-v="cronograma">Ir al cronograma</button></div>') + "</div>";
+    const preparar = '<div class="card" id="hoyRoli"><h2>🔧 Preparar a Roli' + (conRoli ? " antes de empezar" : "") + '</h2><p class="mut">En orden: si un paso no sale, no sigan al otro.</p><ol>' + PREP.map((p) => "<li><b>" + p.t + "</b>" + (p.quien ? ' <span class="mut">(' + p.quien + ")</span>" : "") + "<ul>" + p.li.map((x) => "<li>" + x + "</li>").join("") + "</ul>" + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + "</li>").join("") + "</ol>"
+      + '<p><a class="btn pri" href="mando.html#preparar">🎮 Abrir los pasos con sus botones</a></p><p class="mut">Los botones hablan con Roli por Bluetooth: usalos en el teléfono, con la app de abajo. Firefox no puede.</p></div>';
+    const descargas = '<div class="card" id="hoyBajar"><h2>📲 Descargas</h2><div class="grid"><div><h3>Casa de Puntos, para el teléfono</h3><p>La app de los chicos: los puntos, la ficha de hoy y el mando de Roli.</p><p><a class="btn pri" href="' + APK + '">Descargar la app (APK)</a></p><p class="mut">Si estás en la laptop, apuntá la cámara del teléfono a este código:</p><img src="iconos/qr-apk.svg" alt="Código QR para descargar la app en el teléfono" width="180" height="180" style="background:#fff;border-radius:8px"></div>'
+      + '<div><h3>Programa de Roli</h3><p>Se carga desde la laptop, por USB.</p><p><a class="btn" href="firmware/roli_programa.ino" download>Descargar roli_programa.ino</a></p><h3>App para Lubuntu</h3><p>Casa de Puntos, la ficha, Roli y la escuela en una ventana.</p><p><a class="btn" href="laptop/escuela-en-casa.deb" download>Descargar escuela-en-casa.deb</a></p><pre>sudo apt install ./escuela-en-casa.deb</pre></div></div></div>';
+    return '<div class="row">' + (conRoli ? '<button data-a="ir" data-v="hoyRoli">🔧 Preparar a Roli</button>' : "") + '<button data-a="ir" data-v="hoyFicha">📘 La ficha de hoy</button><button data-a="ir" data-v="hoyBajar">📲 Descargar la app</button></div>'
+      + (conRoli ? preparar + fichaHoy + descargas : fichaHoy + descargas + preparar);
+  },
   inicio() {
     const rev = (S.d.fichas || []).filter((f) => f.estado === "revision"), sinEval = (S.d.trabajos || []).filter((t) => !hechas().has(t.id) && t.tipo !== "asamblea"), dec = (S.d.decisiones || []).filter((d) => !d.elegida);
     const hoy = E.hoyISO(), delDia = (S.d.asignadas || []).filter((a) => a.fecha === hoy);
@@ -221,6 +239,7 @@ async function guardarFicha(forzar) {
   S.edit = null; await refrescar("Ficha guardada.");
 }
 const ACC = {
+  ir: (el) => { const d = $("#" + el.dataset.v); d.style.scrollMarginTop = "150px"; d.scrollIntoView(); },
   tab: (el) => { S.tab = el.dataset.v; S.edit = null; pintar(); },
   sem: (el) => { S.semana = E.sumarDias(S.semana, Number(el.dataset.v)); pintar(); },
   editar: (el) => { S.edit = el.dataset.id || null; pintar(); },

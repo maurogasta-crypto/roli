@@ -4,7 +4,7 @@
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-4";
+export const VERSION = "mando-5";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -165,17 +165,6 @@ async function base() {
 
 // ── Preparar a Roli (mando-3, 23-dic-2026; Mauro: «los pasos completos en un link en la ficha de hoy para configurar a roli y hacer las pruebas antes de armar el laberinto») ──
 // Lo que se puede comprobar solo, se comprueba (conexión, programa cargado, tres BIEN); lo que hay que mirar con los ojos lo tilda la persona. Nada se guarda en el aparato.
-const PREP = [
-  { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", li: [window.CasaNativa ? "En la laptop: Escuela → 🎮 Manejar a Roli → 🔧 Preparar. Ahí se baja el programa." : 'Bajá el programa: <a href="firmware/roli_programa.ino" download>roli_programa.ino</a>', "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
-  { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
-  { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
-  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltá: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
-  { id: "ruedas", t: "¿Cuentan las ruedas?", li: ["Un metro libre adelante. Anda 2 segundos y contesta.", "Hacelo 3 veces, volviéndolo a la salida: las tres tienen que decir BIEN."], lista: "f-ruedas", mal: "Si dice MAL o DUDOSO: mirá que el disco no roce y que el cable de ese lado esté firme. Guardá la prueba y avisá en el chat." },
-  { id: "recto", t: "¿Va derecho?", li: ["Pegá en el piso una cinta recta de un metro y poné a Roli encima.", "Tiene que terminar sobre la cinta, o a menos de 3 dedos."], lista: "f-recto", tilde: "Va derecho", mal: "Si se tuerce: tocá «A medias», elegí para qué lado se fue, tocá la corrección 🔧 y repetí." },
-  { id: "giro", t: "¿Gira justo?", li: ["Poné a Roli mirando a lo largo de la cinta. Hace 4 giros.", "Tiene que quedar mirando igual que al principio. Es la prueba más importante para el laberinto."], lista: "f-giro", tilde: "Gira justo", mal: "Si quedó corto, «Giró de menos»; si se pasó, «Giró de más». Tocá la corrección 🔧 y repetí." },
-  { id: "freno", t: "¿Frena ante la pared?", li: ["Pará un cartón de 18 cm de alto a 60 cm de Roli, bien de frente.", "Tiene que frenar antes de tocarlo."], lista: "f-freno", tilde: "Frena antes", mal: "Si lo toca: probá con el cartón más derecho. Si sigue, guardá la prueba y avisá en el chat." },
-  { id: "guardar", t: "Que lo recuerde", li: ["Así no se pierde lo que corregiste cuando se apaga."], lista: "f-guardar" },
-];
 const H = { ya: new Set(), bien: 0, version: "" };
 const prepHecho = (id, si = true) => { if (si) H.ya.add(id); else H.ya.delete(id); pintarPrep(); };
 function mirar(l) {
@@ -188,12 +177,12 @@ async function preguntarVersion() {   // la ayuda del programa nuevo nombra «ru
   H.version = si ? "Sí, es el nuevo." : C.si ? "Todavía tiene el anterior: volvé al paso 1." : ""; if (si) H.ya.add("programa"); prepHecho("version", si);
 }
 function pintarPrep() {
-  $("prep").innerHTML = PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "version" ? H.version : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
-    return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + p.li.map((x) => "<li>" + x + "</li>").join("") + "</ul>"
+  $("prep").innerHTML = O.PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "version" ? H.version : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
+    return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + p.li.map((x) => "<li>" + x.replace("roli_programa.ino", window.CasaNativa ? "está en Escuela → 📘 Hoy" : '<a href="firmware/roli_programa.ino" download>roli_programa.ino</a>') + "</li>").join("") + "</ul>"
       + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior/.test(res) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
       + '<div class="btns">' + (p.b || []).map(([t, a]) => '<button type="button" class="pri" data-a="' + a + '">' + t + "</button>").join("") + (p.lista ? '<button type="button" class="pri" data-prep="' + p.lista + '">' + (p.id === "guardar" ? "💾 Guardar" : "▶ Probar") + "</button>" : "")
       + (p.tilde ? '<button type="button" data-ok="' + p.id + '" aria-pressed="' + ya + '">' + (ya ? "Desmarcar" : "✔ " + p.tilde) + "</button>" : "") + "</div></li>"; }).join("")
-    + (PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
+    + (O.PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
 }
 
 // ── Arranque ──
