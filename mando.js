@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-3 (23-dic-2026: «🔧 Preparar»).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-6 (23-dic-2026: «🔌 Cargar por USB»).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-5";
+export const VERSION = "mando-6";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -176,11 +176,27 @@ async function preguntarVersion() {   // la ayuda del programa nuevo nombra «ru
   const r = esperar((l) => /ruedas probar/.test(l), 5000); enviar("ayuda"); const si = !!(await r);
   H.version = si ? "Sí, es el nuevo." : C.si ? "Todavía tiene el anterior: volvé al paso 1." : ""; if (si) H.ya.add("programa"); prepHecho("version", si);
 }
+// Cargar el programa por USB, sin el Arduino IDE (mando-6; cargador.js): sólo donde hay Web Serial (Chrome o Chromium de la laptop).
+const USB = !!navigator.serial && !window.CasaNativa, U = { va: false, t: "", mal: false };
+const FASES = { despertar: "Buscando a Roli…", grabar: "Cargando", comprobar: "Comprobando", arrancar: "Arrancando…" };
+const decirUSB = (t, mal = false) => { U.t = t; U.mal = mal; const r = document.querySelector('[data-paso="programa"] .res'); if (r) { r.textContent = t; r.classList.toggle("mal", mal); } else pintarPrep(); };
+async function cargarUSB() {
+  if (U.va) return; let puerto;
+  const K = await import("./cargador.js").catch(() => null); if (!K) return decirUSB("No se pudo abrir el cargador. Fijate si hay internet.", true);
+  try { puerto = await navigator.serial.requestPort({ filters: K.PUERTOS }); } catch (e) { return decirUSB(/no port selected/i.test(e.message) ? "No se eligió ningún puerto. Si la lista estaba vacía, revisá el cable USB. Si Roli está enchufado y no aparece, abrí una terminal y escribí: sudo snap connect chromium:raw-usb" : "El navegador no dejó usar el USB: " + e.message, true); }
+  U.va = true; H.ya.delete("programa"); U.t = "Buscando a Roli…"; U.mal = false; pintarPrep(); const aviso = (e) => { e.preventDefault(); e.returnValue = ""; }; addEventListener("beforeunload", aviso);
+  try {
+    const r = await fetch("firmware/roli_programa.json", { cache: "no-cache" }); if (!r.ok) throw Object.assign(new Error("No se pudo bajar el programa. Fijate si hay internet."), { propio: true });
+    const dijo = await K.cargar(puerto, await K.leerPrograma(await r.json()), (f, x) => decirUSB(FASES[f] + (x ? " " + Math.round(x * 100) + " %" : "")));
+    U.t = "Listo: programa cargado y comprobado." + (dijo ? " Roli contestó: «" + dijo + "»." : ""); U.va = false; prepHecho("programa");
+  } catch (e) { U.va = false; U.t = e.propio ? e.message : "No se pudo cargar (" + e.message + "). Desenchufá y enchufá el USB, y probá otra vez."; U.mal = true; pintarPrep(); }
+  removeEventListener("beforeunload", aviso);
+}
 function pintarPrep() {
-  $("prep").innerHTML = O.PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "version" ? H.version : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
-    return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + p.li.map((x) => "<li>" + x.replace("roli_programa.ino", window.CasaNativa ? "está en Escuela → 📘 Hoy" : '<a href="firmware/roli_programa.ino" download>roli_programa.ino</a>') + "</li>").join("") + "</ul>"
-      + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior/.test(res) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
-      + '<div class="btns">' + (p.b || []).map(([t, a]) => '<button type="button" class="pri" data-a="' + a + '">' + t + "</button>").join("") + (p.lista ? '<button type="button" class="pri" data-prep="' + p.lista + '">' + (p.id === "guardar" ? "💾 Guardar" : "▶ Probar") + "</button>" : "")
+  $("prep").innerHTML = O.PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "programa" ? U.t : p.id === "version" ? H.version : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
+    return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + (USB && p.usb || p.li).map((x) => "<li>" + x.replace("roli_programa.ino", window.CasaNativa ? "está en Escuela → 📘 Hoy" : '<a href="firmware/roli_programa.ino" download>roli_programa.ino</a>') + "</li>").join("") + "</ul>"
+      + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior/.test(res) || (p.id === "programa" && U.mal) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
+      + '<div class="btns">' + (USB && p.usb ? '<button type="button" class="pri" data-a="usb"' + (U.va ? " disabled" : "") + ">🔌 Cargar por USB</button>" : "") + (p.b || []).map(([t, a]) => '<button type="button" class="pri" data-a="' + a + '">' + t + "</button>").join("") + (p.lista ? '<button type="button" class="pri" data-prep="' + p.lista + '">' + (p.id === "guardar" ? "💾 Guardar" : "▶ Probar") + "</button>" : "")
       + (p.tilde ? '<button type="button" data-ok="' + p.id + '" aria-pressed="' + ya + '">' + (ya ? "Desmarcar" : "✔ " + p.tilde) + "</button>" : "") + "</div></li>"; }).join("")
     + (O.PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
 }
@@ -198,7 +214,7 @@ $("rapidas").innerHTML = [["📣 Bocina", "bocina"], ["↺ Media vuelta", "girar
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.s) solapa(d.s);
-  else if (d.a) { if (d.a === "conectar") { if (!C.si) conectar(); scrollTo({ top: 0 }); } else if (d.a === "version") preguntarVersion(); else solapa(d.a); }
+  else if (d.a) { if (d.a === "conectar") { if (!C.si) conectar(); scrollTo({ top: 0 }); } else if (d.a === "version") preguntarVersion(); else if (d.a === "usb") cargarUSB(); else solapa(d.a); }
   else if (d.ok) prepHecho(d.ok, !H.ya.has(d.ok));
   else if (d.prep) { const f = cual(d.prep), o = S.ordenes.find((q) => q.id === f.base) || f; if (!S.corriendo) { traer(o); $("aPasos").hidden = false; ejecutar(); } }
   else if (d.c && !S.corriendo) enviar(d.c);

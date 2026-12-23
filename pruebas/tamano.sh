@@ -11,4 +11,5 @@ for f in $W/s.cpp $A/cores/arduino/*.cpp $A/libraries/SoftwareSerial/src/*.cpp; 
 for f in $A/cores/arduino/*.c; do avr-gcc $C -std=gnu11 $I -c $f -o $W/$(basename $f).o; done
 for f in $A/cores/arduino/*.S; do avr-gcc $C -x assembler-with-cpp $I -c $f -o $W/$(basename $f).o; done
 avr-gcc $C -Wl,--gc-sections $W/*.o -o $W/s.elf -lm || { echo "NO COMPILA"; exit 1; }
+[ -z "$SALIDA" ] || cp $W/s.elf "$SALIDA"
 avr-size $W/s.elf | awk 'NR==2 { f=$1+$2; r=$2+$3; printf "programa %d de 32256 bytes | memoria fija %d de 2048 bytes\n", f, r; if (f > 32256 || r > 1648) { print "NO ENTRA"; exit 1 } print "ENTRA" }'

@@ -10,7 +10,7 @@
 <script src="instalar.js" defer></script>
 <!--
   escritorio.html — la ventana de la app de la laptop (paquete laptop/escuela-en-casa.deb): Casa de Puntos y la escuela en una sola ventana, con pestañas.
-  Sello: escritorio-1 (23-dic-2026). Mauro: «una aplicación para lubuntu que tenga la escuela y casaPuntos». No copia nada: muestra las páginas de siempre en un marco
+  Sello: escritorio-2 (23-dic-2026: deja usar el USB). Mauro: «una aplicación para lubuntu que tenga la escuela y casaPuntos». No copia nada: muestra las páginas de siempre en un marco
   (son de la misma dirección, así que las sesiones y el Bluetooth andan igual). Una sola a la vez: al salir de «Manejar a Roli», la página lo frena.
   ?de=padres agrega el panel de los padres; el paquete la abre con OTRO perfil, para que la cuenta de un adulto nunca quede en la ventana de los chicos.
 -->
@@ -27,7 +27,7 @@ iframe{flex:1;width:100%;border:0;background:#fff}
 </head>
 <body>
 <nav aria-label="Secciones"></nav>
-<iframe id="marco" title="Sección" allow="bluetooth; camera; microphone; clipboard-write; fullscreen; autoplay"></iframe>
+<iframe id="marco" title="Sección" allow="bluetooth; serial; camera; microphone; clipboard-write; fullscreen; autoplay"></iframe>
 <script>
 (() => {
   const padres = new URLSearchParams(location.search).get("de") === "padres";

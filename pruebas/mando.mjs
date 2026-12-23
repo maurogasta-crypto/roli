@@ -82,5 +82,18 @@ async function varios() {
   const M = await abrir("web", 1, "#o=" + encodeURIComponent("volar 3|girar derecha noventa grados")); await M.p.click("#ejecutar"); ok(/no conoce la palabra «volar»/.test(await M.p.textContent("#errores")) && /más larga/.test(await M.p.textContent("#errores")), "una orden que no existe o no entra se avisa antes de mandarla");
   ok(await M.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && Object.keys(localStorage).length === 0), "entra en la pantalla y no guarda nada en el aparato"); await M.cerrar();
 }
-await Promise.all([lista("apk"), lista("web"), flechas(), frenos(), preparar(), varios()]);
+async function usb() {   // «Cargar por USB»: la página con un Arduino de mentira que habla lo mínimo de STK500 (el de verdad, con su cargador, en pruebas/usb/prueba.mjs)
+  for (const placa of ["uno", "otra", "ninguna"]) {
+    const p = await b.newPage({ viewport: { width: 1366, height: 768 } }), errores = []; p.on("pageerror", (e) => errores.push(e.message)); await p.route(/gstatic|googleapis|github\.io/, (r) => r.abort());
+    await p.addInitScript((placa) => { const mem = new Uint8Array(32768).fill(255); let dir = 0, c, baud; window.__mem = mem;
+      const pt = { open: async (o) => { baud = o.baudRate; pt.readable = new ReadableStream({ start: (x) => { c = x; } }); pt.writable = new WritableStream({ write: (w) => { const d = (...x) => c.enqueue(Uint8Array.from([0x14, ...x, 0x10])); if (baud !== 115200) return;
+        if (w[0] === 0x55) dir = (w[1] | (w[2] << 8)) * 2; if (w[0] === 0x64) mem.set(w.slice(4, 4 + w[2]), dir); if (w[0] === 0x74) d(...mem.slice(dir, dir + w[2])); else if (w[0] === 0x75) d(0x1e, placa === "uno" ? 0x95 : 0x98, placa === "uno" ? 0x0f : 0x01); else d(); } }); },
+        close: async () => {}, setSignals: async (x) => { if (baud === 9600 && x.dataTerminalReady) setTimeout(() => c.enqueue(new TextEncoder().encode("Roli listo. NIVEL 6 MAPA 1\r\n")), 50); } };
+      Object.defineProperty(navigator, "serial", { value: { requestPort: async () => { if (placa === "ninguna") throw new DOMException("Failed to execute 'requestPort' on 'Serial': No port selected by the user.", "NotFoundError"); return pt; } } }); }, placa);
+    await p.goto(url + "#preparar"); await p.click("[data-a=usb]"); await p.waitForFunction(() => /Listo|no es un Arduino|ningún puerto/.test((document.querySelector('[data-paso="programa"] .res') || {}).textContent || ""), null, { timeout: 25000 });
+    const t = await p.textContent('[data-paso="programa"] .res'), ya = await p.getAttribute('[data-paso="programa"]', "class") === "ya", n = await p.evaluate(() => window.__mem.filter((x) => x !== 255).length);
+    ok(!errores.length && (placa === "uno" ? /comprobado/.test(t) && /NIVEL 6/.test(t) && ya && n > 25000 : !ya && n === 0), "usb, placa " + placa + ": " + t); if (capturas && placa === "uno") await p.screenshot({ path: path.join(capturas, "usb.png") }); await p.close();
+  }
+}
+await Promise.all([usb(), lista("apk"), lista("web"), flechas(), frenos(), preparar(), varios()]);
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);

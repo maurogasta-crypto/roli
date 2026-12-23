@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-2 (23-dic-2026). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-4 (23-dic-2026: cargar por USB). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-3";
+export const VERSION = "ordenes-4";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -65,7 +65,7 @@ export const FABRICA = [
 
 /** Los pasos para preparar a Roli antes de un recorrido: los usa mando.html (con sus botones) y los muestra padres.html → Hoy. */
 export const PREP = [
-  { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", li: ["Bajá el programa a la laptop: roli_programa.ino.", "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
+  { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", usb: ["Sacale las baterías a Roli y conectá el cable USB a la laptop.", "Si el Arduino IDE está abierto, cerralo.", "Tocá «Cargar por USB» y elegí el puerto de Roli: suele decir «USB Serial» o «ttyUSB0». Tarda menos de un minuto. Lo que tenía calibrado no se borra.", "Cuando diga «Listo»: sacá el USB, poné las baterías cargadas y prendé a Roli."], li: ["Lo más fácil: en la app «Escuela y Puntos» de la laptop, Manejar a Roli → Preparar → «Cargar por USB». Si no la tenés, seguí estos pasos.", "Bajá el programa a la laptop: roli_programa.ino.", "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
   { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
   { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
   { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltá: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },

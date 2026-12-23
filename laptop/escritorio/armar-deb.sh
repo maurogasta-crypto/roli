@@ -1,6 +1,6 @@
 #!/bin/bash
 # Arma laptop/escuela-en-casa.deb. Uso: bash laptop/escritorio/armar-deb.sh   (necesita casapuntos al lado, por el icono)
-set -e; cd "$(dirname "$0")"; V=1.0.0; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
+set -e; cd "$(dirname "$0")"; V=1.0.1; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 install -Dm755 escuela-en-casa "$D/usr/bin/escuela-en-casa"
 install -Dm644 ../../../casapuntos/icono-512.png "$D/usr/share/icons/hicolor/512x512/apps/escuela-chicos.png"
 install -Dm644 ../../iconos/padres-512.png "$D/usr/share/icons/hicolor/512x512/apps/escuela-padres.png"
@@ -20,6 +20,6 @@ Description: Casa de Puntos y la escuela en una ventana
  Abre las paginas publicadas de Casa de Puntos, la ficha del dia, el mando de
  Roli y el panel de los padres. Necesita internet la primera vez.
 C
-# El Chromium de snap necesita permiso para el Bluetooth de Roli.
-printf '%s\n' '#!/bin/sh' 'if [ -d /snap/chromium ] && command -v snap >/dev/null 2>&1; then snap connect chromium:bluez >/dev/null 2>&1 || true; fi' 'exit 0' > "$D/DEBIAN/postinst"; chmod 755 "$D/DEBIAN/postinst"
+# El Chromium de snap necesita permiso para el Bluetooth de Roli y para cargarle el programa por USB (raw-usb).
+printf '%s\n' '#!/bin/sh' 'if [ -d /snap/chromium ] && command -v snap >/dev/null 2>&1; then snap connect chromium:bluez >/dev/null 2>&1 || true; snap connect chromium:raw-usb >/dev/null 2>&1 || true; fi' 'exit 0' > "$D/DEBIAN/postinst"; chmod 755 "$D/DEBIAN/postinst"
 chmod -R go-w "$D"; chmod 755 "$D"; dpkg-deb --root-owner-group -Zxz --build "$D" ../escuela-en-casa.deb
