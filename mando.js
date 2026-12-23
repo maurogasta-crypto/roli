@@ -4,7 +4,7 @@
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-1";
+export const VERSION = "mando-2";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -154,7 +154,7 @@ async function base() {
       B.si = true; $("quien").textContent = ficha.nombre || "adentro"; $("puerta").innerHTML = '<button type="button" class="gear" id="salir">Salir</button>'; $("salir").onclick = A.salir;
       B.soltar = I.onSnapshot(I.collection(I.db, "mandoOrdenes"), (s) => {
         for (const o of S.ordenes) S.vistas.set(o.id, Math.max(S.vistas.get(o.id) || 0, 0) || o.version);
-        S.ordenes = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.activa).sort((a, b) => b.actualizado - a.actualizado);
+        S.ordenes = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.activa).sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
         const o = S.orden && S.ordenes.find((x) => x.id === S.orden.id);
         if (o && o.version > S.orden.version && !S.corriendo && $("texto").value.trim() === S.orden.lineas.join("\n")) { S.orden = o; $("texto").value = o.lineas.join("\n"); estado("Llegó la versión " + o.version + " de «" + o.nombre + "».", C.si ? "si" : ""); }
         pintarOrdenes();
