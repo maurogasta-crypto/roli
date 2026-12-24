@@ -20,7 +20,7 @@
    Firebase puede correr antes de esa espera.
    ═══════════════════════════════════════════════════════════════════════ */
 
-export const VERSION = "init-3";
+export const VERSION = "init-4";   // init-4 (24-dic-2026): serverTimestamp, para el pedido de «Crear mi cuenta»
 const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 
 export const firebaseConfig = {
@@ -34,7 +34,7 @@ export const firebaseConfig = {
 
 export let app, auth, db;
 export let onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword;
-export let doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch;
+export let doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch, serverTimestamp;
 export let cargado = null;
 
 let _promesa = null;
@@ -58,7 +58,7 @@ export function cargarFirebase() {
     auth = mU.getAuth(app);
     ({ onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword } = mU);
     db = mF.getFirestore(app);
-    ({ doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch } = mF);
+    ({ doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, orderBy, limit, onSnapshot, where, getDocs, writeBatch, serverTimestamp } = mF);
     cargado = true;
   })();
   return _promesa;

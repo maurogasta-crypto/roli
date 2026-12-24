@@ -5,7 +5,7 @@
 //   cd pruebas/reglas && npm install && npx firebase emulators:exec --only firestore --project demo-roli "node emulador.mjs"
 import fs from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from "firebase/firestore";
+import { doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp } from "firebase/firestore";
 
 const MAURO = "uid-mauro", AGENTE = "uid-agente";
 const reglas = fs.readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8").replaceAll("TU-UID-ACA", MAURO).replaceAll("UID-DEL-AGENTE", AGENTE);
@@ -238,6 +238,17 @@ const casos = [
     await assertFails(setDoc(doc(db(AGENTE), "usuarios", "nuevo9"), { activo: true, rol: "nino", nombre: "x", kidId: "k7" }));
     await assertFails(deleteDoc(doc(db(AGENTE), "fichas", "f1"))); await assertFails(deleteDoc(doc(db(AGENTE), "guias", "fa")));
     await assertFails(addDoc(collection(db(AGENTE), "fotos"), { kidId: "k7", trabajoId: "t", tipo: "image/jpeg", datos: "data:x", uid: AGENTE, por: "C", creado: 1 }));
+  }],
+  ["v15: «Crear mi cuenta» deja UN pedido propio, con el mail de la cuenta; no da permiso, nadie lo edita y lo ve y lo borra sólo un administrador", async () => {
+    const con = (uid, email) => env.authenticatedContext(uid, email ? { email } : {}).firestore(), n = con("nueva", "ana@ejemplo.com");
+    const p = (extra = {}) => ({ nombre: "Ana", mail: "ana@ejemplo.com", creadoEn: serverTimestamp(), ...extra });
+    await assertFails(setDoc(doc(n, "solicitudes", "otra"), p())); await assertFails(setDoc(doc(n, "solicitudes", "nueva"), p({ mail: "mauro@ejemplo.com" })));
+    await assertFails(setDoc(doc(n, "solicitudes", "nueva"), p({ rol: "admin" }))); await assertFails(setDoc(doc(con("anon"), "solicitudes", "anon"), p({ mail: "" })));
+    await assertSucceeds(getDoc(doc(n, "solicitudes", "nueva"))); await assertSucceeds(setDoc(doc(n, "solicitudes", "nueva"), p())); await assertFails(updateDoc(doc(n, "solicitudes", "nueva"), { nombre: "Otra" }));
+    await assertFails(setDoc(doc(n, "usuarios", "nueva"), { activo: true, rol: "adulto", nombre: "Ana" }));
+    for (const q of ["adulto", "casa", "chico7"]) await assertFails(getDocs(collection(db(q), "solicitudes")));
+    await assertSucceeds(getDocs(collection(db(AGENTE), "solicitudes"))); await assertFails(deleteDoc(doc(db(AGENTE), "solicitudes", "nueva")));
+    await assertSucceeds(getDocs(collection(db("mama"), "solicitudes"))); await assertSucceeds(setDoc(doc(db("mama"), "usuarios", "nueva"), { activo: true, rol: "adulto", nombre: "Ana" })); await assertSucceeds(deleteDoc(doc(db("mama"), "solicitudes", "nueva")));
   }],
   ["sólo Mauro borra", async () => { await assertFails(deleteDoc(doc(db("adulto"), "trabajos", "t1"))); await assertSucceeds(deleteDoc(doc(db(MAURO), "trabajos", "t1"))); }],
   ["una colección inventada está cerrada", () => assertFails(getDocs(collection(db(MAURO), "inventada")))],

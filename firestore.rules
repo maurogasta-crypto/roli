@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firestore.rules — Reglas de la base de la plataforma «Escuela en casa» con Roli
-// (proyecto `roli-467a4`). Versión v14 (22-dic-2026: el MANDO de Roli —`mandoOrdenes`, las listas de órdenes que se corrigen sin recargar el robot, y `mandoPruebas`, lo que se probó y si funcionó—; nada más cambia); v13 (8-dic-2026: la CLASE DE MÚSICA que llega de BandoMaps —`trabajos` de tipo `musica` con su detalle en `musica`, que crea el chico con su cuenta—; nada más cambia); v12 (8-dic-2026: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos); v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
+// (proyecto `roli-467a4`). Versión v15 (24-dic-2026: `solicitudes` —el pedido de acceso que deja quien toca «Crear mi cuenta»; un administrador lo aprueba sin copiar códigos—; nada más cambia); v14 (22-dic-2026: el MANDO de Roli —`mandoOrdenes`, las listas de órdenes que se corrigen sin recargar el robot, y `mandoPruebas`, lo que se probó y si funcionó—; nada más cambia); v13 (8-dic-2026: la CLASE DE MÚSICA que llega de BandoMaps —`trabajos` de tipo `musica` con su detalle en `musica`, que crea el chico con su cuenta—; nada más cambia); v12 (8-dic-2026: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos); v11 (8-dic-2026: el agente EDITA los contenidos como un adulto, a pedido en el chat —`edita()`—; no da permisos, no borra y no toca trabajos, fotos ni evaluaciones); v10 (8-dic-2026: `sellos` —los SELLOS DE TIEMPO de las evidencias: la lista de huellas de cada día sellada por una autoridad RFC 3161 y por OpenTimestamps; la crea sólo el agente, nadie la edita salvo el anclaje en Bitcoin, nadie la borra—); v9 (7-dic-2026: un pedido de ficha puede ser del área «Música y arte», `art`; nada más cambia); v8 (7-dic-2026: `fundamentos` —el porqué pedagógico de cada ficha, sólo para adultos—, `contenidoVersiones` y el agente que EDITA ficha, guía y fundamentos cuando Mauro se lo pide); v7 (7-dic-2026: `guias` —la guía completa de cada ficha, con sus fotos—); v6 (7-dic-2026: `pedidosFichas` —los pedidos de ficha que se hacen desde Timón, con sus adjuntos—; el agente sólo los marca como listos); v5 (5-dic-2026: las misiones de «Roli va a la escuela» pasan a la base —`referencia`,
 // `orden`— y el agente siembra las que faltan; MÁS DE UN ADMINISTRADOR —Mauro: «Agrega a … como madre … con todos los
 // privilegios de administrador»—; el agente puede completar SUS fichas mientras siguen en revisión; y la SESIÓN DE LA
 // CASA —rol `casa`, como en Casa de Puntos: una cuenta por aparato y el chico se elige en pantalla—; v4 el mismo día: el programa completo vive en la base, el agente puede
@@ -57,7 +57,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v14-46e01954" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v15-fe8d6803" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function esMauro()  { return request.auth != null && request.auth.uid == "TU-UID-ACA"; }
@@ -86,6 +86,20 @@ service cloud.firestore {
     function esDe(kid)  { return (esNino() && ficha().kidId == kid) || esCasa(); }
     function ahora()    { return request.resource.data.creado is number; }
     function fecha(f)   { return f is string && f.size() == 10; }
+
+    // ── EL PEDIDO DE ACCESO (24-dic-2026, «Crear mi cuenta»; `alta.js` de datos). La persona crea SU cuenta y deja su pedido:
+    //    nombre, mail (el de la cuenta, no uno tipeado) y cuándo. NO da permiso: la ficha la sigue escribiendo sólo un
+    //    administrador, que después borra el pedido. Nadie lo edita. Una sesión anónima no tiene mail: no puede pedir.
+    match /solicitudes/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'mail', 'creadoEn'])
+        && request.auth.token.email is string && request.resource.data.mail == request.auth.token.email
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.creadoEn == request.time;
+      allow get: if request.auth != null && (request.auth.uid == uid || admin() || esAgente());
+      allow list: if admin() || esAgente();
+      allow delete: if admin();
+    }
 
     // ── Quién es quién (una ficha por persona, para toda la plataforma) ─────
     match /usuarios/{uid} {

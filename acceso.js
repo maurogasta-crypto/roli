@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    acceso.js — LA PUERTA de toda la plataforma: login, «sin ficha» y arranque.
-   Sello: acceso-3 (5-dic-2026: «Crear mi cuenta» en la puerta y más de un
+   Sello: acceso-4 (24-dic-2026: «Crear mi cuenta» pide el nombre y deja el PEDIDO en `solicitudes/`,
+   que un administrador aprueba con un toque; ya no se copia un código. La lógica es alta.js de `datos`);
+   acceso-3 (5-dic-2026: «Crear mi cuenta» en la puerta y más de un
    administrador; acceso-2 el mismo día: una sola puerta para la escuela y para Roli;
    acceso-1 el 14-nov-2026). La usan roli.html, jugar.html, padres.html y
    fichas.html: la puerta no se duplica (PROTOCOLO-DESARROLLO § 3). Toca
@@ -8,7 +10,7 @@
 
    Tener cuenta no es tener permiso: se entra con una ficha `usuarios/{uid}` con
    `activo: true`, que escribe sólo un administrador (firestore.rules). Crear la
-   cuenta desde acá NO da permiso: sólo deja ver el código para pasárselo. El ROL de la ficha
+   cuenta desde acá NO da permiso: sólo deja el pedido. El ROL de la ficha
    decide qué parte se abre:
      · admin (Mauro y quien él designe) y adulto → la escuela entera y Roli
      · colaborador            → sólo Roli (registro y juego)
@@ -17,7 +19,7 @@
 import * as I from "./firebase-init.js";
 import { esc, puedeEntrar } from "./registro.js";
 
-export const VERSION = "acceso-3";
+export const VERSION = "acceso-4";
 export { esc };
 const DATOS = "https://maurogasta-crypto.github.io/datos/";
 let _errores = null;
@@ -44,36 +46,59 @@ export const salir = () => I.signOut(I.auth);
  *  `alSalir()` se llama cuando se cierra la sesión (para soltar escuchas). */
 export async function abrir(v, listo, alSalir = () => {}) {
   const $ = (id) => v.querySelector("#" + id);
-  let user = null;
-  const login = (msj) => {
+  let user = null, alta = false, pedido = "", dejarFicha = null;
+  const soltar = () => { if (dejarFicha) { dejarFicha(); dejarFicha = null; } };
+  const login = (msj, tipo = "mal") => {
+    const antes = { m: ($("m") || {}).value || "", n: ($("n") || {}).value || "" };
     alSalir(); ctx.user = null; ctx.persona = null; v.hidden = false;
-    v.innerHTML = '<div class="tarj login"><h2>Entrar</h2><form id="f"><label for="m">Mail</label><input id="m" type="email" autocomplete="username" required>'
-      + '<label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password" required>'
-      + '<button class="p pri" type="submit">Entrar</button><button type="button" id="olvide">Olvidé la contraseña</button><button type="button" id="nueva">Crear mi cuenta</button></form>'
-      + (msj ? '<div class="msj aviso mal">' + esc(msj) + "</div>" : "") + "</div>";
-    $("f").onsubmit = async (ev) => { ev.preventDefault(); try { await I.signInWithEmailAndPassword(I.auth, $("m").value.trim(), $("c").value); } catch (e) { login(explicar(e)); } };
-    $("nueva").onclick = async () => {   // crear la cuenta no da permiso: después un administrador activa la ficha
-      const m = $("m").value.trim(), c = $("c").value; if (!m || c.length < 6) return aviso(v, "Escribí tu mail y una contraseña de al menos 6 letras, y volvé a tocar «Crear mi cuenta».");
-      try { await I.createUserWithEmailAndPassword(I.auth, m, c); } catch (e) { login(explicar(e)); }
+    v.innerHTML = '<div class="tarj login"><h2>' + (alta ? "Crear mi cuenta" : "Entrar") + '</h2><form id="f">'
+      + (alta ? '<label for="n">Tu nombre</label><input id="n" autocomplete="name" maxlength="60" required>' : "")
+      + '<label for="m">Mail</label><input id="m" type="email" autocomplete="username" required>'
+      + '<label for="c">Contraseña' + (alta ? " (6 letras o más)" : "") + '</label><input id="c" type="password" autocomplete="' + (alta ? "new-password" : "current-password") + '" required>'
+      + '<button class="p pri" type="submit">' + (alta ? "Crear mi cuenta" : "Entrar") + '</button><button type="button" id="olvide">Olvidé la contraseña</button><button type="button" id="nueva">' + (alta ? "Ya tengo cuenta" : "Crear mi cuenta") + '</button></form>'
+      + (alta ? '<p class="gris mut">Después un administrador (papá o mamá) te da permiso.</p>' : "")
+      + (msj ? '<div class="msj aviso ' + tipo + '">' + esc(msj) + "</div>" : "") + "</div>";
+    $("m").value = antes.m; if ($("n")) $("n").value = antes.n;
+    $("f").onsubmit = async (ev) => {
+      ev.preventDefault(); const mail = $("m").value.trim(), clave = $("c").value, b = ev.submitter || $("f").querySelector(".pri");
+      if (!alta) { try { await I.signInWithEmailAndPassword(I.auth, mail, clave); } catch (e) { login(explicar(e)); } return; }
+      b.disabled = true;
+      try {   // crear la cuenta no da permiso: queda el pedido y un administrador activa la ficha
+        const A = await import(DATOS + "alta.js"), d = { mail, clave, nombre: $("n").value }, f = A.falta(d);
+        if (f) { b.disabled = false; return aviso(v, f); }
+        const r = await A.registrar(I, d);
+        if (r.estado === "otra-clave") return login(A.TEXTOS["otra-clave"]);
+        alta = false; pedido = r.estado; await cargar();
+      } catch (e) { login(explicar(e)); }
     };
+    $("nueva").onclick = () => { alta = !alta; login(); };
     $("olvide").onclick = async () => {
       const m = $("m").value.trim(); if (!m) return aviso(v, "Escribí tu mail arriba y volvé a tocar.");
-      try { await I.sendPasswordResetEmail(I.auth, m); aviso(v, "Te mandamos un mail para cambiar la contraseña.", "ok"); } catch (e) { aviso(v, explicar(e)); }
+      try { await I.sendPasswordResetEmail(I.auth, m); aviso(v, "Si ese mail tiene cuenta, te llega un correo para elegir la contraseña. Mirá también en no deseado.", "ok"); } catch (e) { aviso(v, explicar(e)); }
     };
   };
-  const sinFicha = () => {
+  const sinFicha = async (apagada) => {
     alSalir(); v.hidden = false;
-    v.innerHTML = '<div class="tarj login"><h2>Tu cuenta todavía no tiene permiso</h2><p>Entraste como <b>' + esc(user.email) + '</b>. Tener cuenta no alcanza: un administrador (papá o mamá) tiene que activar tu ficha en «Chicos y accesos». Pasale este código:</p>'
-      + '<p><code>' + esc(user.uid) + '</code></p><p class="gris mut">(Si sos Mauro, podés crear tu ficha de administrador acá abajo.)</p>'
-      + '<button id="mia">Crear mi ficha de administrador</button><button id="salir">Salir</button></div>';
+    if (!apagada && !pedido) { try { if ((await I.getDoc(I.doc(I.db, "solicitudes", user.uid))).exists()) pedido = "pedido"; } catch (e) { /* sin las reglas v15 no hay pedidos */ } }
+    if (!user) return;
+    v.innerHTML = '<div class="tarj login"><h2>' + (apagada ? "Tu cuenta está desactivada" : pedido === "pedido" ? "Tu cuenta ya está" : "Tu cuenta todavía no tiene permiso") + '</h2><p>Entraste como <b>' + esc(user.email) + "</b>. "
+      + (apagada ? "Hablá con un administrador (papá o mamá).</p>"
+        : pedido === "pedido" ? "Falta que un administrador (papá o mamá) te dé permiso. Cuando lo haga, esta pantalla se abre sola.</p>"
+        : pedido === "sin-pedido" ? "El pedido no se pudo guardar: pasale este código a un administrador (padres → Chicos y accesos).</p><p><code>" + esc(user.uid) + "</code></p>"
+        : 'Falta pedirle permiso a un administrador (papá o mamá).</p><button class="pri" id="pedir">Pedir permiso</button>')
+      + '<p class="gris mut">(Si sos Mauro, podés crear tu ficha de administrador acá abajo.)</p><button id="mia">Crear mi ficha de administrador</button><button id="salir">Salir</button></div>';
     $("salir").onclick = () => I.signOut(I.auth);
+    if ($("pedir")) $("pedir").onclick = async () => { try { const A = await import(DATOS + "alta.js"); pedido = await A.pedir(I, user, ""); sinFicha(); } catch (e) { aviso(v, explicar(e)); } };
     $("mia").onclick = async () => { try { await I.setDoc(I.doc(I.db, "usuarios", user.uid), { activo: true, rol: "admin", nombre: "Mauro" }); await cargar(); } catch (e) { aviso(v, explicar(e)); } };
+    // apenas le dan permiso, entra sola (una escucha de SU ficha, que se suelta al entrar o al salir)
+    if (!dejarFicha) dejarFicha = I.onSnapshot(I.doc(I.db, "usuarios", user.uid), (s) => { if (s.exists() && puedeEntrar(s.data())) cargar(); }, () => {});
   };
   const cargar = async () => {
     let ficha = null;
     try { const s = await I.getDoc(I.doc(I.db, "usuarios", user.uid)); ficha = s.exists() ? s.data() : null; } catch (e) { ficha = null; }
-    if (puedeEntrar(ficha)) { ctx.user = user; ctx.persona = ficha; listo({ user, ficha }); } else sinFicha();
+    if (!user) return;
+    if (puedeEntrar(ficha)) { soltar(); ctx.user = user; ctx.persona = ficha; listo({ user, ficha }); } else sinFicha(!!ficha);
   };
   try { await I.cargarFirebase(); } catch (e) { v.innerHTML = '<div class="msj aviso mal">' + esc(explicar(e)) + "</div>"; return; }
-  I.onAuthStateChanged(I.auth, (u) => { user = u; if (!u) login(); else cargar(); });
+  I.onAuthStateChanged(I.auth, (u) => { user = u; soltar(); if (!u) { pedido = ""; login(); } else cargar(); });
 }

@@ -19,11 +19,11 @@
 import * as E from "./educacion.js";
 import { firebaseConfig } from "./firebase-init.js";
 
-export const VERSION = "conector-1.9";   // 1.9 (8-dic-2026): la clase de música también con UNA sesión compartida (la cuenta de la casa, o la de un adulto): `miChico(kidId)` y `registrarClase({ kidId })`, el chico se elige; 1.8 (8-dic-2026): BandoMaps manda la CLASE DE MÚSICA (`OFRECE.musica`: `miChico`, `musicaDeHoy`, `registrarClase`, `modalidades`), con la cuenta del chico; 1.7 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
+export const VERSION = "conector-1.10";   // 1.10 (24-dic-2026): «Crear mi cuenta»: `registrar` y `olvide`, y `estado` distingue la cuenta que espera permiso (`cb(null, { espera: true, mail })`) y avisa solo cuando se lo dan; 1.9 (8-dic-2026): la clase de música también con UNA sesión compartida (la cuenta de la casa, o la de un adulto): `miChico(kidId)` y `registrarClase({ kidId })`, el chico se elige; 1.8 (8-dic-2026): BandoMaps manda la CLASE DE MÚSICA (`OFRECE.musica`: `miChico`, `musicaDeHoy`, `registrarClase`, `modalidades`), con la cuenta del chico; 1.7 1.7 (7-dic-2026): las áreas (`areas`) salen del contrato, para que Timón no las copie (se sumó «Música y arte»); 1.6 (7-dic-2026): lo hecho y lo que falta revisar (`hecha`, `porRevisar`), para que Timón lo ponga en el día del adulto a cargo;   // 1.1 (7-dic-2026): los pedidos de ficha; 1.2 (7-dic-2026): editar la ficha y su guía completa (`abrirFicha`, `guardarFicha`, `guardarGuia`, `subirImagen`)
 export const OFRECE = Object.freeze({
   // 1.8: lo que usa BandoMaps (la app de música), con la cuenta del CHICO (rol nino): sólo crea su clase como un `trabajo` de tipo `musica`.
-  musica: Object.freeze(["estado", "entrar", "salir", "miChico", "musicaDeHoy", "registrarClase", "modalidades"]),
-  base: Object.freeze(["estado", "entrar", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha", "areas"]),
+  musica: Object.freeze(["estado", "entrar", "registrar", "olvide", "salir", "miChico", "musicaDeHoy", "registrarClase", "modalidades"]),
+  base: Object.freeze(["estado", "entrar", "registrar", "olvide", "salir", "escuchar", "aprobar", "archivar", "programar", "quitar", "pedirFicha", "descartarPedido", "limites", "abrirFicha", "guardarFicha", "guardarGuia", "subirImagen", "limitesGuia", "guardarFundamentos", "limitesFundamentos", "usoDeFicha", "areas"]),
 });
 export const PUNTOS_POR_FICHA = 2;   // lo que suma una ficha hecha: el mismo número que padres.js al programar
 
@@ -127,9 +127,31 @@ export async function cargar({ sdk } = {}) {
       const r = await fs.addDoc(fs.collection(db, "trabajos"), t);
       return r.id;
     },
-    /** Avisa si hay una sesión de la escuela (`{ mail }`) o no (`null`). Devuelve con qué dejar de escuchar. */
-    estado: (cb) => au.onAuthStateChanged(auth, (u) => cb(u ? { mail: u.email || "" } : null)),
+    /** Avisa si hay una sesión de la escuela CON PERMISO (`cb({ mail })`) o no (`cb(null)`). Una cuenta creada que espera permiso: `cb(null, { espera: true, mail })`;
+     *  cuando se lo dan avisa solo. Sin señal vale la sesión, como siempre. Devuelve con qué dejar de escuchar. */
+    estado(cb) {
+      let dejar = null, ultimo;
+      const dar = (clave, ...a) => { if (clave !== ultimo) { ultimo = clave; cb(...a); } };
+      const soltar = () => { if (dejar) { dejar(); dejar = null; } };
+      const fin = au.onAuthStateChanged(auth, (u) => {
+        soltar(); ultimo = undefined;
+        if (!u) return dar("no", null);
+        const mail = u.email || "";
+        dejar = fs.onSnapshot(fs.doc(db, "usuarios", u.uid), (s) => {
+          if ((s.exists() && s.data().activo === true) || (!s.exists() && s.metadata.fromCache)) dar("si", { mail });
+          else dar("espera", null, { espera: true, mail });
+        }, () => dar("si", { mail }));
+      });
+      return () => { soltar(); fin(); };
+    },
     entrar: (mail, clave) => au.signInWithEmailAndPassword(auth, mail, clave),
+    /** «Crear mi cuenta» (alta.js de `datos`): crea la cuenta y deja el pedido; el permiso lo da un administrador. Devuelve { estado, texto }. */
+    async registrar(mail, clave, nombre) {
+      const A = await import("https://maurogasta-crypto.github.io/datos/alta.js");
+      const r = await A.registrar(Object.assign({ auth, db }, au, fs), { mail, clave, nombre });
+      return { estado: r.estado, texto: A.decir(r) };
+    },
+    olvide: (mail) => au.sendPasswordResetEmail(auth, mail),
     salir: () => au.signOut(auth),
     /** Escucha las fichas, los chicos y lo programado, y entrega el `resumen` cada vez que algo cambia. */
     escuchar(cb, hoyFn, alFallar = () => {}) {
