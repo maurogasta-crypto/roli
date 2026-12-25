@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-7 (25-dic-2026: en un iPad dice con qué abrirla).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-8 (25-dic-2026: Bluefy en el iPad; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-7";
+export const VERSION = "mando-8";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = 0xffe0, FFE1 = 0xffe1;
@@ -37,8 +37,9 @@ async function conectar() {
   if (!navigator.bluetooth && (/iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return estado("En el iPad, ni Safari ni Chrome pueden usar el Bluetooth. Abrila con la app Casa de Puntos para iPad o con Bluefy (gratis en la App Store).", "mal");
   if (!navigator.bluetooth) return estado("Este navegador no puede usar el Bluetooth. En el teléfono, abrila en Chrome o en la app Casa de Puntos; en la laptop, con la app «Escuela y Puntos».", "mal");
   try {
-    estado("Elegí «HC-06» en la lista.");
-    C.disp = await navigator.bluetooth.requestDevice({ filters: [{ services: [FFE0] }, { namePrefix: "HC-0" }, { namePrefix: "HM" }, { namePrefix: "BT0" }, { namePrefix: "JDY" }, { namePrefix: "Roli" }], optionalServices: [FFE0] });
+    estado("Elegí «HC-06» en la lista."); C.disp = null;
+    C.disp = await navigator.bluetooth.requestDevice(C.todos ? { acceptAllDevices: true, optionalServices: [FFE0] } : { filters: [{ services: [FFE0] }, { namePrefix: "HC-0" }, { namePrefix: "HM" }, { namePrefix: "BT0" }, { namePrefix: "JDY" }, { namePrefix: "Roli" }], optionalServices: [FFE0] });
+    C.todos = false;
     C.disp.ongattserverdisconnected = () => corto("Se cortó la conexión con Roli. Tocá «Conectar».");
     estado("Conectando…");
     const g = await C.disp.gatt.connect(), s = await g.getPrimaryService(FFE0); C.car = await s.getCharacteristic(FFE1);
@@ -47,7 +48,10 @@ async function conectar() {
     listo();
   } catch (e) {
     if (C.disp && C.disp.gatt.connected) C.disp.gatt.disconnect();
-    estado(e && e.name === "NotFoundError" ? "No elegiste ninguno. Si no aparece: ¿está prendido? ¿La laptop está desconectada de Roli?" : "No me pude conectar. Apagá y prendé a Roli, y probá de nuevo. (" + ((e && e.message) || e) + ")", "mal");
+    // Bluefy (iPad) no dice «NotFoundError»: cuando se cierra la lista sin elegir, o el Bluetooth está apagado, contesta un 2 pelado.
+    const ninguno = !C.disp && ((e && e.name === "NotFoundError") || /^2$/.test(String((e && e.message) || e)));
+    if (ninguno) C.todos = true;   // el próximo intento no filtra: Roli puede aparecer con otro nombre
+    estado(ninguno ? "No elegiste ninguno. ¿Está prendido Roli, y el teléfono y la laptop desconectados de él? ¿Está activado el Bluetooth? Tocá «Conectar» otra vez: ahora la lista muestra todos los aparatos; elegí «HC-06»." : "No me pude conectar. Apagá y prendé a Roli, y probá de nuevo. (" + ((e && e.message) || e) + ")", "mal");
   }
 }
 function enviar(linea) {
