@@ -98,9 +98,13 @@ int main() {
 
   printf("\n### la bocina\n");
   pitidosLow = 0; cap.clear(); feed("bocina"); run(400);
-  CHECK(pitidosLow > 300 && contiene("ok bocina"), "bocina: un pitido de 200 ms (onda de 2 kHz)");
+  CHECK(pitidosLow > 500 && pitidosLow < 580 && contiene("ok bocina"), "bocina: un pitido de 200 ms en su nota (2700 Hz)");
+  pitidosLow = 0; feed("bocina 600 0"); run(700); CHECK(pitidosLow == 1 && tono == 54, "bocina 600 0: un solo sonido seguido, y no cambia la nota guardada");
+  pitidosLow = 0; feed("bocina 600 4000"); run(700); CHECK(pitidosLow == 2400 && tono == 54, "bocina 600 4000: la prueba en 4000 Hz");
+  cap.clear(); feed("bocina tono 2300"); run(700); tono = 1; setup(); CHECK(contiene("bocina en 2300") && tono == 46, "bocina tono 2300: la guarda y la recuerda al prender");
+  feed("bocina tono 0"); run(700); tono = 1; setup(); CHECK(tono == 0, "bocina tono 0: seguido, tambien queda guardado"); feed("bocina tono 2700"); run(700);
   pitidosLow = 0; feed("bocina 5000"); run(1500);
-  CHECK(pitidosLow > 1500 && pitidosLow < 2200, "bocina: el maximo es 1 segundo");
+  CHECK(pitidosLow == 2700, "bocina: el maximo es 1 segundo");
   ticsIzq = 0; ticsDer = 0;
   cap.clear(); feed("ruedas oir"); run(50);
   CHECK(contiene("corto = izquierda") && oirRuedas, "ruedas oir enciende la bocina de las vueltas");
@@ -115,11 +119,27 @@ int main() {
   CHECK(!oirRuedas && contiene("apagada"), "ruedas oir otra vez la apaga");
   ticsIzq = 0; ticsDer = 0;
 
+  printf("\n### manejar con el joystick\n");
+  { long g = distSim; auto linea = [](const char* x) { cap.clear(); feed(x); run(10); };
+    detener(); umbral = 20; distSim = 100; linea("manejar 110 60");
+    CHECK(mov == 'M' && contiene("m 100") && !contiene("!") && pins[5] == kickVel && pins[9] == kickVel, "manejar: arranca con empujon y contesta los cm");
+    run(200); CHECK(pins[5] == 110 && pins[9] == 60 * velDer / velIzq && !pins[6] && !pins[10], "despues, cada rueda con su fuerza: hace una curva");
+    run(350); linea("manejar 100 100"); run(500); CHECK(mov == 'M', "repetida antes de 0,7 s, sigue sin cortes");
+    run(300); CHECK(mov == 'S' && !pins[5] && !pins[9], "si dejan de llegar ordenes, frena sola a los 0,7 s");
+    linea("manejar 100 -100"); run(200); CHECK(pins[5] == 100 && pins[10] > 80 && !pins[6] && !pins[9], "gira en el lugar");
+    distSim = 10; run(300); CHECK(mov == 'M', "girando en el lugar, una pared cerca no la frena");
+    linea("manejar 100 80"); CHECK(mov == 'S' && contiene("m 10 !"), "hacia una pared no avanza y lo dice");
+    linea("manejar -100 -80"); CHECK(mov == 'S' && contiene("m 10 !"), "para atras mira con el sensor de atras");
+    distSim = 100; linea("manejar 100 80"); run(100); distSim = 12; run(100); CHECK(mov == 'S' && contiene("OBSTACULO a 12"), "andando, frena ante una pared aunque no llegue otra orden");
+    distSim = 100; linea("manejar 100 80"); linea("parar"); CHECK(mov == 'S' && contiene("ok parar"), "parar la frena");
+    linea("manejar 999 -999"); run(200); CHECK(pins[5] == 255 && pins[10] <= 255, "la fuerza tiene tope"); linea("manejar"); CHECK(mov == 'S', "sin numeros, frena");
+    feed("programa"); feed("manejar 90 90"); feed("fin"); feed("ejecutar"); run(1500); CHECK(mov == 'S', "adentro de un programa no hace nada"); distSim = g; umbral = 0; }
+
   printf("\n### al llegar suena la bocina; si no llega, tres cortitos\n");
   pitidosLow = 0; cap.clear(); feed("avanzar 20"); run(3000);
-  CHECK(contiene("llegue: 20 cm") && pitidosLow > 250 && pitidosLow < 400, "al llegar, un pitido (150 ms)");
+  CHECK(contiene("llegue: 20 cm") && pitidosLow == 405, "al llegar, un pitido (150 ms)");
   cadaMsI = 0; cadaMsD = 0; pitidosLow = 0; cap.clear(); feed("avanzar 20"); run(22000);
-  CHECK(contiene("no llegue") && pitidosLow > 300 && pitidosLow < 450, "si no llega, tres pitidos cortos (60 ms cada uno)");
+  CHECK(contiene("no llegue") && pitidosLow == 486, "si no llega, tres pitidos cortos (60 ms cada uno)");
   cadaMsI = cadaMsD = 10; ticsIzq = 0; ticsDer = 0;
 
   printf("\n### los limites\n");

@@ -1,4 +1,4 @@
-/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-2 (23-dic-2026). */
+/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-3 (25-dic-2026: la palanca). */
 .mando .estado{margin:0;padding:10px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--line);font-weight:800;color:var(--muted)}
 .mando .estado.si{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .mando .estado.mal{border-color:var(--danger);color:var(--danger)}
@@ -20,11 +20,31 @@
 .mando .prep button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mando .prep .res{font-weight:800;color:var(--ok)}.mando .prep .res.mal{color:var(--danger)}
 .mando .burbuja{margin:0;background:var(--ok-soft);border-radius:16px;padding:10px 14px;font-weight:800;text-align:center}
-.mando .cruz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". ar ." "iz pa de" ". ab .";gap:10px;max-width:360px;width:100%;margin:0 auto}
-.mando .cruz button{aspect-ratio:1;border:2px solid var(--line);border-radius:24px;background:var(--bg);font-size:2rem;font-weight:800;color:var(--accent);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mando .cruz button.on{background:var(--accent);color:var(--accent-ink)}
-.mando .cruz .ar{grid-area:ar}.mando .cruz .iz{grid-area:iz}.mando .cruz .de{grid-area:de}.mando .cruz .ab{grid-area:ab}
-.mando .cruz .pa{grid-area:pa;background:var(--danger);border-color:var(--danger);color:#fff;font-size:1.05rem;font-family:var(--font-display)}
+.mando .cabina{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;align-items:center}
+.mando .ojos{display:flex;flex-direction:column;gap:8px}
+.mando #radar{width:100%;max-width:340px;margin:0 auto;display:block}
+.mando #radar .fondo{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.mando #radar .lejos{fill:var(--ok)}.mando #radar .medio{fill:var(--coin)}.mando #radar .cerca{fill:var(--danger)}
+.mando #radar .yo{fill:var(--accent)}
+.mando #radar text{font-family:var(--font-display);font-weight:700;font-size:19px;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.mando .datos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.mando .datos div{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:6px 10px;text-align:center}
+.mando .datos dt{color:var(--muted);font-weight:700;font-size:.85rem}
+.mando .datos dd{margin:0;font-family:var(--font-display);font-weight:700;font-size:1.2rem;white-space:nowrap}
+.mando .datos .cerca{border-color:var(--danger)}.mando .datos .cerca dd{color:var(--danger)}
+.mando .palanca{position:relative;width:min(100%,270px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle,transparent 0 17%,var(--line) 17% 17.8%,transparent 17.8%),var(--bg);border:4px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.mando .palanca.on{border-color:var(--accent);cursor:grabbing}.mando .palanca.freno{border-color:var(--danger)}
+.mando .palanca:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.mando .bola{position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:var(--accent);box-shadow:var(--shadow);pointer-events:none;transition:transform .12s}
+.mando .on .bola{transition:none}
+@media (prefers-reduced-motion:reduce){.mando .bola{transition:none}}
+.mando .aviso{margin:0;text-align:center;font-weight:800;min-height:1.4em}.mando .aviso.mal{color:var(--danger)}
+.mando .marchas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mando .marchas button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 4px;font-weight:800;min-height:46px}
+.mando .marchas button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.mando .grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mando .grandes button{border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:12px 6px;min-height:60px;font-family:var(--font-display);font-weight:700;font-size:1.05rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mando .grandes .pa{grid-column:1/-1;background:var(--danger);border-color:var(--danger);color:#fff;font-size:1.2rem}
 .mando .rapidas,.mando .chips{display:flex;flex-wrap:wrap;gap:8px}
 .mando .rapidas button,.mando .chips button{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font-weight:800;min-height:44px}
 .mando .chips button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}

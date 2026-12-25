@@ -24,6 +24,7 @@
    rumbo | rumbo 1 | rumbo 0    (ir recto: los encoders comparan las dos ruedas y el robot se corrige solo)
    calibrar guardar             (lo deja en la memoria del robot, sobrevive al apagado)
    calibrar exportar            (imprime una lista de texto para llevar al chat)
+   bocina tono 2700             (la nota en que la bocina suena mas fuerte; 0 = seguido. Queda guardada sola)
    calibrar cero                (vuelve a los valores de fabrica, el "cero")
 
   Escribir las ordenes SIN tildes y sin importar mayusculas/minusculas.
@@ -67,9 +68,7 @@ struct Linea;                    // aviso para el IDE de Arduino: sus prototipos
 const bool INVERTIR_IZQ = false;
 const bool INVERTIR_DER = false;
 
-#if NIVEL >= 3
-#include <EEPROM.h>                // la calibracion se puede guardar en el robot
-#endif
+#include <EEPROM.h>                // la calibracion y la nota de la bocina se guardan en el robot
 
 // ---------- Pines ----------
 SoftwareSerial miBT(11, 12);       // 11 = RX (recibe), 12 = TX (envia)
@@ -161,12 +160,20 @@ bool probandoRuedas = false, rumboAntes = true;
 bool medidas() { return mmIzq100 > 0 && mmDer100 > 0; }
 #endif
 
-// Un pitido que suena igual con zumbador activo o pasivo: una onda cuadrada de 2 kHz.
+// La nota de la bocina (25-dic-2026, Mauro: «hacerla sonar lo mas fuerte posible»): cada zumbador tiene UNA nota en la que suena fuerte.
+// 0 = seguido (los "activos", que suenan solos: hacerlos vibrar les saca la mitad de la fuerza); si no, de a 50 Hz (54 = 2700 Hz, lo comun
+// en los "pasivos"). Se busca de oido con "bocina 600 2700" y se guarda con "bocina tono 2700" (direcciones 36 y 37 de la memoria).
+byte tono = 54;
+const byte TONO_DIR = 36;
 void pitido(unsigned int ms) {
   if (!HAY_ZUMBADOR) return;
-  for (unsigned long i = 0; i < (unsigned long)ms * 2; i++) {
-    digitalWrite(ZUMBADOR, LOW);  delayMicroseconds(250);
-    digitalWrite(ZUMBADOR, HIGH); delayMicroseconds(250);
+  if (!tono) { digitalWrite(ZUMBADOR, LOW); delay(ms); }
+  else {
+    unsigned int media = 10000U / tono;                      // media onda, en us
+    for (unsigned int i = (unsigned long)ms * tono / 20; i; i--) {
+      digitalWrite(ZUMBADOR, LOW);  delayMicroseconds(media - 5);   // 5: lo que tarda digitalWrite
+      digitalWrite(ZUMBADOR, HIGH); delayMicroseconds(media - 5);
+    }
   }
   digitalWrite(ZUMBADOR, HIGH);    // HIGH = callado
 }
@@ -205,7 +212,8 @@ void ok(const char* palabra) {
 //  NIVEL 2: MOTORES
 // ===========================================================
 #if NIVEL >= 2
-char mov = 'S';                    // S=parado F=adelante B=atras L=izquierda R=derecha
+char mov = 'S';                    // S=parado F=adelante B=atras L=izquierda R=derecha M=manejar (cada rueda con su fuerza)
+int manIzq = 0, manDer = 0, manVa = 0;   // manejar: fuerza de cada rueda (de -255 a 255) y para donde va (+ adelante, - atras, 0 gira en el lugar)
 unsigned long movInicio = 0, movFin = 0;
 
 // ---------------------------------------------------------------------------
@@ -271,23 +279,27 @@ void rueda(bool izquierda, int v) {
 #endif
 }
 
+int empujon(int v) { return !v || abs(v) >= kickVel ? v : v > 0 ? kickVel : -kickVel; }
+
 void aplicarMotores() {
   int vi = velIzq, vd = velDer;
   bool recto = (mov == 'F' || mov == 'B');
   if (kickHasta && mov != 'S') {                     // arranque desde cero: empujon, en cualquier sentido
     int mx = (vi > vd) ? vi : vd;
-    if (mx > 0 && mx < kickVel) { vi = (long)vi * kickVel / mx; vd = (long)vd * kickVel / mx; }
+    if (mov == 'M') { vi = empujon(manIzq); vd = empujon(manDer); }
+    else if (mx > 0 && mx < kickVel) { vi = (long)vi * kickVel / mx; vd = (long)vd * kickVel / mx; }
   } else if (recto && enderFase == 1) {              // golpe del enderezado: una rueda fuerte, la otra suelta
     if (enderK % 2 == 0) { vi = enderFuerza; vd = 0; } else { vi = 0; vd = enderFuerza; }
   } else if (zigzagOn && recto && !enderFase) {      // zigzag y golpes de potencia
     vi += zigSigno * zigDelta; vd -= zigSigno * zigDelta;
     if (pulsoHasta) { vi += zigPulso; vd += zigPulso; }
     vi = constrain(vi, 60, 255); vd = constrain(vd, 60, 255);
-  }
+  } else if (mov == 'M') { vi = manIzq; vd = manDer; }
 #if NIVEL >= 3
   if (rumboOn && recto && !kickHasta && !enderFase && trim) { vi = constrain(vi + trim, 60, 255); vd = constrain(vd - trim, 60, 255); }
 #endif
   switch (mov) {
+    case 'M':
     case 'F': rueda(true,  vi); rueda(false,  vd); break;
     case 'B': rueda(true, -vi); rueda(false, -vd); break;
     case 'L': rueda(true, -vi); rueda(false,  vd); break;
@@ -490,8 +502,9 @@ void servoRapido(int ang) {          // unos 0,18 s, suficiente para saltos de 2
 // Si va hacia adelante y hay algo cerca: frena.
 void tickProteccion() {
   if (umbral == 0) return;
-  bool atras = (mov == 'B');
-  if (mov != 'F' && !(atras && HAY_SENSOR_TRASERO)) return;
+  int suma = (mov == 'M') ? manVa : 0;
+  bool atras = (mov == 'B') || suma < 0;
+  if (mov != 'F' && suma <= 0 && !(atras && HAY_SENSOR_TRASERO)) return;
   if (explorando && !atras) return;     // explorar vigila el frente por su cuenta (barriendo)
   if (millis() - ultMedida < 60) return;
   ultMedida = millis();
@@ -566,9 +579,9 @@ void reportarBateria() {
   int pct = porcentajeCelda(total / 2.0);
   s->print(F("Bateria: ")); s->print(total, 2); s->print(F(" V  (aprox. "));
   s->print(pct); s->println(F("%)"));
-  if (total < 3.0) s->println(F("(Casi no hay tension: estan encendidas las baterias?)"));
+  if (total < 3.0) s->println(F("(Casi no hay tension: baterias prendidas?)"));
   else if (pct < 20) s->println(F("Bateria baja: hay que cargarla."));
-  s->println(F("(Medila con Roli quieto: al moverse la tension baja un poco.)"));
+  s->println(F("(Medila con Roli quieto.)"));
 }
 
 // Al arrancar: si las baterias estan bajas, avisa (texto y bocina) para cambiarlas y ponerlas a cargar.
@@ -609,7 +622,7 @@ void ayuda() {
   s->println(F("hola | info | bateria | di <texto>"));
   s->println(F("led 1 | led 0"));
   s->println(F("parpadear <veces>"));
-  s->println(F("bocina | bocina 300"));
+  s->println(F("bocina | bocina 300 | bocina tono 2700"));
 #if NIVEL >= 2
   s->println(F("adelante atras izquierda"));
   s->println(F("derecha parar"));
@@ -635,7 +648,7 @@ void ayuda() {
 #endif
 #if NIVEL >= 5
   s->println(F("distancia | distancia atras"));
-  s->println(F("escanear"));
+  s->println(F("escanear | manejar 110 80"));
   s->println(F("mirar izq|der|frente"));
   s->println(F("proteccion 20 (0=apaga)"));
 #endif
@@ -824,7 +837,7 @@ void calibrar(char* a1, char* p) {
     else {
       long a = (long)(atof(a2) * 100 + 0.5), b = (long)(atof(a3) * 100 + 0.5);
       if (a == 0 && b == 0) { mmIzq100 = 0; mmDer100 = 0; calVer(); }
-      else if (a < 100 || a > 3000 || b < 100 || b > 3000) s->println(F("ese valor esta fuera de lo permitido (de 1 a 30 mm por agujero)"));
+      else if (a < 100 || a > 3000 || b < 100 || b > 3000) s->println(F("ese valor esta fuera de lo permitido (1 a 30 mm)"));
       else { mmIzq100 = (int)a; mmDer100 = (int)b; calVer(); }
     }
   }
@@ -1035,10 +1048,14 @@ void ejecutar(char* l, bool enPrograma) {
     s->println(F("Hola! Soy Roli, el robot de Yacko y Kala."));
     s->println(F("Escribe ayuda para ver mis palabras."));
   }
-  else if (!strcmp(pal, "bocina")) {          // bocina | bocina 300: un pitido (de 20 a 1000 ms)
-    int ms = esNumero(a1) ? (int)constrain(atol(a1), 20, 1000) : 200;
-    pitido(ms);
-    ok("bocina");
+  else if (!strcmp(pal, "bocina")) {          // bocina | bocina 300: un pitido (20 a 1000 ms)
+    char* a2 = tomar(&p);                     // bocina 600 2700: la prueba en esa nota (0 = seguido) | bocina tono 2700: la guarda
+    bool guarda = a1 && !strcmp(a1, "tono");
+    byte antes = tono;
+    if (esNumero(a2)) { int hz = atoi(a2); tono = hz ? constrain(hz, 1000, 5000) / 50 : 0; }
+    pitido(esNumero(a1) ? (int)constrain(atol(a1), 20, 1000) : guarda ? 600 : 200);
+    if (guarda) { EEPROM.update(TONO_DIR, tono); EEPROM.update(TONO_DIR + 1, tono ^ 0x5A); s->print(F("bocina en ")); s->println((int)tono * 50); }
+    else { tono = antes; ok("bocina"); }
   }
   else if (!strcmp(pal, "bateria")) {
     reportarBateria();
@@ -1151,7 +1168,7 @@ void ejecutar(char* l, bool enPrograma) {
   }
   else if (!strcmp(pal, "rumbo")) {        // ir recto compensando con los encoders
     if (a1 && a1[0] == '0')      { rumboOn = false; trim = 0; aplicarMotores(); s->println(F("rumbo apagado")); }
-    else if (a1 && a1[0] == '1') { rumboOn = true; s->println(F("rumbo encendido: corrige la diferencia entre las ruedas al ir recto")); }
+    else if (a1 && a1[0] == '1') { rumboOn = true; s->println(F("rumbo encendido")); }
     else {
       s->print(rumboOn ? F("rumbo encendido") : F("rumbo apagado"));
       s->print(F(" | correccion ")); s->print(trim); s->print(F(" (+ = ayuda a la izquierda, - = ayuda a la derecha) | diferencia izq-der "));
@@ -1224,6 +1241,27 @@ void ejecutar(char* l, bool enPrograma) {
       if (d == 0) s->println(F("no veo nada (muy lejos)"));
       else { s->print(atras ? F("atras: ") : F("distancia: ")); s->print(d); s->println(F(" cm")); }
     }
+  }
+  // "manejar 110 80": el joystick de mando.html (25-dic-2026). La fuerza de cada rueda (negativa = para atras), por 0,7 s: el telefono la repite,
+  // y si se corta la conexion Roli frena solo. Contesta corto, "m 43" (cm hacia donde va, 0 = nada cerca) o "m 12 !" si freno por eso.
+  else if (!strcmp(pal, "manejar")) {
+    if (enPrograma) return;
+    char* a2 = tomar(&p);
+    int a = a1 ? constrain(atoi(a1), -255, 255) : 0, b = a2 ? constrain(atoi(a2), -255, 255) : 0;
+    int suma = a + b;
+    b = (long)b * velDer / velIzq; b = constrain(b, -255, 255);        // la rueda derecha rinde distinto: la misma compensacion de siempre
+    progEjecutando = false; explorando = false;
+    long d = (suma < 0 && HAY_SENSOR_TRASERO) ? distanciaAtrasCm() : distanciaCm();
+    ultMedida = millis();
+    bool cerca = suma && umbral > 0 && d > 0 && d < umbral && (suma > 0 || HAY_SENSOR_TRASERO);
+    if (cerca || (!a && !b)) detener();
+    else {
+      if (mov == 'M' && ((long)a * manIzq < 0 || (long)b * manDer < 0)) { detener(); delay(80); }   // da vuelta una rueda: pausa corta, como al cambiar de sentido
+      manIzq = a; manDer = b; manVa = suma;
+      if (mov != 'M') mover('M', 0.7);
+      else { movFin = millis() + 700; aplicarMotores(); }
+    }
+    s->print(F("m ")); s->print(d); s->println(cerca ? F(" !") : F(""));
   }
   else if (!strcmp(pal, "proteccion")) {
     if (esNumero(a1)) umbral = constrain(atoi(a1), 0, 100);
@@ -1327,6 +1365,7 @@ void setup() {
   miBT.begin(9600);
   pinMode(LED, OUTPUT);
   if (HAY_ZUMBADOR) { pinMode(ZUMBADOR, OUTPUT); digitalWrite(ZUMBADOR, HIGH); }
+  if ((EEPROM.read(TONO_DIR) ^ EEPROM.read(TONO_DIR + 1)) == 0x5A && EEPROM.read(TONO_DIR) <= 100) tono = EEPROM.read(TONO_DIR);
   if (HAY_ENCODERS) {
     pinMode(ENC_IZQ, INPUT); pinMode(ENC_DER, INPUT);
     attachInterrupt(digitalPinToInterrupt(ENC_IZQ), ticIzq, RISING);

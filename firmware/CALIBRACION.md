@@ -83,6 +83,9 @@ Pegá ese texto en el chat y pedile **«reajustá `roli_programa.ino` con esta c
 | `calibrar ruedas 9.3 9.4` | mm por agujero (izq der). Se guardan con `calibrar guardar` en un bloque **aparte** de la EEPROM (dirección 30); `calibrar cero` no lo borra |
 | `avanzar 50` · `retroceder 50` | cm; para al llegar con un pitido (`llegue: …`) o a los 20 s con tres pitidos cortos (`no llegue: …`) |
 | `bocina` · `bocina 300` | prueba de la bocina (20 a 1000 ms) |
+| `bocina 600 2700` | la prueba en otra nota (1000 a 5000 Hz; 0 = seguido), sin guardarla |
+| `bocina tono 2700` | deja guardada la nota en que suena más fuerte (mando.html → Preparar la busca) |
+| `manejar 110 80` | la palanca de mando.html: fuerza de cada rueda (negativa = para atrás) por 0,7 s; contesta los cm |
 
 Al **arrancar** con las baterías por debajo del 20 % avisa `!! BATERIA BAJA` (con el negro en −, el rojo en +) y la bocina suena 4 veces largas; con sólo USB no avisa. Guías: `calibrar-distancia.html` y `cargar-baterias.html`.
 

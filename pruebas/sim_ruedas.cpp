@@ -81,6 +81,6 @@ int main() {
   fuerzaI = 1.15; fuerzaD = 1.0; feed("adelante 4"); run(3500); CHECK(trim < 0 && !rumboDuda, "rumbo: con una diferencia normal sigue corrigiendo"); run(2000);
   // el pitido por vuelta, andando, no tapa el freno
   fuerzaI = fuerzaD = 1.0; feed("ruedas oir"); run(100); pins[8] = 256; pitidosLow = 0; feed("adelante 4"); run(5000);
-  CHECK(pitidosLow > 0 && pitidosLow % 20 == 0, "ruedas oir: andando suena, con pitidos cortos (10 y 40 ms)");
+  CHECK(pitidosLow > 0 && pitidosLow % 27 == 0, "ruedas oir: andando suena, con pitidos cortos (10 y 40 ms)");
   printf(fallos ? "HAY FALLAS\n" : "TODO BIEN\n"); return fallos ? 1 : 0;
 }

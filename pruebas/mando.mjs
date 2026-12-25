@@ -3,14 +3,17 @@
 import { createRequire } from "node:module"; import { spawn, execFileSync } from "node:child_process"; import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 const { chromium } = createRequire(import.meta.url)("playwright"), aca = path.dirname(new URL(import.meta.url).pathname), raiz = path.join(aca, ".."), capturas = process.argv[2];
 const bin = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "roli-")), "sim");
-execFileSync("g++", ["-w", "-fpermissive", "-I" + aca, '-DSKETCH="' + path.join(raiz, "firmware/roli_programa.ino") + '"', path.join(aca, "sim_mando.cpp"), "-o", bin]);
+const compilar = (ino, a) => execFileSync("g++", ["-w", "-fpermissive", "-I" + aca, '-DSKETCH="' + ino + '"', path.join(aca, "sim_mando.cpp"), "-o", a]);
+const ino = path.join(raiz, "firmware/roli_programa.ino"); compilar(ino, bin);
+// El programa de antes (sin «manejar»): lo que tiene un Roli que todavía no se recargó. Es el de ahora con esa palabra cambiada.
+fs.writeFileSync(bin + "-antes.ino", fs.readFileSync(ino, "utf8").replaceAll('"manejar"', '"m4nejar"').replace("| manejar 110 80", "")); compilar(bin + "-antes.ino", bin + "-antes");
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
 const srv = http.createServer((q, r) => { const f = path.join(raiz, new URL(q.url, "http://x").pathname); if (!f.startsWith(path.resolve(raiz)) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { "content-type": tipos[path.extname(f)] || "text/plain" }).end(fs.readFileSync(f)); }).listen(0);
 await new Promise((r) => srv.once("listening", r)); const url = "http://localhost:" + srv.address().port + "/mando.html";
 let mal = 0; const ok = (c, t) => { console.log((c ? "  ✓ " : "  ✖ ") + t); if (!c) mal++; }, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch();
-async function abrir(camino, velocidad, hash = "") {
-  const p = await b.newPage({ viewport: { width: 412, height: 860 } }), roli = spawn(bin, { env: { ...process.env, VELOCIDAD: String(velocidad) } }), R = { p, roli, movs: [], recibido: "", errores: [] };
+async function abrir(camino, velocidad, hash = "", programa = bin, pantalla = { width: 412, height: 860 }) {
+  const p = await b.newPage({ viewport: pantalla }), roli = spawn(programa, { env: { ...process.env, VELOCIDAD: String(velocidad) } }), R = { p, roli, movs: [], recibido: "", errores: [] };
   p.setDefaultTimeout(8000); p.on("pageerror", (e) => R.errores.push(e.message)); await p.route(/gstatic|googleapis|github\.io/, (r) => r.abort());
   await p.exposeFunction("aRoli", (t) => { R.recibido += t; roli.stdin.write(t); });
   await p.addInitScript((c) => {
@@ -47,19 +50,48 @@ async function lista(camino) {   // una lista larga, de punta a punta
   await p.click("#guardar"); ok(/cuenta de la escuela/.test(await p.textContent("#msjGuardar")), camino + ": sin cuenta, dice qué falta para guardarla");
   ok(!R.errores.length, camino + ": sin errores " + R.errores.join(" / ")); if (capturas && camino === "apk") { await p.evaluate(() => document.querySelector("#cuenta").open = false); await p.screenshot({ path: path.join(capturas, "mando.png"), fullPage: true }); } await R.cerrar();
 }
-async function flechas() {   // a velocidad real: el freno de seguridad
-  const R = await abrir("apk", 1), p = R.p; await p.click("#conectar"); await dormir(500);
-  ok(await p.isVisible("#sJugar") && !(await p.isVisible("#sOrdenes")), "abre en Jugar, con las flechas a la vista"); if (capturas) await p.screenshot({ path: path.join(capturas, "jugar.png") });
-  await p.hover("[data-mov=derecha]"); await p.mouse.down(); await dormir(1500); let m = R.movs.map((x) => x[1]).join("");
-  ok(m === "R", "apretada: gira sin cortes (" + m + ")"); const t = Date.now(); await p.mouse.up(); await dormir(500);
-  ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - t < 300, "al soltar frena en " + (R.movs.at(-1)[0] - t) + " ms");
-  await p.hover("[data-mov=atras]"); await p.mouse.down(); await dormir(600); const c = Date.now(); await p.evaluate(() => window.CasaNativa.roliEnviar = () => {}); await dormir(1500);
-  ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - c < 1000, "si se corta la conexión con la flecha apretada, Roli frena solo en " + (R.movs.at(-1)[0] - c) + " ms"); await p.mouse.up(); await R.cerrar();
+const texto = (p, id) => p.textContent(id), hasta = (p, f, a) => p.waitForFunction(f, a, { timeout: 8000 });
+async function palanca() {   // a velocidad real, con el programa nuevo
+  const R = await abrir("web", 1, "", bin, { width: 834, height: 1112 }), p = R.p; await p.click("#conectar"); await p.waitForSelector("#marchas:not([hidden])");
+  await hasta(p, () => /cm/.test(document.getElementById("radar").textContent) && /cm/.test(document.getElementById("dAtras").textContent) && /%/.test(document.getElementById("dBat").textContent)); ok(true, "palanca: quieto, muestra solo los cm de adelante y atrás y la batería");
+  ok(!/distancia/.test(await texto(p, "#consola")) && !R.movs.length, "palanca: preguntar no llena el registro ni lo mueve");
+  const c = await (await p.$("#palanca")).boundingBox(), X = c.x + c.width / 2, Y = c.y + c.height / 2, a = c.width * 0.32, ult = () => (R.recibido.match(/manejar (-?\d+) (-?\d+)\n/g) || []).at(-1).match(/-?\d+/g).map(Number);
+  await p.mouse.move(X, Y); await p.mouse.down(); await dormir(200); ok(!R.movs.length, "palanca: agarrar la bolita sin moverla no lo mueve");
+  await p.mouse.move(X, Y + a); await dormir(700); let u = ult(); ok(u[0] < 0 && u[0] === u[1] && R.movs.at(-1)[1] === "M", "palanca: para abajo, marcha atrás " + u);
+  let t = Date.now(); await p.mouse.move(X + a, Y); await dormir(250); u = ult(); ok(u[0] > 0 && u[1] === -u[0], "palanca: a la derecha, gira en el lugar " + u);
+  await p.mouse.move(X + a * 0.6, Y - a * 0.75, { steps: 6 }); await dormir(250); u = ult(); ok(u[0] > u[1] && u[1] >= 0, "palanca: en diagonal, una curva " + u); if (capturas) await p.screenshot({ path: path.join(capturas, "palanca-ipad.png") });
+  const n = (R.recibido.match(/manejar/g) || []).length; await dormir(1000); const f = (R.recibido.match(/manejar/g) || []).length - n; ok(f >= 6 && f <= 16, "palanca: " + f + " órdenes por segundo, sin amontonarse");
+  await p.mouse.move(X, Y - a); await hasta(p, () => /Frenó: hay algo a \d+ cm/.test(document.getElementById("aviso").textContent)); ok(R.movs.at(-1)[1] === "S", "palanca: hacia una pared frena y lo dice: " + await texto(p, "#aviso")); if (capturas) await p.screenshot({ path: path.join(capturas, "palanca-pared.png") });
+  await p.mouse.move(X, Y + a); await dormir(600); ok(R.movs.at(-1)[1] === "M", "palanca: y puede salir para atrás sin soltar");
+  t = Date.now(); await p.mouse.up(); await dormir(500); ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - t < 300, "palanca: al soltar frena en " + (R.movs.at(-1)[0] - t) + " ms");
+  await p.click("[data-q=bocina]"); await hasta(p, () => /Sonó/.test(document.getElementById("aviso").textContent)); await p.click("[data-q=mirar]"); await hasta(p, () => /más lugar/.test(document.getElementById("aviso").textContent)); ok((await texto(p, "#radar")).match(/cm|libre/g).length === 3, "botones: la bocina confirma y mirar llena los tres lados");
+  await p.click('[data-v="2"]'); await p.focus("#palanca"); const kt = Date.now(); await p.keyboard.down("ArrowUp"); while (ult()[0] !== 210 && Date.now() - kt < 2000) await dormir(10); await dormir(100); u = ult(); await p.keyboard.down("ArrowLeft"); await dormir(300); const w = ult(); await p.keyboard.up("ArrowLeft"); await p.keyboard.up("ArrowUp"); await dormir(400);
+  ok(u[0] === 210 && w[0] < w[1] && R.movs.at(-1)[1] === "S", "teclado: rápido " + u + ", curva " + w + " y frena");
+  await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X, Y + a); await dormir(400); const q = Date.now(); await p.evaluate(() => { window.aRoli = () => {}; }); await dormir(1300); ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - q < 900, "palanca: si se corta la conexión, frena solo en " + (R.movs.at(-1)[0] - q) + " ms"); await p.mouse.up();
+  ok(!R.errores.length, "palanca: sin errores " + R.errores.join(" / ")); await R.cerrar();
+}
+async function perdidas() {   // Roli no oye mientras habla: se pierde la mitad de lo que se le manda, también «parar»
+  const R = await abrir("web", 1), p = R.p; await p.click("#conectar"); await p.waitForSelector("#marchas:not([hidden])"); await p.evaluate(() => { const f = window.aRoli; let n = 0; window.aRoli = (t) => (/parar/.test(t) && n++ < 2 ? null : f(t)); });
+  const c = await (await p.$("#palanca")).boundingBox(), X = c.x + c.width / 2, Y = c.y + c.height / 2; await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X, Y + 90); await dormir(500); const t = Date.now(); await p.mouse.up(); await dormir(1100);
+  ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - t < 800 && /ok parar/.test(R.recibido) === false && (R.recibido.match(/parar/g) || []).length >= 1, "si «parar» se pierde dos veces, lo repite hasta que frena (" + (R.movs.at(-1)[0] - t) + " ms)"); await R.cerrar();
+}
+async function antes() {   // la misma palanca con el programa que Roli ya tenía: cuatro direcciones
+  const R = await abrir("apk", 1, "", bin + "-antes"), p = R.p; await p.click("#conectar"); await hasta(p, () => /programa de antes/.test(document.getElementById("aviso").textContent));
+  ok(await p.isHidden("#marchas") && await p.isHidden("#burbuja") || !/No se esa/.test(await texto(p, "#burbuja")), "programa de antes: lo dice, sin mensajes raros");
+  const c = await (await p.$("#palanca")).boundingBox(), X = c.x + c.width / 2, Y = c.y + c.height / 2, a = c.width * 0.32;
+  await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X + a, Y - 5); await dormir(1500); let m = R.movs.map((x) => x[1]).join(""); ok(m === "R", "programa de antes: gira sin cortes (" + m + ")");
+  await p.mouse.move(X + 5, Y + a); await dormir(900); ok(R.movs.map((x) => x[1]).join("") === "RSB" || R.movs.at(-1)[1] === "B", "programa de antes: cambia de dirección sin soltar"); ok(/cm/.test(await texto(p, "#dAtras")), "programa de antes: también muestra los cm andando"); if (capturas) await p.screenshot({ path: path.join(capturas, "palanca-celular.png"), fullPage: true });
+  const t = Date.now(); await p.mouse.up(); await dormir(500); ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - t < 350, "programa de antes: al soltar frena en " + (R.movs.at(-1)[0] - t) + " ms");
+  ok(!R.errores.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "programa de antes: sin errores y entra en el teléfono"); await R.cerrar();
+}
+async function bocina() {   // buscar la nota más fuerte y guardarla
+  const R = await abrir("web", 3, "#preparar"), p = R.p; await p.click("#conectar"); await dormir(400); await p.click("[data-a=notas]"); await hasta(p, () => /Cuál sonó/.test(document.getElementById("prep").textContent)); ok((R.recibido.match(/bocina 700/g) || []).length === 8, "bocina: suenan las ocho notas");
+  await p.click('[data-nota="0"]'); await p.waitForSelector("[data-a=nota-guardar]"); await hasta(p, () => /Elegida: la 1/.test(document.getElementById("prep").textContent)); if (capturas) await (await p.$('[data-paso=bocina]')).screenshot({ path: path.join(capturas, "bocina.png") }); await p.click("[data-a=nota-guardar]"); await hasta(p, () => /Guardada/.test(document.getElementById("prep").textContent)); ok(/bocina tono 0\n/.test(R.recibido) && await p.getAttribute('[data-paso="bocina"]', "class") === "ya", "bocina: la elegida queda guardada en el robot"); await R.cerrar();
 }
 async function frenos() {   // PARAR en cualquier momento
   const R = await abrir("web", 2, "#o=" + encodeURIComponent("girar der 360|esperar 5|girar der 360|di fin1")), p = R.p; await p.click("#conectar"); await dormir(400);
   await p.click("#ejecutar"); await p.waitForFunction(() => /paso 2/.test(document.getElementById("consola").textContent)); await p.click("#pararFijo"); await p.waitForSelector("#feedback:not([hidden])");
-  await dormir(800); ok(!R.movs.length && /fin\nparar\n/.test(R.recibido) && !/paso \d+: parar/.test(await p.textContent("#consola")), "PARAR mientras se graba: cierra la grabación y no queda «parar» como paso");
+  await dormir(800); ok(!R.movs.length && /fin\n+parar\n/.test(R.recibido) && !/paso \d+: parar/.test(await p.textContent("#consola")), "PARAR mientras se graba: cierra la grabación y no queda «parar» como paso");
   await p.click("#ejecutar"); await p.waitForFunction(() => /-> girar der/.test(document.getElementById("consola").textContent)); await dormir(200); await p.click("#pararFijo"); await dormir(1500);
   ok(R.movs.map((x) => x[1]).join("") === "RS", "PARAR andando: frena y no sigue con el resto"); ok((await p.$$(".fallo")).length === 1, "y marca el paso donde se paró");
   await p.click("#ejecutar"); await p.waitForFunction(() => /-> girar der/.test(document.getElementById("consola").textContent)); await p.evaluate(() => window.__disp.gatt.disconnect()); await p.waitForSelector("#feedback:not([hidden])");
@@ -67,15 +99,15 @@ async function frenos() {   // PARAR en cualquier momento
 }
 async function preparar() {   // los pasos antes de armar un recorrido
   const R = await abrir("apk", 4, "#preparar"), p = R.p; const li = (id) => p.getAttribute('[data-paso="' + id + '"]', "class");
-  ok(await p.isVisible("#sPreparar") && (await p.$$("#prep > li")).length === 9 && R.recibido === "", "preparar: abre con los 9 pasos y no manda nada solo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar.png"), fullPage: true });
+  ok(await p.isVisible("#sPreparar") && (await p.$$("#prep > li")).length === 10 && R.recibido === "", "preparar: abre con los 10 pasos y no manda nada solo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar.png"), fullPage: true });
   await p.click('[data-a=conectar]'); await dormir(500); ok(await li("conectar") === "ya", "preparar: al conectar, el paso se tilda solo");
   await p.click('[data-a=version]'); await p.waitForFunction(() => /es el nuevo/.test(document.getElementById("prep").textContent)); ok(await li("programa") === "ya" && !R.movs.length, "preparar: reconoce el programa nuevo sin moverlo");
   for (let i = 0; i < 3; i++) { await p.click('[data-prep=f-ruedas]'); await p.waitForSelector("#feedback:not([hidden])"); await p.click("#aPasos"); await p.evaluate(() => window.aRoli("girar der 90\n")); await dormir(500); }
   ok(await li("ruedas") === "ya", "preparar: tres BIEN seguidos tildan las ruedas");
   await p.click('[data-prep=f-giro]'); await p.waitForSelector("#feedback:not([hidden])", { timeout: 20000 }); ok(((await p.textContent("#consola")).match(/-> girar der 90/g) || []).length === 4 && (await p.$$eval("#pasos button", (x) => x.every((e) => e.className === "ya"))), "preparar: hace los cuatro giros"); await p.click("#aPasos"); await p.click('[data-ok=giro]');
   await p.click('[data-prep=f-guardar]'); await p.waitForSelector("#feedback:not([hidden])"); await p.click("#aPasos"); ok(await li("guardar") === "ya" && await li("giro") === "ya", "preparar: guardar lo confirma Roli");
-  for (const x of ["flechas", "recto", "freno"]) await p.click('[data-ok=' + x + ']'); ok(/Roli está listo/.test(await p.textContent("#prep")) && !R.errores.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "preparar: con todo hecho, avisa que está listo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar2.png") }); await R.cerrar();
-  const V = await abrir("web", 4, "#preparar"); await V.p.click("#conectar"); await dormir(300); await V.p.evaluate(() => { const d = window.__dato; window.__dato = (t) => d(t.replace(/[pb]/g, "x")); }); await V.p.click('[data-a=version]'); await V.p.waitForFunction(() => /tiene el anterior/.test(document.getElementById("prep").textContent)); ok(true, "preparar: si tiene el programa anterior, lo dice"); await V.cerrar();
+  await p.click('[data-nota="0"]'); await p.waitForSelector("[data-a=nota-guardar]"); await dormir(900); await p.click("[data-a=nota-guardar]"); await dormir(600); for (const x of ["flechas", "recto", "freno"]) await p.click('[data-ok=' + x + ']'); ok(/Roli está listo/.test(await p.textContent("#prep")) && !R.errores.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "preparar: con todo hecho, avisa que está listo"); if (capturas) await p.screenshot({ path: path.join(capturas, "preparar2.png") }); await R.cerrar();
+  const V = await abrir("web", 4, "#preparar"); await V.p.click("#conectar"); await dormir(300); await V.p.evaluate(() => { const d = window.__dato; window.__dato = (t) => d(t.replace(/[pbj]/g, "x")); }); await V.p.click('[data-a=version]'); await V.p.waitForFunction(() => /tiene el anterior/.test(document.getElementById("prep").textContent)); ok(true, "preparar: si tiene el programa anterior, lo dice"); await V.cerrar();
 }
 async function varios() {
   const V = await abrir("vieja", 1); await V.p.click("#conectar"); ok(/instalar la nueva/.test(await V.p.textContent("#estado")), "una APK de antes dice que hay que actualizarla"); await V.cerrar();
@@ -95,5 +127,5 @@ async function usb() {   // «Cargar por USB»: la página con un Arduino de men
     ok(!errores.length && (placa === "uno" ? /comprobado/.test(t) && /NIVEL 6/.test(t) && ya && n > 25000 : !ya && n === 0), "usb, placa " + placa + ": " + t); if (capturas && placa === "uno") await p.screenshot({ path: path.join(capturas, "usb.png") }); await p.close();
   }
 }
-await Promise.all([usb(), lista("apk"), lista("web"), flechas(), frenos(), preparar(), varios()]);
+for (const g of [[usb, () => lista("apk"), () => lista("web"), frenos, varios], [palanca, perdidas, antes, bocina, preparar]]) await Promise.all(g.map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);
