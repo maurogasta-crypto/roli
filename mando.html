@@ -8,13 +8,13 @@
 <link rel="stylesheet" href="estilos.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="chicos.css">
-<link rel="stylesheet" href="mando.css?v=4">
+<link rel="stylesheet" href="mando.css?v=5">
 <meta name="theme-color" content="#3b4cf0">
 <link rel="icon" href="iconos/padres-192.png">
 <script src="instalar.js" defer></script>
 </head>
 <!--
-  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
+  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-5 (25-dic-2026: cambiar el ritmo); mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
   Anda en Chrome de Android (Web Bluetooth) y adentro de la APK de Casa de Puntos (puente CasaNativa.roli*). Manejar NO necesita cuenta ni señal;
   guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#o=<órdenes separadas por |> trae una lista escrita (no la ejecuta).
 -->
@@ -61,6 +61,7 @@
     <div class="marchas" id="marchas" role="group" aria-label="Velocidad" hidden></div>
     <div class="grandes"><button type="button" id="parar" class="pa">PARAR</button><button type="button" class="bo" data-q="bocina">📣 Bocina</button><button type="button" class="ve" data-q="mirar">👀 Mirar a los lados</button></div>
     <div class="rapidas" id="rapidas"></div>
+    <details class="ritmo"><summary>🎚️ Cambiar el ritmo</summary><div id="ritmo"></div></details>
     <p class="burbuja" id="burbuja" role="status" hidden></p>
   </section>
 
@@ -112,6 +113,6 @@
   <p class="pie" id="sello"></p>
 </div>
 <button type="button" id="pararFijo" hidden>PARAR A ROLI</button>
-<script type="module" src="mando.js?v=14"></script>
+<script type="module" src="mando.js?v=15"></script>
 </body>
 </html>

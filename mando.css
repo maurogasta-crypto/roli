@@ -1,4 +1,4 @@
-/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-4 (25-dic-2026: las flechas del teclado). */
+/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-5 (25-dic-2026: el ritmo); mando-css-4 (25-dic-2026: las flechas del teclado). */
 .mando .estado{margin:0;padding:10px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--line);font-weight:800;color:var(--muted)}
 .mando .estado.si{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .mando .estado.mal{border-color:var(--danger);color:var(--danger)}
@@ -47,6 +47,21 @@
 .mando .rapidas,.mando .chips{display:flex;flex-wrap:wrap;gap:8px}
 .mando .rapidas button,.mando .chips button{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font-weight:800;min-height:44px}
 .mando .chips button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.mando .ritmo{border:2px solid var(--line);border-radius:18px;padding:10px 14px}
+.mando #ritmo{display:flex;flex-direction:column;gap:12px;padding-top:12px}.mando #ritmo p{margin:0}
+.mando .pista{position:relative;height:72px;margin:0 22px;border-block:2px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 25%),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 6.25%)}
+.mando .pista button{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--surface);background:var(--coin);color:#2b2140;font-family:var(--font-display);font-weight:700;font-size:1.1rem;touch-action:none;-webkit-touch-callout:none;padding:0}
+.mando .pista button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.mando .tiempos{display:grid;grid-template-columns:repeat(4,1fr);margin:-6px 22px 0;color:var(--muted);font-weight:800}
+.mando .rFila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mando .rFila b{flex:1 1 100%}
+.mando .rFila button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 14px;font-weight:800;min-height:46px;touch-action:manipulation}
+@media(max-width:480px){.mando .rFila button{flex:1 1 40%;padding:9px 6px}.mando .ritmo{padding:10px}.mando #rMoldes button{padding:8px 10px;font-size:.9rem}}
+.mando .rFila button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mando .rVel{display:flex;gap:10px;align-items:center}.mando .rVel input{flex:1;min-width:0;height:44px;accent-color:var(--accent)}.mando .rVel b{white-space:nowrap}
+.mando #rDedo{display:flex;flex-direction:column;gap:10px}
+.mando #rPad{min-height:150px;border:3px dashed var(--accent);border-radius:20px;background:var(--bg);font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mando #rPad:active{background:var(--accent);color:var(--accent-ink)}
+.mando .rMsj{font-weight:800;color:var(--ok)}.mando .rMsj:empty{display:none}.mando .rMsj.mal{color:var(--danger)}
 .mando #ordenes{display:flex;flex-direction:column;gap:10px}
 .mando .orden{border:2px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
 .mando .orden b{font-family:var(--font-display);font-size:1.1rem}

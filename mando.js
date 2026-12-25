@@ -1,10 +1,11 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-15 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=7";
-export const VERSION = "mando-14";
+import * as O from "./ordenes.js?v=8";
+import { editor } from "./ritmo.js?v=1";
+export const VERSION = "mando-15";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -22,7 +23,7 @@ function llego(trozo) {
   while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^(m \d|distancia:|atras:)/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if (!c && !/^(ok |->|paso |Escribe ayuda)/.test(l)) burbuja(l); }
 }
 const burbuja = (t) => { const b = $("burbuja"); b.hidden = false; b.textContent = "🤖 " + t; };
-function corto(t) { const antes = C.si; C.si = false; C.car = null; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
+function corto(t) { const antes = C.si; C.si = false; C.car = null; C.enRobot = ""; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
 window.__roli = (tipo, texto) => {   // lo que cuenta el puente de la APK
   if (tipo === "dato") llego(texto);
   else if (tipo === "conectado") listo();
@@ -69,6 +70,7 @@ async function conectar() {
 function enviar(linea) {
   if (!C.si) { estado("Primero tocá «Conectar».", "mal"); return Promise.resolve(false); }
   const t = (linea === "parar" ? "\n" : "") + linea.trim() + "\n"; if (!callar) anotar("yo", linea.trim());
+  if (/^(programa|nuevo|borrar)\b/.test(linea)) C.enRobot = "";   // lo que Roli tenía en la memoria ya no es la música
   if (nat) { nat.roliEnviar(t); return Promise.resolve(true); }
   const b = new TextEncoder().encode(t);
   return (C.cola = C.cola.then(async () => {
@@ -85,7 +87,7 @@ const esperar = (ok, ms) => new Promise((r) => { const fin = (v) => { clearTimeo
 // PARAR no esperan a nadie, y se repiten hasta que Roli dice que frenó. Con el programa nuevo va «manejar izq der» (curvas y velocidades; la respuesta trae los
 // cm); con el de antes, las cuatro direcciones de siempre con «adelante 0.8». Los dos frenan solos en menos de un segundo si dejan de llegar órdenes.
 const J = { x: 0, y: 0, on: false, desde: 0 }, MARCHAS = [["🐢 Tranqui", 115], ["🚶 Normal", 155], ["🐇 Rápido", 210]];
-const V = { nuevo: null, late: false, pausa: 0, pedido: null, frena: null, marcha: 0, dir: "", vez: 0, bat: 0, mudos: 0, ve: {} };
+const V = { nuevo: null, late: false, pausa: 0, pedido: null, frena: null, marcha: 0, ritmo: O.RITMO, dir: "", vez: 0, bat: 0, mudos: 0, ve: {} };
 let mudo = null;
 const NADA = { frente: null, izq: null, der: null, atras: null };
 Object.assign(V.ve, NADA, { bateria: "" });
@@ -172,13 +174,34 @@ function soltar(frena = true) {
 function parar() { V.musica = null; soltar(false); V.pausa = 0; V.pedido = null; if (S.corriendo) S.corriendo.cancelado = "lo paraste"; if (!C.si) return; if (C.grabando) { C.grabando = false; enviar("fin"); } anotar("yo", "parar"); return frenar(); }
 const teclas = new Set(), FLECHA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const pintarFlechas = () => { for (const b of $("cruz").children) b.classList.toggle("on", teclas.has(b.dataset.tecla)); };
-/** La clave de candombe (Mauro, 25-dic-2026). Cada golpe sale a su hora contada desde el primero: un atraso del Bluetooth no corre a los que siguen. */
-async function musica() {
-  if (V.musica || J.on || !C.si) return false; const yo = V.musica = {}, sigue = () => V.musica === yo && C.si && !J.on && !document.hidden;
-  anotar("yo", "musica (clave de candombe)"); avisar("🥁 Clave de candombe. PARAR la corta."); const antes = mudo; mudo = /^ok bocina/;
-  const t = performance.now() + 100; let bien = true;
-  for (const g of O.compas()) { while (sigue() && performance.now() < t + g) await dormir(Math.max(1, Math.min(40, t + g - performance.now()))); if (!(bien = sigue())) break; callar = true; enviar("bocina " + O.CLAVE.ms); callar = false; }
-  if (bien) await dormir(400); if (V.musica === yo) V.musica = null; mudo = antes; if (!J.on) avisar(haciaDonde()); return bien;
+/** La música (Mauro, 25-dic-2026: una clave de candombe). Se le pasa a Roli como un programa y la toca él: así el Bluetooth no le mueve los tiempos. Si ya la tiene, arranca en el acto. */
+const MUDO = /^(->|ok bocina|paso \d|ejecutando|programa terminado|Grabando|Cuando termines|Programa guardado)/;
+async function musica(r = V.ritmo) {
+  if (V.musica || J.on || !C.si) return false; const { pasos, error } = O.pasosDe(r); if (error) { avisar(error, true); return false; }
+  const yo = V.musica = {}, sigue = () => V.musica === yo && C.si && !J.on && !document.hidden, clave = pasos.join(); let bien = true, dijo = "";
+  anotar("yo", O.escribirRitmo(r));
+  try {
+    if (C.enRobot !== clave) {
+      avisar("🥁 Le paso el ritmo a Roli…"); bien = !!(await pedir("programa", /^Grabando/, 1500, MUDO)); if (bien) C.grabando = true;
+      for (const p of pasos) { if (!bien || !sigue()) break; bien = ((await pedir(p, /^paso \d+:/, 1500, MUDO)) || "").endsWith(": " + p); }
+      if (C.grabando) { C.grabando = false; const f = await pedir("fin", /^Programa guardado/, 1500, MUDO); if (bien && f && f.includes(": " + pasos.length + " ")) C.enRobot = clave; else bien = false; }
+      if (!bien) dijo = "Roli no entendió bien el ritmo. Acercate y probá otra vez.";
+    }
+    if (bien && sigue()) {
+      avisar("🥁 Música. PARAR la corta."); let fin = false; const f = (l) => { if (l === null || /^programa terminado/.test(l)) fin = true; }; oyentes.add(f);
+      bien = !!(await pedir("ejecutar " + O.VUELTAS, /^(ejecutando|->)/, 1500, MUDO)); mudo = MUDO; const hastaCuando = Date.now() + O.VUELTAS * 240000 / r.bpm + 2500;
+      while (bien && !fin && sigue() && Date.now() < hastaCuando) await dormir(30); oyentes.delete(f); if (mudo === MUDO) mudo = null;
+      if (!bien) dijo = "Roli no contestó. Probá otra vez."; else if (!sigue()) { bien = false; if (C.si && V.musica === yo) await frenar(); }
+    } else bien = false;
+  } finally { if (V.musica === yo) V.musica = null; }
+  if (!J.on) avisar(dijo || haciaDonde(), !!dijo); return bien;
+}
+/** Guarda el ritmo en la base, como una lista más: lo reciben todos los aparatos. */
+async function guardarRitmo(r) {
+  if (!B.si) { $("cuenta").open = true; return ["Para guardarlo hay que entrar con la cuenta de la escuela (abajo). Mientras no cierres esta pantalla, queda éste.", true]; }
+  const x = B.ritmo, u = B.ctx.user, d = O.docOrden({ nombre: "🥁 La música de Roli", para: "El ritmo de «Hacer música». Se cambia en Jugar.", nota: "Se cambió desde Jugar.", lineas: [O.escribirRitmo(r)], version: ((x && x.version) || 0) + 1, creado: x && x.creado }, { uid: u.uid, nombre: (B.ctx.persona && B.ctx.persona.nombre) || "" });
+  try { const q = await Promise.race([B.I.setDoc(B.I.doc(B.I.db, "mandoOrdenes", "musica"), d).then(() => 1), dormir(6000)]); return [q ? "Guardado: es la música de Roli en todos los aparatos." : "Sin señal: se guarda cuando vuelva, si no cerrás esta pantalla."]; }
+  catch (e) { return [e && e.code === "permission-denied" ? "Con esta cuenta no se puede guardar: lo guarda un adulto." : "No se pudo guardar: " + ((e && e.message) || e), true]; }
 }
 const HACER = {   // los botones de «Jugar»: esperan su turno entre dos preguntas y dicen en la pantalla qué pasó
   bocina: async () => { const r = await pedir("bocina 300", /^ok bocina/, 1300); if (!J.on) avisar(r ? "📣 Roli tocó la bocina. ¿No se oyó? Buscale su nota en 🔧 Preparar, paso 4." : "La bocina no contestó. Probá otra vez.", !r); },
@@ -208,7 +231,7 @@ async function ejecutar() {
   const va = (n) => { if (ahora >= 0 && P.est[ahora] === "va") P.est[ahora] = "ya"; ahora = n; if (n >= 0) P.est[n] = "va"; pintarPasos(P); };
   for (const t of tandas) {
     if (P.cancelado) break;
-    if (t.linea === "musica") { va(t.n); if (!(await musica())) P.cancelado = P.cancelado || "se cortó la música"; continue; }
+    if (/^musica\b/.test(t.linea || "")) { va(t.n); if (!(await musica(O.leerRitmo(t.linea) || V.ritmo))) P.cancelado = P.cancelado || "se cortó la música"; continue; }
     if (t.tipo === "suelta") {
       va(t.n); const probar = /^ruedas probar/.test(t.linea), exp = /^explorar/.test(t.linea), r = esperar(probar ? (l) => /^(BIEN|MAL|DUDOSO|MUY CORTA)/.test(l) : exp ? () => false : () => true, probar ? 6000 : exp ? O.espera(t) : 2500);
       await enviar(t.linea); await r; if (!exp) await dormir(300); continue;
@@ -268,6 +291,7 @@ async function base() {
         S.ordenes = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.activa).sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
         const o = S.orden && S.ordenes.find((x) => x.id === S.orden.id);
         if (o && o.version > S.orden.version && !S.corriendo && $("texto").value.trim() === S.orden.lineas.join("\n")) { S.orden = o; $("texto").value = o.lineas.join("\n"); estado("Llegó la versión " + o.version + " de «" + o.nombre + "».", C.si ? "si" : ""); }
+        B.ritmo = S.ordenes.find((x) => x.id === "musica"); const rit = B.ritmo && O.leerRitmo(B.ritmo.lineas[0]); if (rit && !O.pasosDe(rit).error && poner(rit)) V.ritmo = rit;
         pintarOrdenes();
       }, () => { S.ordenes = []; pintarOrdenes(); });
     }, () => { B.si = false; if (B.soltar) B.soltar(); B.soltar = null; $("quien").textContent = "sin entrar"; });
@@ -334,6 +358,7 @@ $("conectar").onclick = conectar; $("parar").onclick = $("pararFijo").onclick = 
 const pintarMarchas = () => { $("marchas").innerHTML = MARCHAS.map(([t], i) => '<button type="button" data-v="' + i + '" aria-pressed="' + (i === V.marcha) + '">' + t + "</button>").join(""); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); else if (C.si) parar(); }); addEventListener("pagehide", () => { if (C.si) parar(); });
 $("rapidas").innerHTML = [["🥁 Hacer música", "musica"], ["↺ Media vuelta", "vuelta"], ["🧭 Que explore solo", "explora"]].map(([t, q]) => '<button type="button" data-q="' + q + '">' + t + "</button>").join(""); pintarMarchas(); pintarVe();
+const poner = editor($("ritmo"), { cambio: (r) => { V.ritmo = r; }, tocar: (r) => { if (!C.si) { estado("Primero tocá «Conectar».", "mal"); return $("estado").scrollIntoView({ block: "center" }); } if (V.musica) return parar(); V.pedido = () => musica(r); latir(); }, guardar: guardarRitmo }); poner(V.ritmo);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.s) solapa(d.s);
@@ -349,7 +374,7 @@ document.addEventListener("click", (e) => {
   else if (d.r) { S.prueba.resultado = d.r; if (d.r === "bien") { S.prueba.paso = -1; S.prueba.motivos = []; pintarPasos(S.prueba); pintarMotivos(); } $("detalle").hidden = d.r === "bien"; $("guardar").disabled = false; document.querySelectorAll("#caras .cara").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
   else if (d.m) { const m = S.prueba.motivos, i = m.indexOf(d.m); if (i < 0) m.push(d.m); else m.splice(i, 1); pintarMotivos(); }
 });
-$("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (l === "musica" && C.si) { if (!S.corriendo) musica(); } else if (!S.corriendo) enviar(l); $("linea").value = ""; };
+$("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (/^musica\b/.test(l) && C.si) { const { errores } = O.partir(l); if (errores.length) estado(errores[0].por, "mal"); else if (!S.corriendo) musica(O.leerRitmo(l) || V.ritmo); } else if (!S.corriendo) enviar(l); $("linea").value = ""; };
 solapa((/^#(preparar|ordenes)/.exec(location.hash) || [0, "jugar"])[1]); pintarPrep();
 if (/\/fichas\.html/.test(document.referrer) && document.referrer.startsWith(location.origin)) { $("atras").href = document.referrer; $("atras").textContent = "← La ficha"; }
 const h = /[#&]o=([^&]*)/.exec(location.hash); if (h) { try { traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }
