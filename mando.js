@@ -1,13 +1,13 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-8 (25-dic-2026: Bluefy en el iPad; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-9 (25-dic-2026: Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «adelante 0.8» cada 0,4 s; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js";
-export const VERSION = "mando-8";
+export const VERSION = "mando-9";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
-const FFE0 = 0xffe0, FFE1 = 0xffe1;
+const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
 const nat = window.CasaNativa && window.CasaNativa.mandoRoli ? window.CasaNativa : null;
 
 // ── La conexión: dos caminos, la misma cara ──
