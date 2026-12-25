@@ -1,17 +1,19 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se tiene la palanca se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js?v=5";
-export const VERSION = "mando-10";
+export const VERSION = "mando-11";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
 const nat = window.CasaNativa && window.CasaNativa.mandoRoli ? window.CasaNativa : null;
 
+const IPAD = /iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // el iPad dice «Macintosh»
+
 // ── La conexión: dos caminos, la misma cara ──
-const C = { si: false, car: null, disp: null, cola: Promise.resolve(), grabando: false };
+const C = { si: false, car: null, disp: null, cola: Promise.resolve(), grabando: false, todos: IPAD };
 let resto = "", oyentes = new Set(), registro = [], t0 = Date.now(), callar = false;
 const estado = (t, cl = "") => { const e = $("estado"); e.textContent = t; e.className = "estado " + cl; $("conectar").textContent = C.si ? "Desconectar" : "Conectar"; };
 function anotar(q, t) { const l = ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + (q === "yo" ? " > " : "   ") + t; registro.push(l); if (registro.length > 600) registro.splice(0, 200); const c = $("consola"); c.textContent = registro.slice(-200).join("\n"); c.scrollTop = c.scrollHeight; }
@@ -34,12 +36,12 @@ async function conectar() {
   if (nat) { estado("Buscando a Roli…"); nat.roliConectar(); return; }
   if (window.CasaNativa) return estado("Esta app es la de antes y no sabe hablar con Roli: hay que instalar la nueva encima (Casa de Puntos → 🎮 explica cómo).", "mal");
   // iPad y iPhone: ni Safari ni Chrome tienen Bluetooth (Apple no deja); sí la app de Casa de Puntos para iPad y el navegador Bluefy. El iPad dice «Macintosh».
-  if (!navigator.bluetooth && (/iPad|iPhone/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return estado("En el iPad, ni Safari ni Chrome pueden usar el Bluetooth. Abrila con la app Casa de Puntos para iPad o con Bluefy (gratis en la App Store).", "mal");
+  if (!navigator.bluetooth && IPAD) return estado("En el iPad, ni Safari ni Chrome pueden usar el Bluetooth. Abrila con la app Casa de Puntos para iPad o con Bluefy (gratis en la App Store).", "mal");
   if (!navigator.bluetooth) return estado("Este navegador no puede usar el Bluetooth. En el teléfono, abrila en Chrome o en la app Casa de Puntos; en la laptop, con la app «Escuela y Puntos».", "mal");
   try {
     estado("Elegí «HC-06» en la lista."); C.disp = null;
     C.disp = await navigator.bluetooth.requestDevice(C.todos ? { acceptAllDevices: true, optionalServices: [FFE0] } : { filters: [{ services: [FFE0] }, { namePrefix: "HC-0" }, { namePrefix: "HM" }, { namePrefix: "BT0" }, { namePrefix: "JDY" }, { namePrefix: "Roli" }], optionalServices: [FFE0] });
-    C.todos = false;
+    C.todos = IPAD;   // en Bluefy el filtro deja la lista vacía aunque Roli esté: ahí va siempre la completa
     C.disp.ongattserverdisconnected = () => corto("Se cortó la conexión con Roli. Tocá «Conectar».");
     estado("Conectando…");
     const g = await C.disp.gatt.connect(), s = await g.getPrimaryService(FFE0); C.car = await s.getCharacteristic(FFE1);
@@ -260,10 +262,9 @@ function mirar(l) {
   if (/^(BIEN|MAL|DUDOSO|MUY CORTA)/.test(l)) { if (/^MUY/.test(l)) return; H.bien = /^BIEN/.test(l) ? H.bien + 1 : 0; prepHecho("ruedas", H.bien >= 3); }
   else if (/^calibracion guardada/.test(l)) prepHecho("guardar");
 }
-async function preguntarVersion() {   // la ayuda del programa nuevo nombra «manejar»; la del anterior, no
-  if (!C.si) return void enviar(""); H.version = "Preguntando…"; pintarPrep();
-  const r = esperar((l) => /manejar/.test(l), 5000); enviar("ayuda"); const si = !!(await r);
-  H.version = si ? "Sí, es el nuevo." : C.si ? "Todavía tiene el anterior: volvé al paso 1." : ""; if (si) H.ya.add("programa"); prepHecho("version", si);
+async function preguntarVersion() {   // con una orden corta que sólo sabe el programa nuevo: la ayuda es larga y por Bluetooth se le pierden pedazos (mando-11)
+  if (!C.si) return void enviar(""); H.version = "Preguntando…"; pintarPrep(); V.nuevo = null; const r = await esNuevo();
+  H.version = r ? "Sí, es el nuevo." : !C.si ? "" : r === false ? "Todavía tiene el anterior: volvé al paso 1." : "Roli no contestó. Acercate y preguntale otra vez."; if (r) H.ya.add("programa"); prepHecho("version", !!r);
 }
 // La bocina (mando-10; Mauro: «hacerla sonar lo más fuerte posible»): cada zumbador tiene una nota en la que suena fuerte. Se escuchan, se elige y queda en el robot.
 const hz = (n) => (n ? "bocina 700 " + n : "bocina 700 0");
@@ -290,7 +291,7 @@ async function cargarUSB() {
 function pintarPrep() {
   $("prep").innerHTML = O.PREP.map((p, i) => { const ya = H.ya.has(p.id), res = p.id === "programa" ? U.t : p.id === "version" ? H.version : p.id === "bocina" ? H.nota || "" : p.id === "ruedas" && H.bien ? "BIEN: " + Math.min(H.bien, 3) + " de 3" : "";
     return '<li class="' + (ya ? "ya" : "") + '" data-paso="' + p.id + '"><h3><span>' + (ya ? "✅" : i + 1 + ".") + "</span><span>" + p.t + "</span>" + (p.quien ? "<small>" + p.quien + "</small>" : "") + "</h3><ul>" + (USB && p.usb || p.li).map((x) => "<li>" + x.replace("roli_programa.ino", window.CasaNativa ? "está en Escuela → 📘 Hoy" : '<a href="firmware/roli_programa.ino" download>roli_programa.ino</a>') + "</li>").join("") + "</ul>"
-      + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior/.test(res) || (p.id === "programa" && U.mal) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
+      + (p.mal ? '<p class="mut">' + p.mal + "</p>" : "") + (res ? '<p class="res' + (/anterior|no contestó/.test(res) || (p.id === "programa" && U.mal) ? " mal" : "") + '" role="status">' + res + "</p>" : "")
       + '<div class="btns">' + (USB && p.usb ? '<button type="button" class="pri" data-a="usb"' + (U.va ? " disabled" : "") + ">🔌 Cargar por USB</button>" : "") + (p.b || []).map(([t, a]) => '<button type="button" class="pri" data-a="' + a + '">' + t + "</button>").join("") + (p.id === "bocina" ? O.NOTAS.map((n, i) => '<button type="button" data-nota="' + n + '" aria-pressed="' + (H.elegida === n) + '">' + (i + 1) + "</button>").join("") + (H.elegida != null ? '<button type="button" class="pri" data-a="nota-guardar">💾 Ésta es la más fuerte</button>' : "") : "") + (p.lista ? '<button type="button" class="pri" data-prep="' + p.lista + '">' + (p.id === "guardar" ? "💾 Guardar" : "▶ Probar") + "</button>" : "")
       + (p.tilde ? '<button type="button" data-ok="' + p.id + '" aria-pressed="' + ya + '">' + (ya ? "Desmarcar" : "✔ " + p.tilde) + "</button>" : "") + "</div></li>"; }).join("")
     + (O.PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
@@ -331,3 +332,5 @@ if (/\/fichas\.html/.test(document.referrer) && document.referrer.startsWith(loc
 const h = /[#&]o=([^&]*)/.exec(location.hash); if (h) { try { traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }
 $("sello").textContent = VERSION + " · " + O.VERSION;
 pintarOrdenes(); base();
+// Bluefy guarda copias de la página: si la publicada es más nueva y todavía no se conectó, se abre ésa.
+fetch("mando.html", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => { const n = Number((/mando\.js\?v=(\d+)/.exec(t) || [])[1]); if (n > Number(VERSION.split("-")[1]) && !C.si && !new URLSearchParams(location.search).has("v", String(n))) location.replace("mando.html?v=" + n + location.hash); }).catch(() => {});
