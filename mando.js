@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
-   SEGURIDAD: mientras se tiene la palanca se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
+   SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=5";
-export const VERSION = "mando-11";
+import * as O from "./ordenes.js?v=6";
+export const VERSION = "mando-12";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -31,6 +31,17 @@ window.__roli = (tipo, texto) => {   // lo que cuenta el puente de la APK
   else if (tipo === "error") corto(texto);
 };
 function listo() { C.si = true; resto = ""; estado("Conectado con Roli.", "si"); anotar("roli", "[conectado]"); if (C.grabando) { C.grabando = false; enviar("fin"); } enviar("hola"); prepHecho("conectar"); latir(); }
+// Con addEventListener y antes de pedir los avisos: la forma corta (`oncharacteristicvaluechanged = …`) no la entienden todos (Bluefy, en el iPad: Roli obedecía y
+// ninguna respuesta llegaba a la página; mando-12). Las mismas funciones siempre, para no quedar anotadas dos veces al reconectar.
+let deco = new TextDecoder(), oidos = 0;
+const oir = (x, que, f) => { x.removeEventListener(que, f); x.addEventListener(que, f); };
+const seCorto = () => corto("Se cortó la conexión con Roli. Tocá «Conectar».");
+const dato = (e) => { const v = (e.target && e.target.value) || (C.car && C.car.value); if (!v) return; oidos++; llego(deco.decode(v.buffer ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v), { stream: true })); };
+/** Si Roli obedece pero no se lo oye, se piden los avisos otra vez; y si sigue igual, se dice. */
+async function comprobar(car) {
+  const antes = oidos; for (let i = 0; i < 2; i++) { await dormir(2500); if (oidos !== antes || C.car !== car) return; anotar("yo", "[no llegan respuestas: las pido otra vez]"); try { await car.stopNotifications(); await car.startNotifications(); } catch (_) {} enviar("hola"); }
+  await dormir(2000); if (oidos === antes && C.car === car) estado("Conectado, pero no me llegan las respuestas de Roli: se puede manejar, sin medidas. Desconectá, apagá y prendé a Roli y conectá otra vez.", "mal");
+}
 async function conectar() {
   if (C.si) { parar(); await dormir(250); if (nat) nat.roliCortar(); else if (C.disp) C.disp.gatt.disconnect(); return; }
   if (nat) { estado("Buscando a Roli…"); nat.roliConectar(); return; }
@@ -42,12 +53,11 @@ async function conectar() {
     estado("Elegí «HC-06» en la lista."); C.disp = null;
     C.disp = await navigator.bluetooth.requestDevice(C.todos ? { acceptAllDevices: true, optionalServices: [FFE0] } : { filters: [{ services: [FFE0] }, { namePrefix: "HC-0" }, { namePrefix: "HM" }, { namePrefix: "BT0" }, { namePrefix: "JDY" }, { namePrefix: "Roli" }], optionalServices: [FFE0] });
     C.todos = IPAD;   // en Bluefy el filtro deja la lista vacía aunque Roli esté: ahí va siempre la completa
-    C.disp.ongattserverdisconnected = () => corto("Se cortó la conexión con Roli. Tocá «Conectar».");
+    oir(C.disp, "gattserverdisconnected", seCorto);
     estado("Conectando…");
     const g = await C.disp.gatt.connect(), s = await g.getPrimaryService(FFE0); C.car = await s.getCharacteristic(FFE1);
-    await C.car.startNotifications(); const d = new TextDecoder();
-    C.car.oncharacteristicvaluechanged = (e) => llego(d.decode(e.target.value, { stream: true }));
-    listo();
+    deco = new TextDecoder(); oir(C.car, "characteristicvaluechanged", dato);
+    await C.car.startNotifications(); listo(); comprobar(C.car);
   } catch (e) {
     if (C.disp && C.disp.gatt.connected) C.disp.gatt.disconnect();
     // Bluefy (iPad) no dice «NotFoundError»: cuando se cierra la lista sin elegir, o el Bluetooth está apagado, contesta un 2 pelado.
@@ -69,8 +79,8 @@ function enviar(linea) {
 /** Espera una línea que cumpla `ok` (o null si se corta o pasa el tiempo). */
 const esperar = (ok, ms) => new Promise((r) => { const fin = (v) => { clearTimeout(t); oyentes.delete(f); r(v); }, f = (l) => { if (l === null) fin(null); else if (ok(l)) fin(l); }, t = setTimeout(() => fin(null), ms); oyentes.add(f); });
 
-// ── Manejar con la palanca, y lo que ve Roli (mando-10, 25-dic-2026; Mauro: «una bolita de joystick que vayamos corriendo para que en tiempo real vaya
-// cambiando el comando […] devolviendo valores en la pantalla en tiempo real para poder manejar Rolly a ciegas») ──
+// ── Manejar con las flechas, como las del teclado de una computadora, y lo que ve Roli (25-dic-2026; Mauro probó una palanca y pidió volver «a un comando
+// clásico de teclado de computadora»; «devolviendo valores en la pantalla en tiempo real para poder manejar Rolly a ciegas») ──
 // El Bluetooth de Roli va para un lado por vez: mientras contesta no oye. Por eso `latir` pregunta de a UNA cosa y espera la respuesta antes de seguir; soltar y
 // PARAR no esperan a nadie, y se repiten hasta que Roli dice que frenó. Con el programa nuevo va «manejar izq der» (curvas y velocidades; la respuesta trae los
 // cm); con el de antes, las cuatro direcciones de siempre con «adelante 0.8». Los dos frenan solos en menos de un segundo si dejan de llegar órdenes.
@@ -95,7 +105,7 @@ function leer(l) {   // toda línea que diga un número lo lleva al tablero, la 
   else return;
   pintarVe();
 }
-function choque(cm) { const p = $("palanca"), ya = p.classList.contains("freno"); p.classList.toggle("freno", !!cm); if (cm) { avisar("✋ Frenó: hay algo a " + cm + " cm. Probá para otro lado.", true); if (!ya && navigator.vibrate) navigator.vibrate(80); } else if (ya) avisar(haciaDonde()); }
+function choque(cm) { const p = $("cruz"), ya = p.classList.contains("freno"); p.classList.toggle("freno", !!cm); if (cm) { avisar("✋ Frenó: hay algo a " + cm + " cm. Probá para otro lado.", true); if (!ya && navigator.vibrate) navigator.vibrate(80); } else if (ya) avisar(haciaDonde()); }
 const nivel = (d) => (d && d < MIN_CM ? "cerca" : d && d < 50 ? "medio" : "lejos"), cm = (d) => (d == null ? "—" : d === 0 ? "libre" : d + " cm");
 function pintarVe() {
   const v = V.ve, P = (a, r) => (150 + r * Math.sin(a * Math.PI / 180)).toFixed(1) + " " + (158 - r * Math.cos(a * Math.PI / 180)).toFixed(1);
@@ -104,7 +114,7 @@ function pintarVe() {
   $("dAtras").className = v.atras ? nivel(v.atras) : ""; $("dAtras").lastElementChild.textContent = cm(v.atras); $("dBat").lastElementChild.textContent = v.bateria || "—";
   $("radar").setAttribute("aria-label", "Lo que ve Roli: adelante " + cm(v.frente) + ", izquierda " + cm(v.izq) + ", derecha " + cm(v.der));
 }
-/** De la palanca (x a la derecha, y adelante, de -1 a 1) a la fuerza de cada rueda. A los costados gira en el lugar; en diagonal hace una curva, también marcha atrás. */
+/** De las flechas (x a la derecha, y adelante, de -1 a 1) a la fuerza de cada rueda. A los costados gira en el lugar; en diagonal hace una curva, también marcha atrás. */
 export function ruedas(x, y, tope) {
   const m = Math.min(1, Math.hypot(x, y)); if (m < 0.2) return [0, 0];
   const f = (k) => (k < 0.12 ? 0 : Math.round((80 + (tope - 80) * k) / 5) * 5);
@@ -114,7 +124,7 @@ export function ruedas(x, y, tope) {
 }
 const rumbo = () => (Math.hypot(J.x, J.y) < 0.2 ? "" : Math.abs(J.y) >= Math.abs(J.x) * (V.nuevo ? 0.4 : 1) ? (J.y > 0 ? "adelante" : "atras") : J.x > 0 ? "derecha" : "izquierda");
 const curva = () => V.nuevo && J.y && Math.abs(J.x) > Math.abs(J.y) * 0.35;
-const haciaDonde = () => (rumbo() === "adelante" && curva() ? (J.x > 0 ? "↗ Curva a la derecha" : "↖ Curva a la izquierda") : rumbo() === "atras" && curva() ? (J.x > 0 ? "↘ Atrás y a la derecha" : "↙ Atrás y a la izquierda") : { "": "Arrastrá la bolita: Roli va para ese lado. Al soltarla, frena.", adelante: "⬆ Adelante", atras: "⬇ Para atrás", derecha: "↻ Gira a la derecha", izquierda: "↺ Gira a la izquierda" }[rumbo()]);
+const haciaDonde = () => (rumbo() === "adelante" && curva() ? (J.x > 0 ? "↗ Curva a la derecha" : "↖ Curva a la izquierda") : rumbo() === "atras" && curva() ? (J.x > 0 ? "↘ Atrás y a la derecha" : "↙ Atrás y a la izquierda") : { "": "Mantené apretada una flecha. Al soltarla, Roli frena.", adelante: "⬆ Adelante", atras: "⬇ Para atrás", derecha: "↻ Gira a la derecha", izquierda: "↺ Gira a la izquierda" }[rumbo()]);
 const quiereLatir = () => C.si && !$("sJugar").hidden && !document.hidden && !S.corriendo && !C.grabando;
 async function esNuevo() { for (let i = 0; V.nuevo === null && C.si && i < 3; i++) { const r = await pedir("manejar 0 0", /^m \d|^No se esa palabra/, 1200); if (r) V.nuevo = r[0] === "m"; } $("marchas").hidden = !V.nuevo; return V.nuevo; }
 async function latir() {
@@ -150,18 +160,18 @@ function mover(x, y) {
   if (!J.on) {
     if (!C.si) { estado("Primero tocá «Conectar».", "mal"); return false; }
     if (S.corriendo) { parar(); return false; }
-    J.on = true; J.desde = Date.now(); V.pausa = 0; Object.assign(V.ve, { izq: null, der: null }); anotar("yo", "[agarra la palanca]"); $("palanca").classList.add("on"); latir();
+    J.on = true; J.desde = Date.now(); V.pausa = 0; Object.assign(V.ve, { izq: null, der: null }); anotar("yo", "[empieza a manejar]"); latir();
   }
-  $("bola").style.transform = "translate(" + (J.x * 80).toFixed(1) + "%," + (-J.y * 80).toFixed(1) + "%)";
-  if (!$("palanca").classList.contains("freno")) avisar(haciaDonde()); return true;
+  if (!$("cruz").classList.contains("freno")) avisar(haciaDonde()); return true;
 }
 function soltar(frena = true) {
-  if (!J.on) return; J.on = false; J.x = J.y = 0; teclas.clear(); $("palanca").classList.remove("on", "freno"); $("bola").style.transform = ""; avisar(haciaDonde());
-  if (frena) frenar(); anotar("yo", "[suelta la palanca a los " + ((Date.now() - J.desde) / 1000).toFixed(1) + " s]");
+  if (!J.on) return; J.on = false; J.x = J.y = 0; teclas.clear(); $("cruz").classList.remove("freno"); pintarFlechas(); avisar(haciaDonde());
+  if (frena) frenar(); anotar("yo", "[suelta a los " + ((Date.now() - J.desde) / 1000).toFixed(1) + " s]");
 }
 /** PARAR gana siempre: si Roli estaba grabando un programa, «parar» se guardaría como un paso, así que primero se cierra. */
 function parar() { soltar(false); V.pausa = 0; V.pedido = null; if (S.corriendo) S.corriendo.cancelado = "lo paraste"; if (!C.si) return; if (C.grabando) { C.grabando = false; enviar("fin"); } anotar("yo", "parar"); return frenar(); }
 const teclas = new Set(), FLECHA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const pintarFlechas = () => { for (const b of $("cruz").children) b.classList.toggle("on", teclas.has(b.dataset.tecla)); };
 const HACER = {   // los botones de «Jugar»: esperan su turno entre dos preguntas y dicen en la pantalla qué pasó
   bocina: async () => { const r = await pedir("bocina 300", /^ok bocina/, 1300); if (!J.on) avisar(r ? "📣 ¡Sonó la bocina!" : "La bocina no contestó. Probá otra vez.", !r); },
   mirar: async () => { if (J.on) return; avisar("👀 Mirando a los lados…"); const r = await pedir("escanear", /^izq=/, 4500), v = V.ve; avisar(r ? (([m, d]) => "👀 Hay más lugar " + d + ".")([[v.izq || 999, "a la izquierda"], [v.frente || 999, "adelante"], [v.der || 999, "a la derecha"]].reduce((a, b) => (b[0] > a[0] ? b : a))) : "No contestó. Probá otra vez.", !r); },
@@ -299,15 +309,18 @@ function pintarPrep() {
 
 // ── Arranque ──
 $("conectar").onclick = conectar; $("parar").onclick = $("pararFijo").onclick = parar; $("ejecutar").onclick = () => (S.corriendo ? parar() : ejecutar()); $("guardar").onclick = guardar; $("copiar").onclick = copiar;
-{ const p = $("palanca"); let id = null;
-  const ir = (e) => { const r = p.getBoundingClientRect(), R = r.width * 0.32; if (!mover((e.clientX - r.left - r.width / 2) / R, (r.top + r.height / 2 - e.clientY) / R)) id = null; };
-  p.addEventListener("pointerdown", (e) => { if (id !== null) return; e.preventDefault(); p.focus({ preventScroll: true }); id = e.pointerId; try { p.setPointerCapture(id); } catch (_) {} ir(e); });
-  p.addEventListener("pointermove", (e) => { if (e.pointerId === id) ir(e); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) p.addEventListener(ev, (e) => { if (e.pointerId === id) { id = null; soltar(); } });
-  p.addEventListener("contextmenu", (e) => e.preventDefault()); p.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });   // iPad: que no aparezca la lupa
-  const tecla = () => { if (!teclas.size) return soltar(); let x = 0, y = 0; for (const t of teclas) { x += FLECHA[t][0]; y += FLECHA[t][1]; } if (!mover(x, y)) teclas.clear(); };
-  p.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Escape") { e.preventDefault(); parar(); } else if (FLECHA[e.key]) { e.preventDefault(); if (!e.repeat) { teclas.add(e.key); tecla(); } } });
-  p.addEventListener("keyup", (e) => { if (teclas.delete(e.key)) tecla(); }); p.addEventListener("blur", () => { if (id === null) soltar(); }); }
+{ // Dos flechas a la vez hacen una curva (▲ + ▶), con los dedos o con el teclado.
+  const tecla = () => { if (!teclas.size) return soltar(); let x = 0, y = 0; for (const t of teclas) { x += FLECHA[t][0]; y += FLECHA[t][1]; } if (!mover(x, y)) teclas.clear(); pintarFlechas(); };
+  for (const b of $("cruz").children) {
+    const t = b.dataset.tecla, suelta = () => { if (teclas.delete(t)) tecla(); };
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} teclas.add(t); tecla(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, suelta);
+    b.addEventListener("contextmenu", (e) => e.preventDefault()); b.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });   // iPad: que no aparezca la lupa
+    b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); teclas.add(t); tecla(); } }); b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") suelta(); }); b.addEventListener("blur", suelta);
+  }
+  const vale = (e) => !$("sJugar").hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.ctrlKey && !e.altKey && !e.metaKey;
+  addEventListener("keydown", (e) => { if (e.key === "Escape") parar(); else if (FLECHA[e.key] && vale(e)) { e.preventDefault(); if (!e.repeat) { teclas.add(e.key); tecla(); } } });
+  addEventListener("keyup", (e) => { if (FLECHA[e.key] && teclas.delete(e.key)) tecla(); }); addEventListener("blur", () => soltar()); }
 const pintarMarchas = () => { $("marchas").innerHTML = MARCHAS.map(([t], i) => '<button type="button" data-v="' + i + '" aria-pressed="' + (i === V.marcha) + '">' + t + "</button>").join(""); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); else if (C.si) parar(); }); addEventListener("pagehide", () => { if (C.si) parar(); });
 $("rapidas").innerHTML = [["↺ Media vuelta", "vuelta"], ["🧭 Que explore solo", "explora"]].map(([t, q]) => '<button type="button" data-q="' + q + '">' + t + "</button>").join(""); pintarMarchas(); pintarVe();

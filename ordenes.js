@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-5 (25-dic-2026: la palanca y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-6 (25-dic-2026: las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-5";
+export const VERSION = "ordenes-6";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -71,7 +71,7 @@ export const PREP = [
   { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
   { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
   { id: "bocina", t: "Que la bocina suene fuerte", quien: "una sola vez", li: ["Mirá si la bocina tiene una etiqueta tapando el agujerito de arriba: sacala.", "Escuchá las ocho notas. Una suena mucho más fuerte que las otras.", "Tocá el número de esa nota y guardala."], b: [["▶ Escuchar todas", "notas"]], mal: "Si ninguna suena fuerte, el zumbador no da para más: conviene cambiarlo por uno activo de 5 V." },
-  { id: "flechas", t: "Probar la palanca y PARAR", li: ["Roli en el piso, con lugar libre.", "Empujá la bolita para adelante un ratito y soltala: tiene que frenar solo.", "Probá para los cuatro lados y el botón PARAR."], b: [["Ir a la palanca", "jugar"]], tilde: "Anda y frena" },
+  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltala: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
   { id: "ruedas", t: "¿Cuentan las ruedas?", li: ["Un metro libre adelante. Anda 2 segundos y contesta.", "Hacelo 3 veces, volviéndolo a la salida: las tres tienen que decir BIEN."], lista: "f-ruedas", mal: "Si dice MAL o DUDOSO: mirá que el disco no roce y que el cable de ese lado esté firme. Guardá la prueba y avisá en el chat." },
   { id: "recto", t: "¿Va derecho?", li: ["Pegá en el piso una cinta recta de un metro y poné a Roli encima.", "Tiene que terminar sobre la cinta, o a menos de 3 dedos."], lista: "f-recto", tilde: "Va derecho", mal: "Si se tuerce: tocá «A medias», elegí para qué lado se fue, tocá la corrección 🔧 y repetí." },
   { id: "giro", t: "¿Gira justo?", li: ["Poné a Roli mirando a lo largo de la cinta. Hace 4 giros.", "Tiene que quedar mirando igual que al principio. Es la prueba más importante para el laberinto."], lista: "f-giro", tilde: "Gira justo", mal: "Si quedó corto, «Giró de menos»; si se pasó, «Giró de más». Tocá la corrección 🔧 y repetí." },
