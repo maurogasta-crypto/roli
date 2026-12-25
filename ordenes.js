@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-8 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-8";
+export const VERSION = "ordenes-9";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -28,9 +28,9 @@ export function leerRitmo(linea) {
   return p === "musica" && bpm >= 60 && bpm <= 180 && g.length && g.every((x, i) => x >= 0 && x < 16 && (!i || x > g[i - 1])) ? { bpm, golpes: g } : null;
 }
 /** El programa que toca UNA vuelta (se repite con «ejecutar N»): { pasos } o { error }. Roli cuenta en voz alta cada paso y eso tarda: 1,04 ms por letra (9600 baudios).
- *  Se descuenta acá; medido en el chip simulado con el programa de verdad (pruebas/usb/ritmo.mjs), cada golpe cae a menos de 2 ms de su lugar (el cuarto decimal es para que Roli, que corta, no pierda una milésima). */
+ *  Se descuenta acá; medido en el chip simulado con el programa de verdad (pruebas/usb/ritmo.mjs), cada golpe cae a menos de 3 ms de su lugar por vuelta, con el programa de antes y con el optimizado (el cuarto decimal es para que Roli, que corta, no pierda una milésima). */
 export function pasosDe(r) {
-  const L = 10 / 9.6, sem = 15000 / r.bpm, n = r.golpes.length, falta = (i) => ((i < n - 1 ? r.golpes[i + 1] : 16 + r.golpes[0]) - r.golpes[i]) * sem, AIRE = 0.7, CON = 44 * L + AIRE, SIN = 25 * L + 0.5;
+  const L = 10 / 9.6, sem = 15000 / r.bpm, n = r.golpes.length, falta = (i) => ((i < n - 1 ? r.golpes[i + 1] : 16 + r.golpes[0]) - r.golpes[i]) * sem, AIRE = 0.4, CON = 44 * L + AIRE, SIN = 25 * L + 0.5;
   const dur = r.golpes.map((_, i) => { const f = falta(i); return Math.round(f >= CON + 170 ? 70 : f >= CON + 140 ? f - CON - 100 : f - SIN); });   // si no entra una espera (Roli no espera menos de 0.1), el golpe se estira hasta el que sigue
   if (dur.some((d) => d < 20)) return { error: "Hay dos golpes demasiado juntos: la bocina no llega a cortar." };
   const pasos = []; let t = 0, debe = 0;

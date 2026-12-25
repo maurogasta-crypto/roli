@@ -275,7 +275,7 @@ if (fs.existsSync(BODEGA)) {
     ok_(ms.length === 10 && ms.every((m) => sub(E.docMision(m, who), "misiones") && E.docMision(m, who).comandos.length > 0 && /^[\w-]{3,60}$/.test(m.id)), "bodega: las 10 misiones de Roli va a la escuela arman documentos válidos (comandos sin tildes)"); }
   // Todas las fichas de la bodega (iniciales, la del lunes…) se pueden aprobar, y sus comandos de Roli son palabras del firmware
   const ino = fs.readFileSync(new URL("./firmware/roli_programa.ino", import.meta.url), "utf8");
-  const palabras = new Set([...ino.matchAll(/strcmp\((?:pal|w|l), "([a-z]+)"\)/g), ...ino.matchAll(/strncmp\(l, "([a-z]+) ", \d\)/g)].map((m) => m[1]));   // «di <texto>» va por strncmp
+  const palabras = new Set([...ino.matchAll(/\bes\((?:pal|w|l), F\("([a-z]+)"\)\)/g), ...ino.matchAll(/strncmp\(l, "([a-z]+) ", \d\)/g)].map((m) => m[1]));   // «di <texto>» va por strncmp
   const errados = ["adelnte"];   // «Detective de errores»: el error está a propósito
   const malDicho = (c) => { const w = c.split(/\s+/)[0]; return !palabras.has(w) && !errados.includes(w); };   // «0,5» vale: procesarLinea cambia la coma por punto
   const todas = fs.readdirSync(BODEGA).filter((f) => /^fichas.*\.json$/.test(f)).flatMap((f) => { const r = E.leerImportacion(lb(f), { codigos: objs.map((o) => o.codigo) }); return r.fichas.map((x) => ({ f, ...x })); });
@@ -558,8 +558,8 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(g.includes('<span class="pin">' + pin("ENC_IZQ") + '</span>') && g.includes('<span class="pin">' + pin("ENC_DER") + '</span>'), "calibrar-distancia.html: los encoders en los pines " + pin("ENC_IZQ") + " y " + pin("ENC_DER"));
   ok_(/attachInterrupt\(digitalPinToInterrupt\(ENC_IZQ\), ticIzq, RISING\)/.test(ino), "el programa cuenta un tic por agujero (RISING): 22 por vuelta, no 44");
   for (const o of ["ruedas", "ruedas cero", "ruedas probar", "calibrar ruedas", "avanzar", "retroceder"]) ok_(g.includes("<code>" + o) , "calibrar-distancia.html explica «" + o + "»");
-  ok_(/!strcmp\(pal, "ruedas"\)/.test(ino) && /!strcmp\(pal, "avanzar"\) \|\| !strcmp\(pal, "retroceder"\)/.test(ino) && /!strcmp\(a1, "ruedas"\)/.test(ino), "esas órdenes existen en roli_programa.ino");
-  ok_(/#if NIVEL >= 3\r?\n  else if \(!strcmp\(pal, "ruedas"\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
+  ok_(/es\(pal, F\("ruedas"\)\)/.test(ino) && /es\(pal, F\("avanzar"\)\) \|\| es\(pal, F\("retroceder"\)\)/.test(ino) && /es\(a1, F\("ruedas"\)\)/.test(ino), "esas órdenes existen en roli_programa.ino");
+  ok_(/#if NIVEL >= 3\r?\n  else if \(es\(pal, F\("ruedas"\)\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
   ok_(!/localStorage|sessionStorage|firebase/i.test(g) && g.includes('href="firmware/roli_programa.ino"'), "calibrar-distancia.html no guarda nada ni toca la base, y ofrece el programa nuevo");
   ok_(/calibrar cero.*no.*las borra/s.test(g) && /RUE_DIR = 30/.test(ino), "la medida de las ruedas va en su propio bloque de la memoria (calibrar cero no la borra)"); }
 // ── educacion-12 / sellar-1 (8-dic-2026): los SELLOS DE TIEMPO de las evidencias ──

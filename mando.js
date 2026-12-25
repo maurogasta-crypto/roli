@@ -1,11 +1,11 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-15 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=8";
-import { editor } from "./ritmo.js?v=1";
-export const VERSION = "mando-15";
+import * as O from "./ordenes.js?v=9";
+import { editor } from "./ritmo.js?v=2";
+export const VERSION = "mando-16";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto

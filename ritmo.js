@@ -1,8 +1,8 @@
-/* ritmo.js — la pantallita para cambiar el ritmo que toca Roli (mando.html → Jugar → «Cambiar el ritmo»). Sello: ritmo-1 (25-dic-2026).
+/* ritmo.js — la pantallita para cambiar el ritmo que toca Roli (mando.html → Jugar → «Cambiar el ritmo»). Sello: ritmo-2 (25-dic-2026).
    Mauro: «una pequeña pantalla en la que yo pueda hacer una modificación de los tiempos de esas notas». Se corren los golpes en una vuelta de cuatro tiempos, se
    cambia la velocidad, se escucha en el aparato, o se toca con el dedo y queda así, con el sincopado de quien lo tocó. La cuenta (golpes → pasos de Roli) está en ordenes.js. */
-import { RITMOS, pasosDe } from "./ordenes.js?v=8";
-export const VERSION = "ritmo-1";
+import { RITMOS, pasosDe } from "./ordenes.js?v=9";
+export const VERSION = "ritmo-2";
 const redondo = (x) => Math.round(x * 100) / 100, $ = (id) => document.getElementById(id);
 
 /** De los toques del dedo (ms) al ritmo: el último es el primer golpe de la vuelta siguiente, y con eso se sabe la velocidad. */
