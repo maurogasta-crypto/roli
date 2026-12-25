@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js?v=6";
-export const VERSION = "mando-12";
+export const VERSION = "mando-13";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -19,7 +19,7 @@ const estado = (t, cl = "") => { const e = $("estado"); e.textContent = t; e.cla
 function anotar(q, t) { const l = ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + (q === "yo" ? " > " : "   ") + t; registro.push(l); if (registro.length > 600) registro.splice(0, 200); const c = $("consola"); c.textContent = registro.slice(-200).join("\n"); c.scrollTop = c.scrollHeight; }
 function llego(trozo) {
   resto += trozo; let i;
-  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^m \d/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if (!c && !/^(ok |->|paso |Escribe ayuda)/.test(l)) burbuja(l); }
+  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^(m \d|distancia:|atras:)/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if (!c && !/^(ok |->|paso |Escribe ayuda)/.test(l)) burbuja(l); }
 }
 const burbuja = (t) => { const b = $("burbuja"); b.hidden = false; b.textContent = "🤖 " + t; };
 function corto(t) { const antes = C.si; C.si = false; C.car = null; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
@@ -173,7 +173,7 @@ function parar() { soltar(false); V.pausa = 0; V.pedido = null; if (S.corriendo)
 const teclas = new Set(), FLECHA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const pintarFlechas = () => { for (const b of $("cruz").children) b.classList.toggle("on", teclas.has(b.dataset.tecla)); };
 const HACER = {   // los botones de «Jugar»: esperan su turno entre dos preguntas y dicen en la pantalla qué pasó
-  bocina: async () => { const r = await pedir("bocina 300", /^ok bocina/, 1300); if (!J.on) avisar(r ? "📣 ¡Sonó la bocina!" : "La bocina no contestó. Probá otra vez.", !r); },
+  bocina: async () => { const r = await pedir("bocina 300", /^ok bocina/, 1300); if (!J.on) avisar(r ? "📣 Roli tocó la bocina. ¿No se oyó? Buscale su nota en 🔧 Preparar, paso 4." : "La bocina no contestó. Probá otra vez.", !r); },
   mirar: async () => { if (J.on) return; avisar("👀 Mirando a los lados…"); const r = await pedir("escanear", /^izq=/, 4500), v = V.ve; avisar(r ? (([m, d]) => "👀 Hay más lugar " + d + ".")([[v.izq || 999, "a la izquierda"], [v.frente || 999, "adelante"], [v.der || 999, "a la derecha"]].reduce((a, b) => (b[0] > a[0] ? b : a))) : "No contestó. Probá otra vez.", !r); },
   vuelta: async () => { if (J.on) return; avisar("↺ Media vuelta"); V.pausa = Date.now() + 2600; Object.assign(V.ve, NADA); await pedir("girar izq 180", /^ok girar/, 900); },
   explora: async () => { if (J.on) return; avisar("🧭 Explora solo 20 segundos. PARAR lo frena."); V.pausa = Date.now() + 21000; Object.assign(V.ve, NADA); await pedir("explorar 20", /^Explorando/, 1200); },

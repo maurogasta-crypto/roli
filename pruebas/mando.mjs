@@ -14,6 +14,7 @@ let mal = 0; const ok = (c, t) => { console.log((c ? "  ✓ " : "  ✖ ") + t); 
 const b = await chromium.launch();
 async function abrir(camino, velocidad, hash = "", programa = bin, pantalla = { width: 412, height: 860 }) {
   const p = await b.newPage({ viewport: pantalla }), roli = spawn(programa, { env: { ...process.env, VELOCIDAD: String(velocidad) } }), R = { p, roli, movs: [], recibido: "", errores: [] };
+  roli.stdin.on("error", () => {});   // al cerrar puede quedar una orden en camino
   p.setDefaultTimeout(8000); p.on("pageerror", (e) => R.errores.push(e.message)); await p.route(/gstatic|googleapis|github\.io/, (r) => r.abort());
   await p.exposeFunction("aRoli", (t) => { R.recibido += t; roli.stdin.write(t); });
   await p.addInitScript((c) => {
@@ -66,7 +67,7 @@ async function flechas() {   // a velocidad real, con el programa nuevo
   await p.mouse.up(); await hasta(p, () => /Frenó: hay algo a \d+ cm/.test(document.getElementById("aviso").textContent)); ok(R.movs.at(-1)[1] === "S", "flechas: hacia una pared frena y lo dice: " + await texto(p, "#aviso")); if (capturas) await p.screenshot({ path: path.join(capturas, "flechas-pared.png") });
   await p.keyboard.up("ArrowUp"); await apretar(p, "Down"); await dormir(600); ok(R.movs.at(-1)[1] === "M", "flechas: y puede salir para atrás");
   t = Date.now(); await p.mouse.up(); await dormir(500); ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - t < 300, "flechas: al soltar frena en " + (R.movs.at(-1)[0] - t) + " ms");
-  await p.click("[data-q=bocina]"); await hasta(p, () => /Sonó/.test(document.getElementById("aviso").textContent)); await p.click("[data-q=mirar]"); await hasta(p, () => /más lugar/.test(document.getElementById("aviso").textContent)); ok((await texto(p, "#radar")).match(/cm|libre/g).length === 3, "botones: la bocina confirma y mirar llena los tres lados");
+  await p.click("[data-q=bocina]"); await hasta(p, () => /tocó la bocina/.test(document.getElementById("aviso").textContent)); await p.click("[data-q=mirar]"); await hasta(p, () => /más lugar/.test(document.getElementById("aviso").textContent)); ok((await texto(p, "#radar")).match(/cm|libre/g).length === 3, "botones: la bocina confirma y mirar llena los tres lados");
   await p.click('[data-v="2"]'); const kt = Date.now(); await p.keyboard.down("ArrowUp"); while (ult()[0] !== 210 && Date.now() - kt < 2000) await dormir(10); await dormir(100); u = ult(); await p.keyboard.down("ArrowLeft"); await dormir(300); const w = ult(); await p.keyboard.up("ArrowLeft"); await p.keyboard.up("ArrowUp"); await dormir(400);
   ok(u[0] === 210 && w[0] < w[1] && R.movs.at(-1)[1] === "S", "teclado: rápido " + u + ", curva " + w + " y frena");
   await apretar(p, "Down"); await dormir(400); const q = Date.now(); await p.evaluate(() => { window.aRoli = () => {}; }); await dormir(1300); ok(R.movs.at(-1)[1] === "S" && R.movs.at(-1)[0] - q < 900, "flechas: si se corta la conexión, frena solo en " + (R.movs.at(-1)[0] - q) + " ms"); await p.mouse.up();
