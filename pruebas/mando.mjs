@@ -12,11 +12,12 @@ const srv = http.createServer((q, r) => { const f = path.join(raiz, new URL(q.ur
 await new Promise((r) => srv.once("listening", r)); const url = "http://localhost:" + srv.address().port + "/mando.html";
 let mal = 0; const ok = (c, t) => { console.log((c ? "  ✓ " : "  ✖ ") + t); if (!c) mal++; }, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch();
+const COMPAS = (await import("../ordenes.js")).compas();
 async function abrir(camino, velocidad, hash = "", programa = bin, pantalla = { width: 412, height: 860 }) {
   const p = await b.newPage({ viewport: pantalla }), roli = spawn(programa, { env: { ...process.env, VELOCIDAD: String(velocidad) } }), R = { p, roli, movs: [], recibido: "", errores: [] };
   roli.stdin.on("error", () => {});   // al cerrar puede quedar una orden en camino
   p.setDefaultTimeout(8000); p.on("pageerror", (e) => R.errores.push(e.message)); await p.route(/gstatic|googleapis|github\.io/, (r) => r.abort());
-  await p.exposeFunction("aRoli", (t) => { R.recibido += t; roli.stdin.write(t); });
+  await p.exposeFunction("aRoli", (t) => { R.recibido += t; (R.horas ||= []).push([Date.now(), t]); roli.stdin.write(t); });
   await p.addInitScript((c) => {
     if (c === "apk") window.CasaNativa = { mandoRoli: () => true, roliConectar: () => setTimeout(() => window.__roli("conectado", ""), 50), roliEnviar: (t) => window.aRoli(t), roliCortar: () => window.__roli("cortado", "Desconectado.") };
     if (c === "vieja") window.CasaNativa = { abreEscuela: () => true };
@@ -90,6 +91,14 @@ async function sordo() {   // las respuestas no llegan: lo dice y se puede manej
   const R = await abrir("web", 1), p = R.p; await p.evaluate(() => { window.__dato = () => {}; }); await p.click("#conectar"); await p.waitForFunction(() => /no me llegan las respuestas/.test(document.getElementById("estado").textContent), null, { timeout: 12000 });
   await apretar(p, "Down"); await dormir(700); await p.mouse.up(); await dormir(500); ok(R.movs.map((x) => x[1]).join("") === "BS", "si no llegan las respuestas, lo dice y se maneja igual"); await R.cerrar();
 }
+async function musica() {   // la clave de candombe, pareja, y PARAR la corta
+  const R = await abrir("web", 1), p = R.p, golpes = (d) => R.horas.filter(([h, t]) => h >= d && t === "bocina 90\n").map(([h]) => h); await p.click("#conectar"); await p.waitForSelector("#marchas:not([hidden])");
+  let d = Date.now(); await p.click("[data-q=musica]"); await dormir(700); if (capturas) await p.screenshot({ path: path.join(capturas, "musica.png") }); await dormir(9300); const g = golpes(d), peor = Math.max(...g.map((h, i) => Math.abs(h - g[0] - COMPAS[i])));
+  ok(g.length === 20 && peor < 45, "música: 20 golpes de clave a tiempo (el peor, corrido " + Math.round(peor) + " ms)"); const e = R.horas.filter(([h]) => h > g[0] && h < g.at(-1)); ok(e.every(([, t]) => /^bocina/.test(t)), "música: mientras toca no pregunta nada");
+  d = Date.now(); await p.click("[data-q=musica]"); await dormir(1500); await p.click("#parar"); const n = golpes(d).length; await dormir(1500); ok(n >= 2 && golpes(d).length === n && /cm/.test(await texto(p, "#radar")), "música: PARAR la corta y las medidas siguen");
+  await p.evaluate(() => { location.hash = ""; }); await p.click("[data-s=sOrdenes], #tOrdenes, button:has-text('Órdenes')"); d = Date.now(); await p.fill("#linea", "Música"); await p.press("#linea", "Enter"); await dormir(1500); ok(golpes(d).length >= 2 && !/No se esa/.test(await texto(p, "#consola")), "música: también escribiendo «música»");
+  ok(!R.errores.length, "música: sin errores " + R.errores.join(" / ")); await R.cerrar();
+}
 async function bocina() {   // buscar la nota más fuerte y guardarla
   const R = await abrir("web", 3, "#preparar"), p = R.p; await p.click("#conectar"); await dormir(400); await p.click("[data-a=notas]"); await hasta(p, () => /Cuál sonó/.test(document.getElementById("prep").textContent)); ok((R.recibido.match(/bocina 700/g) || []).length === 8, "bocina: suenan las ocho notas");
   await p.click('[data-nota="0"]'); await p.waitForSelector("[data-a=nota-guardar]"); await hasta(p, () => /Elegida: la 1/.test(document.getElementById("prep").textContent)); if (capturas) await (await p.$('[data-paso=bocina]')).screenshot({ path: path.join(capturas, "bocina.png") }); await p.click("[data-a=nota-guardar]"); await hasta(p, () => /Guardada/.test(document.getElementById("prep").textContent)); ok(/bocina tono 0\n/.test(R.recibido) && await p.getAttribute('[data-paso="bocina"]', "class") === "ya", "bocina: la elegida queda guardada en el robot"); await R.cerrar();
@@ -133,5 +142,5 @@ async function usb() {   // «Cargar por USB»: la página con un Arduino de men
     ok(!errores.length && (placa === "uno" ? /comprobado/.test(t) && /NIVEL 6/.test(t) && ya && n > 25000 : !ya && n === 0), "usb, placa " + placa + ": " + t); if (capturas && placa === "uno") await p.screenshot({ path: path.join(capturas, "usb.png") }); await p.close();
   }
 }
-for (const g of [[usb, sordo, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar]]) await Promise.all(g.map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
+for (const g of [[usb, sordo, musica, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar]]) await Promise.all(g.map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);

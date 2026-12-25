@@ -1,10 +1,10 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=6";
-export const VERSION = "mando-13";
+import * as O from "./ordenes.js?v=7";
+export const VERSION = "mando-14";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -169,13 +169,22 @@ function soltar(frena = true) {
   if (frena) frenar(); anotar("yo", "[suelta a los " + ((Date.now() - J.desde) / 1000).toFixed(1) + " s]");
 }
 /** PARAR gana siempre: si Roli estaba grabando un programa, «parar» se guardaría como un paso, así que primero se cierra. */
-function parar() { soltar(false); V.pausa = 0; V.pedido = null; if (S.corriendo) S.corriendo.cancelado = "lo paraste"; if (!C.si) return; if (C.grabando) { C.grabando = false; enviar("fin"); } anotar("yo", "parar"); return frenar(); }
+function parar() { V.musica = null; soltar(false); V.pausa = 0; V.pedido = null; if (S.corriendo) S.corriendo.cancelado = "lo paraste"; if (!C.si) return; if (C.grabando) { C.grabando = false; enviar("fin"); } anotar("yo", "parar"); return frenar(); }
 const teclas = new Set(), FLECHA = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const pintarFlechas = () => { for (const b of $("cruz").children) b.classList.toggle("on", teclas.has(b.dataset.tecla)); };
+/** La clave de candombe (Mauro, 25-dic-2026). Cada golpe sale a su hora contada desde el primero: un atraso del Bluetooth no corre a los que siguen. */
+async function musica() {
+  if (V.musica || J.on || !C.si) return false; const yo = V.musica = {}, sigue = () => V.musica === yo && C.si && !J.on && !document.hidden;
+  anotar("yo", "musica (clave de candombe)"); avisar("🥁 Clave de candombe. PARAR la corta."); const antes = mudo; mudo = /^ok bocina/;
+  const t = performance.now() + 100; let bien = true;
+  for (const g of O.compas()) { while (sigue() && performance.now() < t + g) await dormir(Math.max(1, Math.min(40, t + g - performance.now()))); if (!(bien = sigue())) break; callar = true; enviar("bocina " + O.CLAVE.ms); callar = false; }
+  if (bien) await dormir(400); if (V.musica === yo) V.musica = null; mudo = antes; if (!J.on) avisar(haciaDonde()); return bien;
+}
 const HACER = {   // los botones de «Jugar»: esperan su turno entre dos preguntas y dicen en la pantalla qué pasó
   bocina: async () => { const r = await pedir("bocina 300", /^ok bocina/, 1300); if (!J.on) avisar(r ? "📣 Roli tocó la bocina. ¿No se oyó? Buscale su nota en 🔧 Preparar, paso 4." : "La bocina no contestó. Probá otra vez.", !r); },
   mirar: async () => { if (J.on) return; avisar("👀 Mirando a los lados…"); const r = await pedir("escanear", /^izq=/, 4500), v = V.ve; avisar(r ? (([m, d]) => "👀 Hay más lugar " + d + ".")([[v.izq || 999, "a la izquierda"], [v.frente || 999, "adelante"], [v.der || 999, "a la derecha"]].reduce((a, b) => (b[0] > a[0] ? b : a))) : "No contestó. Probá otra vez.", !r); },
   vuelta: async () => { if (J.on) return; avisar("↺ Media vuelta"); V.pausa = Date.now() + 2600; Object.assign(V.ve, NADA); await pedir("girar izq 180", /^ok girar/, 900); },
+  musica: () => musica(),
   explora: async () => { if (J.on) return; avisar("🧭 Explora solo 20 segundos. PARAR lo frena."); V.pausa = Date.now() + 21000; Object.assign(V.ve, NADA); await pedir("explorar 20", /^Explorando/, 1200); },
 };
 
@@ -199,6 +208,7 @@ async function ejecutar() {
   const va = (n) => { if (ahora >= 0 && P.est[ahora] === "va") P.est[ahora] = "ya"; ahora = n; if (n >= 0) P.est[n] = "va"; pintarPasos(P); };
   for (const t of tandas) {
     if (P.cancelado) break;
+    if (t.linea === "musica") { va(t.n); if (!(await musica())) P.cancelado = P.cancelado || "se cortó la música"; continue; }
     if (t.tipo === "suelta") {
       va(t.n); const probar = /^ruedas probar/.test(t.linea), exp = /^explorar/.test(t.linea), r = esperar(probar ? (l) => /^(BIEN|MAL|DUDOSO|MUY CORTA)/.test(l) : exp ? () => false : () => true, probar ? 6000 : exp ? O.espera(t) : 2500);
       await enviar(t.linea); await r; if (!exp) await dormir(300); continue;
@@ -323,7 +333,7 @@ $("conectar").onclick = conectar; $("parar").onclick = $("pararFijo").onclick = 
   addEventListener("keyup", (e) => { if (FLECHA[e.key] && teclas.delete(e.key)) tecla(); }); addEventListener("blur", () => soltar()); }
 const pintarMarchas = () => { $("marchas").innerHTML = MARCHAS.map(([t], i) => '<button type="button" data-v="' + i + '" aria-pressed="' + (i === V.marcha) + '">' + t + "</button>").join(""); };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) latir(); else if (C.si) parar(); }); addEventListener("pagehide", () => { if (C.si) parar(); });
-$("rapidas").innerHTML = [["↺ Media vuelta", "vuelta"], ["🧭 Que explore solo", "explora"]].map(([t, q]) => '<button type="button" data-q="' + q + '">' + t + "</button>").join(""); pintarMarchas(); pintarVe();
+$("rapidas").innerHTML = [["🥁 Hacer música", "musica"], ["↺ Media vuelta", "vuelta"], ["🧭 Que explore solo", "explora"]].map(([t, q]) => '<button type="button" data-q="' + q + '">' + t + "</button>").join(""); pintarMarchas(); pintarVe();
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.s) solapa(d.s);
@@ -339,7 +349,7 @@ document.addEventListener("click", (e) => {
   else if (d.r) { S.prueba.resultado = d.r; if (d.r === "bien") { S.prueba.paso = -1; S.prueba.motivos = []; pintarPasos(S.prueba); pintarMotivos(); } $("detalle").hidden = d.r === "bien"; $("guardar").disabled = false; document.querySelectorAll("#caras .cara").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
   else if (d.m) { const m = S.prueba.motivos, i = m.indexOf(d.m); if (i < 0) m.push(d.m); else m.splice(i, 1); pintarMotivos(); }
 });
-$("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (!S.corriendo) enviar(l); $("linea").value = ""; };
+$("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (l === "musica" && C.si) { if (!S.corriendo) musica(); } else if (!S.corriendo) enviar(l); $("linea").value = ""; };
 solapa((/^#(preparar|ordenes)/.exec(location.hash) || [0, "jugar"])[1]); pintarPrep();
 if (/\/fichas\.html/.test(document.referrer) && document.referrer.startsWith(location.origin)) { $("atras").href = document.referrer; $("atras").textContent = "← La ficha"; }
 const h = /[#&]o=([^&]*)/.exec(location.hash); if (h) { try { traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }

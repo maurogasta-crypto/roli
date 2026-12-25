@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-6 (25-dic-2026: las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-7 (25-dic-2026: «musica», la clave de candombe; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-6";
+export const VERSION = "ordenes-7";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -13,6 +13,13 @@ const DE_PROGRAMA = new Set(["adelante", "atras", "izquierda", "derecha", "girar
 export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear", "manejar"]);
 /** Las notas para buscar en cuál suena más fuerte la bocina (Hz; 0 = seguido, para los zumbadores que suenan solos). Se guarda con «bocina tono N». */
 export const NOTAS = [0, 2000, 2300, 2500, 2700, 3000, 3500, 4000];
+
+/** «musica» no la conoce el robot: la toca el teléfono, golpe a golpe, con «bocina». Es la clave de candombe (la madera): 3-2, en los 16 pulsos de un compás.
+ *  Para cambiarla alcanza con tocar esto: en qué pulsos se golpea (del 0 al 15), negras por minuto, cuántas veces y cuánto dura cada golpe (ms). */
+export const DEL_TELEFONO = new Set(["musica"]);
+export const CLAVE = { golpes: [0, 3, 6, 10, 12], bpm: 112, vueltas: 4, ms: 90 };
+/** Cuándo cae cada golpe, en ms desde el primero. */
+export const compas = (c = CLAVE) => Array.from({ length: c.vueltas }, (_, v) => c.golpes.map((g) => (v * 16 + g) * 15000 / c.bpm)).flat();
 
 /** Limpia lo escrito: minúsculas, sin tildes ni comentarios (#), una orden por línea. */
 export const limpiar = (texto) => (Array.isArray(texto) ? texto : String(texto || "").split(/\n/))
@@ -36,7 +43,7 @@ export function partir(lineas) {
     }
     if (DE_PROGRAMA.has(p)) { if (l.length > PASO) errores.push({ n, texto: l, por: "es más larga que lo que entra en un paso (" + PASO + " letras)" }); poner(l, n); return; }
     if (l.length > LINEA) errores.push({ n, texto: l, por: "es más larga que lo que lee Roli (" + LINEA + " letras)" });
-    if (!PALABRAS.has(p)) errores.push({ n, texto: l, por: "Roli no conoce la palabra «" + p + "»" });
+    if (!PALABRAS.has(p) && !DEL_TELEFONO.has(p)) errores.push({ n, texto: l, por: "Roli no conoce la palabra «" + p + "»" });
     cerrar(); out.push({ tipo: "suelta", linea: l, n });
   });
   cerrar();
