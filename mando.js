@@ -1,11 +1,12 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
 import * as O from "./ordenes.js?v=9";
 import { editor } from "./ritmo.js?v=2";
-export const VERSION = "mando-16";
+import { programar } from "./programar.js?v=1";
+export const VERSION = "mando-17";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -20,7 +21,7 @@ const estado = (t, cl = "") => { const e = $("estado"); e.textContent = t; e.cla
 function anotar(q, t) { const l = ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + (q === "yo" ? " > " : "   ") + t; registro.push(l); if (registro.length > 600) registro.splice(0, 200); const c = $("consola"); c.textContent = registro.slice(-200).join("\n"); c.scrollTop = c.scrollHeight; }
 function llego(trozo) {
   resto += trozo; let i;
-  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^(m \d|distancia:|atras:)/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if (!c && !/^(ok |->|paso |Escribe ayuda)/.test(l)) burbuja(l); }
+  while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^(m \d|distancia:|atras:)/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if ((!c || S.corriendo) && !/^(m \d|ok |->|paso |Escribe ayuda|Grabando|Cuando termines|Programa guardado|ejecutando|programa terminado|proteccion|freno a |regla:|sin regla|velocidad izq=)/.test(l)) { burbuja(l); prog.dijo(l); } }
 }
 const burbuja = (t) => { const b = $("burbuja"); b.hidden = false; b.textContent = "🤖 " + t; };
 function corto(t) { const antes = C.si; C.si = false; C.car = null; C.enRobot = ""; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
@@ -215,18 +216,20 @@ const HACER = {   // los botones de «Jugar»: esperan su turno entre dos pregun
 const S = { orden: null, corriendo: null, prueba: null, ordenes: [], vistas: new Map() };
 const marca = { espera: "·", va: "▶", ya: "✓", fallo: "✖" };
 function pintarPasos(P) {
+  if (P.marcar) return P.marcar(P);
   const o = $("pasos"); o.hidden = !P.lineas.length;
   o.innerHTML = P.lineas.map((l, i) => '<li><button type="button" data-p="' + i + '" class="' + (P.paso === i ? "fallo" : P.est[i]) + '"><span class="m">' + (P.paso === i ? marca.fallo : marca[P.est[i]]) + "</span><span>" + esc(l) + "</span><small>" + esc(P.dijo[i] || "") + "</small></button></li>").join("");
 }
-async function ejecutar() {
-  const { lineas, tandas, errores } = O.partir($("texto").value), er = $("errores");
-  er.hidden = !errores.length; er.textContent = errores.map((e) => "Línea " + (e.n + 1) + " «" + e.texto + "»: " + e.por + ".").join(" ");
+/** Con `sec` ({ lineas, nombre, marcar }) corre la secuencia de «🧩 Programar»; sin nada, la lista escrita en «Órdenes». */
+async function ejecutar(sec) {
+  const { lineas, tandas, errores } = O.partir(sec ? sec.lineas : $("texto").value), er = $("errores"), dice = errores.map((e) => "Línea " + (e.n + 1) + " «" + e.texto + "»: " + e.por + ".").join(" ");
+  if (!sec) { er.hidden = !errores.length; er.textContent = dice; } else if (errores.length) return { cancelado: dice, paso: errores[0].n };
   if (errores.length || !lineas.length || S.corriendo) return;
   if (!C.si) { estado("Primero tocá «Conectar».", "mal"); $("estado").scrollIntoView({ block: "center" }); return; }
   registro = []; t0 = Date.now();
-  const o = S.orden && O.limpiar(S.orden.lineas).join("\n") === lineas.join("\n") ? S.orden : null;
-  const P = S.prueba = S.corriendo = { ordenId: o ? o.id : "", nombre: o ? o.nombre : (S.orden ? S.orden.nombre + " (cambiada)" : "Escrita a mano"), version: o ? o.version || 0 : 0, lineas, est: lineas.map(() => "espera"), dijo: [], paso: -1, motivos: [], resultado: "", cancelado: "" };
-  $("feedback").hidden = true; $("ejecutar").textContent = "■ Parar"; pintarPasos(P);
+  const o = !sec && S.orden && O.limpiar(S.orden.lineas).join("\n") === lineas.join("\n") ? S.orden : null;
+  const P = S.prueba = S.corriendo = { ordenId: o ? o.id : "", nombre: sec ? sec.nombre : o ? o.nombre : (S.orden ? S.orden.nombre + " (cambiada)" : "Escrita a mano"), version: o ? o.version || 0 : 0, lineas, est: lineas.map(() => "espera"), dijo: [], paso: -1, motivos: [], resultado: "", cancelado: "", marcar: sec && sec.marcar };
+  $("feedback").hidden = true; if (!sec) $("ejecutar").textContent = "■ Parar"; pintarPasos(P);
   let ahora = -1; const decir = (l) => { if (l && ahora >= 0 && !/^(->|ok |paso )/.test(l)) { P.dijo[ahora] = l.slice(0, 60); pintarPasos(P); } }; oyentes.add(decir);
   const va = (n) => { if (ahora >= 0 && P.est[ahora] === "va") P.est[ahora] = "ya"; ahora = n; if (n >= 0) P.est[n] = "va"; pintarPasos(P); };
   for (const t of tandas) {
@@ -249,12 +252,12 @@ async function ejecutar() {
   }
   if (P.cancelado) { if (C.si && C.grabando) parar(); if (ahora >= 0) P.paso = ahora; anotar("yo", "[" + P.cancelado + "]"); } else va(-1);
   if (!P.cancelado) P.est = P.est.map(() => "ya");   // también programa, fin y ejecutar, que los maneja el teléfono
-  await dormir(300); oyentes.delete(decir); S.corriendo = null; $("ejecutar").textContent = "▶ Ejecutar"; pintarPasos(P); preguntar();
+  await dormir(300); oyentes.delete(decir); S.corriendo = null; $("ejecutar").textContent = "▶ Ejecutar"; pintarPasos(P); preguntar(); return P;
 }
 
 // ── ¿Funcionó? ──
 function preguntar() {
-  const P = S.prueba; $("feedback").hidden = false; $("nota").value = ""; $("guardar").disabled = true; $("msjGuardar").hidden = true; $("detalle").hidden = true;
+  const P = S.prueba; $("feedback").hidden = false; $("feedback").dataset.de = P.marcar ? "programar" : "ordenes"; $("titFeedback").textContent = P.marcar ? "¿Hizo lo que pensabas?" : "¿Funcionó?"; $("queTocar").textContent = P.marcar ? "Tocá arriba el paso que salió distinto, cambiá UNA cosa y probá otra vez. ¿Qué pasó?" : "Tocá arriba el paso donde falló. ¿Qué pasó?"; $("nota").value = ""; $("guardar").disabled = true; $("msjGuardar").hidden = true; $("detalle").hidden = true;
   document.querySelectorAll("#caras .cara").forEach((b) => b.setAttribute("aria-pressed", "false")); if (P.cancelado) $("detalle").hidden = false; pintarMotivos();
 }
 function pintarMotivos() {
@@ -279,12 +282,13 @@ function pintarOrdenes() {
   $("ordenes").innerHTML = todas.map((o) => { const v = S.vistas.get(o.id), nueva = v && o.version > v; return '<div class="orden"><b>' + esc(o.nombre) + (o.version ? ' <span class="mut">v' + o.version + "</span>" : "") + "</b>" + (o.para ? '<p class="mut">' + esc(o.para) + "</p>" : "") + (o.nota ? '<p class="' + (nueva ? "nueva" : "mut") + '">' + (nueva ? "🆕 " : "") + "Qué cambió: " + esc(o.nota) + "</p>" : "") + '<div class="btns"><button type="button" class="pri" data-ej="' + esc(o.id) + '">▶ Ejecutar</button><button type="button" data-ver="' + esc(o.id) + '">Ver las órdenes</button></div></div>'; }).join("");
 }
 const cual = (id) => [...S.ordenes, ...O.FABRICA].find((o) => o.id === id);
-function solapa(s) { if (s !== "jugar") soltar(); for (const x of ["preparar", "jugar", "ordenes"]) { const T = x[0].toUpperCase() + x.slice(1); $("s" + T).hidden = x !== s; $("tab" + T).setAttribute("aria-selected", String(x === s)); } $("pararFijo").hidden = s === "jugar"; latir(); }
+function solapa(s) { if (s !== "jugar") soltar(); for (const x of ["preparar", "jugar", "programar", "ordenes"]) { const T = x[0].toUpperCase() + x.slice(1); $("s" + T).hidden = x !== s; $("tab" + T).setAttribute("aria-selected", String(x === s)); } $("pararFijo").hidden = s === "jugar"; $("feedback").hidden = !(S.prueba && !S.corriendo && $("feedback").dataset.de === s); if (s === "programar") prog.enDireccion(); else if (/^#programar/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); latir(); }
 function traer(o) { $("aPasos").hidden = true; solapa("ordenes"); S.orden = o; $("texto").value = o.lineas.join("\n"); $("titPrograma").textContent = o.nombre; $("errores").hidden = true; $("secPrograma").scrollIntoView({ block: "start" }); }
 async function base() {
   try {
     const [A, I] = await Promise.all([import("./acceso.js"), import("./firebase-init.js")]); B.I = I; B.ctx = A.ctx;
     A.abrir($("puerta"), ({ ficha }) => {
+      I.getDocs(I.collection(I.db, "misiones")).then((s) => prog.escuela(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((m) => m.activa !== false && (m.comandos || []).length).sort((a, b) => (a.orden || 0) - (b.orden || 0)).map((m) => ({ ...m, piensa: [(m.q7 || [])[0] && "7 años: " + m.q7[0], (m.q10 || [])[0] && "10 años: " + m.q10[0]].filter(Boolean).join(" · ") })))).catch(() => {});
       B.si = true; $("quien").textContent = ficha.nombre || "adentro"; $("puerta").innerHTML = '<button type="button" class="gear" id="salir">Salir</button>'; $("salir").onclick = A.salir;
       B.soltar = I.onSnapshot(I.collection(I.db, "mandoOrdenes"), (s) => {
         for (const o of S.ordenes) S.vistas.set(o.id, Math.max(S.vistas.get(o.id) || 0, 0) || o.version);
@@ -375,9 +379,11 @@ document.addEventListener("click", (e) => {
   else if (d.m) { const m = S.prueba.motivos, i = m.indexOf(d.m); if (i < 0) m.push(d.m); else m.splice(i, 1); pintarMotivos(); }
 });
 $("una").onsubmit = (e) => { e.preventDefault(); const l = O.limpiar($("linea").value)[0]; if (!l) return; if (l === "parar") parar(); else if (/^(programa|fin)\b/.test(l)) estado("Para un programa usá «Escribir órdenes»."); else if (/^musica\b/.test(l) && C.si) { const { errores } = O.partir(l); if (errores.length) estado(errores[0].por, "mal"); else if (!S.corriendo) musica(O.leerRitmo(l) || V.ritmo); } else if (!S.corriendo) enviar(l); $("linea").value = ""; };
-solapa((/^#(preparar|ordenes)/.exec(location.hash) || [0, "jugar"])[1]); pintarPrep();
+const hash0 = location.hash;
+const prog = programar($("programar"), { parar, correr: (lineas, nombre, marcar) => ejecutar({ lineas, nombre, marcar }), eligio: (n) => { const P = S.prueba; if (P && P.marcar && !P.cancelado && P.resultado && P.resultado !== "bien" && n < P.lineas.length) P.paso = n; } });
+solapa((/^#(preparar|ordenes|programar)/.exec(hash0) || [0, "jugar"])[1]); pintarPrep();
 if (/\/fichas\.html/.test(document.referrer) && document.referrer.startsWith(location.origin)) { $("atras").href = document.referrer; $("atras").textContent = "← La ficha"; }
-const h = /[#&]o=([^&]*)/.exec(location.hash); if (h) { try { traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }
+const h = /[#&]o=([^&]*)/.exec(hash0), hT = /[#&]t=([^&]*)/.exec(hash0); if (h) { try { if (/^#programar/.test(hash0)) prog.abrir(hT ? decodeURIComponent(hT[1]) : "", decodeURIComponent(h[1]).split("|")); else traer({ id: "", nombre: "De la ficha", version: 0, lineas: O.limpiar(decodeURIComponent(h[1]).split("|")).slice(0, O.TOPES.lineas) }); } catch (_) {} }
 $("sello").textContent = VERSION + " · " + O.VERSION;
 pintarOrdenes(); base();
 // Bluefy guarda copias de la página: si la publicada es más nueva y todavía no se conectó, se abre ésa.

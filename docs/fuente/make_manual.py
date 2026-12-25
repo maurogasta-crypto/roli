@@ -156,7 +156,7 @@ def build(path):
     foto = img("roli_arriba.jpg", h=15.2 * cm)
     pie_foto = [Paragraph("Este es <b>Roli</b>.", ParagraphStyle("pf", parent=kidb, fontSize=15, leading=20, textColor=TEAL_D)), Spacer(1, 6),
                 Paragraph("Lo armaron Mauro, Yacko y Kala. Tiene cerebro, oídos, ojos, cuello, músculos y ruedas.", kid), Spacer(1, 8),
-                Paragraph("<b>Hoy</b> aprende a obedecer palabras que escriben en la laptop.", kid), Spacer(1, 6),
+                Paragraph("<b>Hoy</b> aprende a obedecer los pasos que arman en el teléfono o en el iPad.", kid), Spacer(1, 6),
                 Paragraph("<b>Más adelante</b> va a aprender a medir distancias, esquivar paredes y hasta a decidir solo.", kid), Spacer(1, 6),
                 Paragraph("<b>Y después</b> lo van a mejorar ustedes con piezas nuevas.", kid)]
     portada = Table([[foto, pie_foto]], colWidths=[foto.drawWidth + 12, CW - foto.drawWidth - 12])
@@ -176,7 +176,7 @@ def build(path):
     leyenda = [["", "Pieza", "Para qué sirve"],
                ["1", "<b>Arduino UNO</b>", "El cerebro. Piensa y manda las órdenes."],
                ["2", "<b>Puente H L298N</b>", "Los músculos. Le da fuerza a los motores."],
-               ["3", "<b>Módulo Bluetooth</b>", "Los oídos. Escucha lo que escribimos en la laptop."],
+               ["3", "<b>Módulo Bluetooth</b>", "Los oídos. Escucha lo que le mandamos desde el teléfono o el iPad."],
                ["4", "<b>Sensor ultrasónico</b>", "Los ojos. Mide qué tan lejos está una pared."],
                ["5", "<b>Servo</b>", "El cuello. Gira el sensor para mirar a los lados."],
                ["6", "<b>Placa de conexiones</b>", "Donde se juntan varios cables."],
@@ -200,7 +200,7 @@ def build(path):
                    "PIEZA 1"))
     s.append(ficha("bluetooth.jpg", 4.3 * cm, "Módulo Bluetooth · los oídos",
                    "Escucha mensajes que viajan por el aire, sin cables, y se los pasa al cerebro. Tiene una lucecita roja que parpadea cuando espera que alguien se conecte.",
-                   "conecta la laptop con Roli. En la computadora dice “HC-06”, pero en realidad es un Bluetooth de los nuevos (BLE). Si la luz queda fija, ya hay alguien conectado (por ejemplo el celular).",
+                   "conecta el teléfono o el iPad con Roli. En la lista dice “HC-06”, pero en realidad es un Bluetooth de los nuevos (BLE). Si la luz queda fija, ya hay alguien conectado (por ejemplo otro teléfono).",
                    "PIEZA 3"))
     s.append(ficha("l298n.jpg", 4.3 * cm, "Puente H L298N · los músculos",
                    "El Arduino es muy suave para mover motores, así que le pasa la orden al L298N y este usa la fuerza de las baterías. También decide si cada motor gira para adelante o para atrás. La parte con aletas negras es un disipador: se calienta un poco.",
@@ -269,14 +269,14 @@ def build(path):
     s.append(banner("Para el adulto: dejar a Roli listo esta noche", "Unos 20 minutos", bg=TEAL_D))
     s.append(Spacer(1, 8))
     s += numbered([
-        "Abrí <b>roli_programa.ino</b> en el Arduino IDE. Ya viene con <font face='Mono'>NIVEL 2</font> y <font face='Mono'>MAPA_PINES 1</font> (los pines de la tabla anterior). No hace falta tocar nada.",
+        "Abrí <b>roli_programa.ino</b> en el Arduino IDE. Ya viene con <font face='Mono'>NIVEL 6</font> y <font face='Mono'>MAPA_PINES 1</font> (los pines de la tabla anterior). No hace falta tocar nada.",
         "Conectá el Arduino por USB. <b>Placa: Arduino Uno</b>. Puerto: el que aparece (en tu laptop fue <b>/dev/ttyUSB0</b>).",
-        "Apretá <b>Verificar</b> y después <b>Subir</b>. Abrí el Monitor Serie (9600, Nueva línea): tiene que decir <b>“Roli listo. NIVEL 2 MAPA 1”</b>.",
+        "Apretá <b>Verificar</b> y después <b>Subir</b>. Abrí el Monitor Serie (9600, Nueva línea): tiene que decir <b>“Roli listo. NIVEL 6 MAPA 1”</b>.",
         "Escribí <b>hola</b> en el Monitor: contesta “Hola! Soy Roli…”. Escribí <b>info</b>: muestra nivel y mapa.",
         "<b>Cerrá el Monitor Serie</b> (si queda abierto, reinicia la placa y molesta la conexión Bluetooth).",
-        "Poné a Roli <b>sobre una caja, con las ruedas en el aire</b>, y encendé las baterías. Escribí <b>probar</b> en el Monitor (antes de cerrarlo) o desde la consola: gira cada rueda un poquito adelante y atrás.",
+        "Poné a Roli <b>sobre una caja, con las ruedas en el aire</b>, y encendé las baterías. Escribí <b>probar</b> en el Monitor (antes de cerrarlo) o en el mando → Órdenes: gira cada rueda un poquito adelante y atrás.",
         "Mirá el resultado de <b>probar</b> en la tabla de abajo y corregí si hace falta.",
-        "Desconectá el USB. Encendé a Roli. En la laptop, <font face='Mono'>./roli.sh</font> (o <font face='Mono'>~/ble-env/bin/python consola_robot.py</font>). Escribí <b>hola</b>: si contesta, <b>listo para mañana</b>.",
+        "Desconectá el USB. Encendé a Roli. Después abrí el <b>mando de Roli</b> (Android: app Casa de Puntos → Jugar con Roli; iPad: maurogasta-crypto.github.io/roli/mando.html en Bluefy) y tocá <b>Conectar</b>. Seguí los pasos de <b>Preparar</b>: si dice «Roli está listo», <b>listo para mañana</b>.",
     ])
     s.append(Spacer(1, 6))
     s.append(table([
@@ -288,23 +288,23 @@ def build(path):
         ["El robot se reinicia al arrancar", "Baterías flojas (menos de unos 7 V el regulador del Arduino no alcanza), o el servo pide mucha corriente: agregar el capacitor de 470 µF cerca del servo."],
     ], [CW * 0.38, CW * 0.62]))
     s.append(Spacer(1, 6))
-    s.append(callout("SI LA CONSOLA NO ENCUENTRA A ROLI", "Celular desconectado del módulo (acepta un solo aparato) · Roli encendido · luz del módulo parpadeando. Si el Bluetooth de la laptop se traba (la antena se prende y apaga), reiniciá la laptop.", bg=SAND))
+    s.append(callout("SI EL MANDO NO ENCUENTRA A ROLI", "Ningún otro aparato conectado (Roli acepta uno solo) · Roli encendido · luz del módulo parpadeando · el Bluetooth del teléfono o del iPad prendido. En el iPad tiene que ser <b>Bluefy</b>: Safari y Chrome no tienen Bluetooth.", bg=SAND))
     s.append(PageBreak())
 
     # ============ HABLARLE A ROLI ============
-    s.append(banner("Cómo hablarle a Roli", "Con la laptop y sin cables"))
+    s.append(banner("Cómo hablarle a Roli", "Con el teléfono o el iPad, y sin cables"))
     s.append(Spacer(1, 8))
     s += numbered([
         "Encendé a Roli (interruptor de las baterías). La lucecita del Bluetooth parpadea.",
-        "Pedile a un adulto que abra la terminal y escriba: <font face='Mono'>./roli.sh</font>",
-        "Esperá a que diga <b>Conectado</b>. Aparece <font face='Mono-B'>roli&gt;</font>.",
-        "Escribí una palabra y apretá <b>Enter</b>. Roli contesta en la pantalla.",
-        "Para terminar escribí <b>salir</b>.",
+        "En el teléfono abrí <b>Casa de Puntos</b> y tocá <b>Jugar con Roli</b>. En el iPad, abrí <b>Bluefy</b> con la página del mando.",
+        "Tocá <b>Conectar</b> y esperá a que diga <b>Conectado con Roli</b>.",
+        "Tocá <b>Programar</b>. <b>Pensá</b> qué va a hacer Roli, <b>armá</b> los pasos en orden y tocá <b>▶ Que Roli lo haga</b>.",
+        "¿No salió como pensabas? Tocá un paso, <b>cambiá una sola cosa</b> y probá otra vez. En <b>Misiones</b> hay secuencias ya armadas para empezar.",
     ])
     s.append(Spacer(1, 8))
     s.append(P("Reglas del idioma de Roli", h2))
     s += bullets([
-        "Se escribe <b>sin tilde</b>: <b>atras</b>, no atrás.",
+        "Debajo de cada dibujo está la palabra que entiende Roli. Si la escribís vos (en <b>Órdenes</b>), va <b>sin tilde</b>: <b>atras</b>, no atrás.",
         "Da igual si es mayúscula o minúscula.",
         "Roli solo entiende las palabras de la tarjeta. Si inventás una, te contesta <i>“No se esa palabra (todavia)”</i>. ¡No es un error grave! Es como cuando alguien no entiende un idioma.",
         "Si se pierde, escribí <b>ayuda</b>.",
@@ -312,12 +312,12 @@ def build(path):
     s.append(Spacer(1, 8))
     s.append(P("Tarjeta de comandos (recortala)", h2))
     tarjeta = Table([
-        [Paragraph("hola", cmd), Paragraph("Saluda", kid), Paragraph("adelante", cmd), Paragraph("Avanza (se frena solo en 4 s)", kid)],
-        [Paragraph("ayuda", cmd), Paragraph("Dice las palabras que sabe", kid), Paragraph("atras", cmd), Paragraph("Retrocede", kid)],
-        [Paragraph("di hola", cmd), Paragraph("Repite lo que escribas", kid), Paragraph("izquierda", cmd), Paragraph("Gira a la izquierda", kid)],
-        [Paragraph("led 1", cmd), Paragraph("Prende la luz de la placa", kid), Paragraph("derecha", cmd), Paragraph("Gira a la derecha", kid)],
+        [Paragraph("hola", cmd), Paragraph("Saluda", kid), Paragraph("adelante 1", cmd), Paragraph("Avanza 1 segundo", kid)],
+        [Paragraph("ayuda", cmd), Paragraph("Dice las palabras que sabe", kid), Paragraph("atras 1", cmd), Paragraph("Retrocede 1 segundo", kid)],
+        [Paragraph("di hola", cmd), Paragraph("Repite lo que escribas", kid), Paragraph("girar izq 90", cmd), Paragraph("Un cuarto de vuelta a la izquierda", kid)],
+        [Paragraph("led 1", cmd), Paragraph("Prende la luz de la placa", kid), Paragraph("girar der 90", cmd), Paragraph("Un cuarto de vuelta a la derecha", kid)],
         [Paragraph("led 0", cmd), Paragraph("La apaga", kid), Paragraph("parar", cmd), Paragraph("¡Frena YA!", kid)],
-        [Paragraph("parpadear 5", cmd), Paragraph("Parpadea 5 veces", kid), Paragraph("d · a · i · e · r", cmd), Paragraph("Atajos de una letra", kid)],
+        [Paragraph("parpadear 5", cmd), Paragraph("Parpadea 5 veces", kid), Paragraph("bocina 300", cmd), Paragraph("Suena (300 es cuánto dura)", kid)],
         [Paragraph("info", cmd), Paragraph("Dice quién es y su nivel", kid), Paragraph("probar", cmd), Paragraph("Prueba cada rueda (con adulto)", kid)],
     ], colWidths=[CW * 0.18, CW * 0.30, CW * 0.2, CW * 0.32])
     tarjeta.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.2, TEAL), ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F2FAF8")),
@@ -326,29 +326,29 @@ def build(path):
                                  ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                                  ("LEFTPADDING", (0, 0), (-1, -1), 8)]))
     s += [tarjeta, Spacer(1, 8)]
-    s.append(callout("REGLA DE ORO", "Roli siempre se frena solo a los <b>4 segundos</b>. Y <b>parar</b> frena siempre, pase lo que pase. Pero igual: ¡no lo dejen andar cerca de escaleras ni de mascotas!", bg=colors.HexColor("#FDE7E4"), color=RED))
+    s.append(callout("REGLA DE ORO", "Roli frena solo cuando termina cada paso. Y el botón rojo <b>PARAR A ROLI</b> frena siempre, pase lo que pase. Pero igual: ¡no lo dejen andar cerca de escaleras ni de mascotas!", bg=colors.HexColor("#FDE7E4"), color=RED))
     s.append(PageBreak())
 
     # ============ MISIONES 1-6 ============
-    s.append(banner("Misiones para mañana", "Con lo que Roli ya sabe (nivel 2). ★ = fácil · ★★ = desafío", bg=ORANGE))
+    s.append(banner("Misiones para mañana", "En el mando → Programar. ★ = fácil · ★★ = desafío", bg=ORANGE))
     s.append(Spacer(1, 8))
-    s += mision(1, "Saludar a Roli", "Escribí <b>hola</b>. ¿Qué te contesta? Ahora hacé que Roli diga tu nombre y el de tu hermano o hermana.",
-                ["hola", "di hola Yacko", "di hola Kala"], 1, "Después de <b>di</b> podés escribir lo que quieras.")
-    s += mision(2, "La luz de Roli", "En la placa hay una lucecita. Prendela, apagala y hacela parpadear.",
-                ["led 1", "led 0", "parpadear 5"], 1)
+    s += mision(1, "Saludar a Roli", "Poné <b>Decir</b> y tocá ▶. ¿Dónde aparece? Ahora hacé que Roli diga tu nombre y el de tu hermano o hermana.",
+                ["di hola", "di hola equipo"], 1, "En <b>Decir</b> entran hasta 18 letras.")
+    s += mision(2, "La luz de Roli", "En la placa hay una lucecita. Hacela parpadear. ¿Cuántas veces querés?",
+                ["parpadear 3", "esperar 1", "parpadear 5"], 1)
     s += mision(3, "¡Que se mueva!", "<b>Antes de empezar:</b> un adulto pone a Roli en un lugar libre, lejos de escaleras. "
-                "Escribí <b>adelante</b> y esperá. ¿Qué pasa a los 4 segundos? Después probá <b>atras</b>.",
-                ["adelante", "atras"], 1, "Cuando quieras que frene antes, escribí <b>parar</b>.")
-    s += mision(4, "El semáforo", "Un jugador dice “verde” o “rojo”. El otro escribe la letra: <b>d</b> para verde (avanza) y <b>r</b> para rojo (frena). Después cambien de lugar.",
-                ["d", "r"], 1)
-    s += mision(5, "Girar y girar", "Escribí <b>derecha</b>, esperá un poquito y escribí <b>parar</b>. ¿Cuánto giró? Probá con <b>izquierda</b>. "
-                "¿Se puede dar una vuelta completa? ¿Cuántas veces hay que escribir <b>derecha</b> y <b>parar</b>?",
-                ["derecha", "parar", "izquierda", "parar"], 2)
-    s += mision(6, "El camino a la silla", "Pongan una silla a 2 metros. Lleven a Roli hasta la silla usando solo estas palabras: "
-                "<b>adelante, atras, izquierda, derecha, parar</b>. Cuenten cuántas órdenes necesitaron. "
-                "¿Lo pueden hacer con menos?", ["adelante", "parar", "derecha", "parar", "adelante"], 2,
-                "Anoten cuántas órdenes usaron. En el nivel 4 Roli va a poder repetir un camino él solo.")
-    s.append(callout("¿POR QUÉ SE DETIENE SOLO?", "Roli todavía no sabe cuántos segundos mover. Por eso es mucho más seguro que se frene solo. En el <b>nivel 3</b> van a poder escribir <font face='Mono'>adelante 2</font> y Roli avanza exactamente 2 segundos.", bg=MINT, color=TEAL))
+                "Poné <b>Adelante</b>, <b>Esperar</b> y <b>Atrás</b>. ¿Va a terminar donde empezó?",
+                ["adelante 1", "esperar 1", "atras 1"], 1, "Cambiá los segundos tocando el paso y después + o −.")
+    s += mision(4, "El semáforo", "Un jugador dice “verde” o “rojo”. El otro maneja con las flechas de <b>Manejar</b>: aprieta con verde (avanza) y suelta con rojo (frena). Después cambien de lugar.",
+                None, 1)
+    s += mision(5, "Girar y girar", "Poné <b>Girar a la derecha</b> un cuarto de vuelta. ¿Dónde quedó mirando? "
+                "¿Cuántas veces hay que hacerlo para dar la vuelta entera? Probalo con <b>Hacer todo</b>.",
+                ["girar der 90", "esperar 0,5", "(hacer todo 4 veces)"], 2)
+    s += mision(6, "El camino a la silla", "Pongan una silla a 2 metros. Armen la secuencia para llevar a Roli hasta la silla, usando solo estos pasos: "
+                "<b>Adelante, Atrás y Girar</b>. Cuenten cuántos pasos necesitaron. "
+                "¿Lo pueden hacer con menos?", ["adelante 1", "girar der 90", "adelante 1"], 2,
+                "Sumen de a un paso y prueben cada vez.")
+    s.append(callout("¿Y SI NO SALE?", "Mirá qué paso quedó marcado en el mando. Cambiá <b>una sola cosa</b> y probá otra vez: así sabés qué fue lo que lo arregló. Eso se llama <b>depurar</b>.", bg=MINT, color=TEAL))
     s.append(PageBreak())
 
     # ============ ROLI SE AJUSTA (nivel 3 a 6) ============
@@ -363,16 +363,16 @@ def build(path):
     ])
     s.append(Spacer(1, 6))
     s.append(P("Hacer la calibración", h2))
-    s.append(Paragraph("En la consola escriban <font face='Mono-B'>sesion</font>. La laptop los guía paso a paso:", kid))
+    s.append(Paragraph("En el mando toquen <b>Preparar</b>: los guía paso a paso, con un botón para cada prueba.", kid))
     s += numbered([
-        "<b>¿Fue derecho?</b> Roli avanza 2 segundos. Si se fue a la izquierda, escriben <b>i</b> y Roli se corrige solo (<font face='Mono'>desvio izq</font>). Repiten hasta que vaya derecho.",
-        "<b>¿Arranca bien?</b> Si la rueda loca no queda derecha, piden más golpecitos (<b>m</b>).",
+        "<b>¿Fue derecho?</b> Roli avanza 2 segundos. Si se fue a la izquierda, tocan ese botón y Roli se corrige (<font face='Mono'>desvio izq</font>). Repiten hasta que vaya derecho.",
+        "<b>¿Arranca bien?</b> Si la rueda loca no queda derecha, un adulto pide más golpecitos (<font face='Mono'>calibrar ender 6</font>).",
         "<b>El giro</b> (nivel 6): Roli gira 90°. ¿Justo, de menos o se pasó?",
-        "<b>Guardar:</b> la calibración queda en la memoria de Roli aunque lo apaguen, y la laptop <b>copia la lista y abre el sitio</b>.",
+        "<b>Guardar:</b> la calibración queda en la memoria de Roli aunque lo apaguen.",
     ])
     s.append(Spacer(1, 6))
     s.append(callout("LLEVAR LA CALIBRACIÓN AL SITIO",
-                     "Un adulto entra al sitio de Roli con su cuenta, abre <b>Calibraciones</b>, pega (Ctrl+V) y toca <b>Guardar</b>. "
+                     "Un adulto escribe <font face='Mono'>calibrar exportar</font> en el mando → Órdenes, copia la lista, entra al sitio de Roli con su cuenta, abre <b>Calibraciones</b>, la pega y toca <b>Guardar</b>. "
                      "Así quedan anotadas todas las calibraciones, con la fecha, y se ve qué cambió respecto del “cero” (velocidades 90 y 84). "
                      "Si algo sale mal, <font face='Mono'>calibrar cero</font> vuelve a empezar.", bg=SAND))
     s.append(Spacer(1, 6))
@@ -387,17 +387,17 @@ def build(path):
     # ============ CAMINO ============
     s.append(banner("El camino de Roli: cada vez más inteligente", "Cada nivel es el mismo programa con más palabras desbloqueadas"))
     s.append(Spacer(1, 6))
-    s.append(P("Para subir de nivel, el adulto cambia el número de <font face='Mono'>#define NIVEL</font> y vuelve a subir el programa. "
+    s.append(P("Roli ya tiene cargado el <b>nivel 6</b>: sabe todas las palabras. Los niveles son el orden para aprenderlas. "
                "Los niveles 1 a 6 <b>no necesitan piezas nuevas</b>: el sensor y el servo ya están puestos en Roli. Las mejoras de hardware vienen después.", big))
     s.append(Spacer(1, 6))
     s.append(table([
         ["Nivel", "Roli aprende…", "Palabras nuevas", "Pieza nueva"],
         ["1", "A hablar", "hola · di · led · parpadear · ayuda", "—"],
-        ["<b>2 (hoy)</b>", "A moverse", "adelante · atras · izquierda · derecha · parar · probar", "—"],
+        ["2", "A moverse", "adelante · atras · izquierda · derecha · parar · probar", "—"],
         ["3", "Tiempo, velocidad y calibrar", "adelante 2 · velocidad 150 · zigzag · calibrar recto · desvio izq", "—"],
         ["4", "A guardar programas", "programa … fin · listar · ejecutar 3 · esperar · borrar", "—"],
         ["5", "A ver (adelante y atrás)", "distancia · distancia atras · escanear · mirar izq · proteccion 20", "Los dos sensores y el servo (¡ya están!)"],
-        ["6", "A decidir solo", "cuando obstaculo izquierda 1 · explorar · girar der 90", "—"],
+        ["6", "A decidir solo", "cuando obstaculo girar izq 90 · explorar · girar der 90", "—"],
     ], [CW * 0.11, CW * 0.2, CW * 0.45, CW * 0.24]))
     s.append(Spacer(1, 10))
     s.append(P("Las misiones de cada nivel", h2))
@@ -405,14 +405,14 @@ def build(path):
         ["Nivel", "Ejemplo de misión", "Qué se aprende"],
         ["3", "Hacer que Roli avance exactamente hasta la pared de enfrente. Probar velocidad 100 y velocidad 220: ¿cuál llega primero?", "Un número cambia lo que hace una orden (parámetro y variable)."],
         ["3", "Calibrar: si Roli se desvía, corregirlo con <b>desvio izq</b> o <b>desvio der</b> hasta que vaya derecho, y guardarlo con <b>calibrar guardar</b>.", "Medir y ajustar."],
-        ["4", "Programar “el baile”: derecha, izquierda, esperar, y repetirlo 4 veces con <b>ejecutar 4</b>.", "Secuencia y repetición."],
+        ["4", "Programar “el baile”: girar a un lado, al otro, esperar, y <b>hacer todo 4 veces</b>.", "Secuencia y repetición."],
         ["4", "El cuadrado: avanzar y girar 90°, repetido 4 veces, hasta que vuelva al punto de salida.", "Corregir errores (depurar)."],
         ["5", "Poner la mano delante del sensor y leer <b>distancia</b>. Después, una pared de cartón: Roli no avanza si está a menos de 20 cm.", "Un sensor mide el mundo y un umbral decide."],
         ["6", "<b>explorar</b> en un laberinto de cajas: Roli avanza, mira para todos lados (y para atrás) y se va por donde ve más lejos. Después, <b>girar der 90</b> y una regla propia con <b>cuando obstaculo …</b>.", "“Si pasa esto, entonces hago aquello.”"],
     ], [CW * 0.09, CW * 0.58, CW * 0.33]))
     s.append(Spacer(1, 8))
-    s.append(callout("CONTROL REMOTO DESDE LA LAPTOP",
-                     "Cuando llegan al nivel 6, en la consola escriban <b>teclado</b>: Roli se maneja con las flechas o con W A S D, "
+    s.append(callout("CONTROL REMOTO",
+                     "En el mando toquen <b>Manejar</b>: Roli se maneja con las cuatro flechas, "
                      "y aun así frena solo si hay una pared. La persona maneja y Roli se cuida a sí mismo.", bg=SAND))
     s.append(PageBreak())
 
@@ -467,7 +467,7 @@ def build(path):
         ["Etapa", "Idea", "Qué hacen"],
         ["A. Python con Roli", "La laptop también se programa.", "Con un programita en Python mandar una lista de órdenes a Roli (por ejemplo, un cuadrado) y esperar la respuesta de cada una."],
         ["B. Roli que informa", "Los datos importan.", "Roli manda la distancia y la laptop dibuja un gráfico simple. ¿Qué forma tiene la habitación que midió?"],
-        ["C. Control con el celular", "Otra forma de manejarlo.", "Con la app <b>Serial Bluetooth Terminal</b> (modo BLE) mandar las mismas palabras desde el celular. Recordar: el módulo acepta un solo aparato a la vez."],
+        ["C. Control con el celular", "Otra forma de manejarlo.", "¡Ya está hecho! Es el <b>mando de Roli</b>: la app Casa de Puntos en Android y Bluefy en el iPad. Recordar: Roli acepta un solo aparato a la vez."],
         ["D. Nuevas palabras", "Ellos diseñan el idioma.", "Entre todos inventan una palabra nueva (por ejemplo <b>bailar</b>) y el adulto la agrega al programa. ¿Qué pasos tiene que hacer?"],
         ["E. Concurso", "Competir con Roli.", "Cada uno programa un recorrido en el laberinto con un límite de órdenes. Gana el que menos usó y llegó sin chocar."],
     ], [CW * 0.22, CW * 0.24, CW * 0.54]))
@@ -480,7 +480,7 @@ def build(path):
         ["Argumento", "El dato que acompaña al comando, como el <b>2</b> de “adelante 2”."],
         ["Variable", "Un valor guardado que puede cambiar, como la <b>velocidad</b>."],
         ["Secuencia", "Pasos que se hacen uno después del otro."],
-        ["Bucle", "Repetir los mismos pasos varias veces (<b>ejecutar 4</b>)."],
+        ["Bucle", "Repetir los mismos pasos varias veces (<b>Hacer todo 4 veces</b>)."],
         ["Condición", "“Si pasa esto, entonces hago aquello”."],
         ["Sensor", "Una pieza que mide algo del mundo, como la distancia."],
         ["Calibrar", "Medir y ajustar hasta que algo funcione bien."],
@@ -488,7 +488,7 @@ def build(path):
     ], [CW * 0.22, CW * 0.78]))
     s.append(Spacer(1, 10))
     s.append(callout("ARCHIVOS DE ESTE MANUAL",
-                     "<b>roli_programa.ino</b>: el programa del Arduino. <b>consola_robot.py</b> y <b>roli.sh</b>: la consola Bluetooth para la laptop.", bg=SAND))
+                     "<b>roli_programa.ino</b>: el programa del Arduino. El <b>mando</b>: maurogasta-crypto.github.io/roli/mando.html. (La consola para la laptop, <b>roli.sh</b>, sigue como alternativa.)", bg=SAND))
 
     doc.build(s)
 

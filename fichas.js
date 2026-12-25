@@ -17,8 +17,9 @@
 import * as F from "./firebase-init.js";
 import { ctx, esc, explicar, salir, rolDe, VERSION as VA } from "./acceso.js";
 import * as E from "./educacion.js";
+import * as Q from "./secuencia.js";
 
-export const VERSION = "fichas-10";   // fichas-9 (22-dic-2026): «Pasárselas a Roli»   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
+export const VERSION = "fichas-12";   // fichas-9 (22-dic-2026): «Pasárselas a Roli»   // fichas-8 (8-dic-2026, Mauro: «no quedó el cierre de la ficha»): una ficha pendiente de un día anterior se muestra y se puede cerrar; #cerrar baja a «Cuando termines»   // fichas-5 (7-dic-2026): el enlace a la guía completa para el adulto
 const $ = (s) => document.querySelector(s);
 const S = { kidId: null, nino: null, ninos: [], asignadas: [], trabajos: [], fotos: [], hechos: new Set(), auto: "", inicio: Date.now(), msg: "", malMsg: false, cfg: null, previa: false, guias: new Set(), obs: "" };
 const quien = () => ({ uid: ctx.user.uid, nombre: S.nino ? S.nino.alias : (ctx.persona && ctx.persona.nombre) || "" });
@@ -111,10 +112,11 @@ function selector() {
 
 // fichas-9 (22-dic-2026): las órdenes de la ficha pasan escritas al mando de Roli (mando.html); allá no se ejecutan solas. Una APK de antes no sabe abrirlo: no se ofrece.
 // fichas-10 (23-dic-2026): si la ficha usa a Roli, arriba de todo va el enlace a los pasos para prepararlo y probarlo (mando.html#preparar). Una APK de antes dice que hay que actualizarla.
-const prepararRoli = (c) => (!c.length ? "" : '<section class="roli"><h3>🔧 Antes de empezar: preparar a Roli</h3>' + (window.CasaNativa && !window.CasaNativa.mandoRoli
+// fichas-12 (25-dic-2026): la secuencia se ve con los mismos dibujos que en el mando (secuencia.js) y se abre allá ya armada, para probarla y cambiarla.
+const prepararRoli = (c) => (!c.length ? "" : '<section class="roli"><h3>🔧 ¿Roli todavía no se movió hoy?</h3>' + (window.CasaNativa && !window.CasaNativa.mandoRoli
   ? '<p class="mut">Para manejar a Roli desde acá hay que actualizar la app de Casa de Puntos. Pedíselo a un adulto.</p>'
-  : '<p class="mut">Conectarlo, probar las ruedas, los giros y el freno. Paso a paso.</p><a class="volver" href="mando.html#preparar">🔧 Abrir los pasos</a>') + "</section>");
-const mandoRoli = (c) => (c.length && !(window.CasaNativa && !window.CasaNativa.mandoRoli) ? '<a class="volver" href="mando.html#ordenes&o=' + encodeURIComponent(c.join("|")) + '">🎮 Pasárselas a Roli</a>' : "");
+  : '<p class="mut">Probalo primero: conectarlo, las ruedas, los giros y el freno.</p><a class="volver" href="mando.html#preparar">🔧 Preparar a Roli</a>') + "</section>");
+const mandoRoli = (t, c) => (c.length && !(window.CasaNativa && !window.CasaNativa.mandoRoli) ? '<a class="volver" href="' + esc(Q.enlace(t, c)) + '">🧩 Armarla y probarla con Roli</a>' : "");
 
 // fichas-11 (23-dic-2026): una ficha que se hace con una página propia la enlaza arriba (hoy, el cubo mágico). Una APK de antes no la deja abrir: lo dice.
 const PAGINAS = { "cubo-magico": ["🧩", "El cubo, giro por giro", "Elegí tu paso y copiá cada giro con tu cubo.", "cubo.html", "abreCubo"] };
@@ -132,7 +134,7 @@ function pintar() {
   if (!a) { app.innerHTML = cab + '<section class="board listo"><div class="em">🌞</div><h2>¡Hola' + (S.nino.alias ? ", " + esc(S.nino.alias) : "") + '!</h2><p class="mut">Hoy no tenés ficha. ¡Buen día!</p></section>'; return; }
   const pendiente = a.fecha < hoy, esHoy = a.fecha === hoy || pendiente, ya = hecho(a), svg = E.sanearSvg(a.img), puntos = Number(a.puntos) || 0;
   const items = a.items.map((x, i) => '<button class="item' + (S.hechos.has(i) ? " done" : "") + '" data-i="' + i + '" aria-pressed="' + S.hechos.has(i) + '"><span class="num">' + (i + 1) + "</span><span>" + esc(x) + "</span></button>").join("");
-  const roli = a.roli && a.roli.mision ? '<section class="roli"><h3>🤖 Con Roli: ' + esc(a.roli.mision) + "</h3>" + (a.roli.comandos.length ? '<div class="cmds">' + a.roli.comandos.map((c) => "<code>" + esc(c) + "</code>").join("") + "</div>" : "") + (a.roli.nota ? '<p class="mut">' + esc(a.roli.nota) + "</p>" : "") + mandoRoli(a.roli.comandos) + "</section>" : "";
+  const roli = a.roli && a.roli.mision ? '<section class="roli"><h3>🤖 Con Roli: ' + esc(a.roli.mision) + "</h3>" + (a.roli.comandos.length ? Q.html(a.roli.comandos) : "") + (a.roli.nota ? '<p class="mut">' + esc(a.roli.nota) + "</p>" : "") + mandoRoli(a.roli.mision, a.roli.comandos) + "</section>" : "";
   const listos = a.items.filter((_, i) => S.hechos.has(i)).length;
   let fin = "";
   if (ya) fin = '<section class="board listo"><div class="em">✅</div><h2>¡Listo! Ya entregaste esta ficha.</h2>' + (puntos ? '<p class="mut">Ahora marcala en Casa de Puntos: ' + puntos + " puntos.</p>" : "") + volver + "</section>";

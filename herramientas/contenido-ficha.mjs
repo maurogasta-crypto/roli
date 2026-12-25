@@ -3,9 +3,9 @@
 // Mauro: «las ediciones que se hagan en la base de datos van a poder ser actualizadas en tiempo real, para el niño y para el padre en Timón, y van a poder ser intervenidas por el
 // agente cuando se les pida; la gente tiene que poder siempre acceder a ello, para un resumen o un análisis de cuántas veces se registraron».
 //
-//   node herramientas/contenido-ficha.mjs ver <ficha|guia|fundamentos> <fichaId>            muestra el contenido tal como está en la base
+//   node herramientas/contenido-ficha.mjs ver <ficha|guia|fundamentos|mision> <id>          muestra el contenido tal como está en la base
 //   node herramientas/contenido-ficha.mjs uso [<fichaId>]                                    cuántas veces se programó y se registró (por chico); sin id, todas las fichas
-//   node herramientas/contenido-ficha.mjs cambiar <ficha|guia|fundamentos> <fichaId> <cambios.json> [--aplicar]
+//   node herramientas/contenido-ficha.mjs cambiar <ficha|guia|fundamentos|mision> <id> <cambios.json> [--aplicar]
 //        cambia SÓLO los campos que trae el json (el resto queda), valida igual que Timón, sube la versión en 1 y deja la anterior guardada
 //        (`fichasVersiones` / `contenidoVersiones`). Sin --aplicar sólo valida y dice qué cambiaría.
 //
@@ -45,7 +45,7 @@ const escribir = async (ruta, doc, { crear = false, campos = null } = {}) => {
   if (!r.ok) { const e = await r.json().catch(() => ({})); console.error("✖ " + ruta.split("/").slice(0, 2).join("/") + " → " + ((e.error && e.error.status) || r.status) + " (¿están publicadas las reglas v8?)"); process.exit(1); }
 };
 const sinId = (d) => { const { id, ...x } = d; return x; };
-const TIPOS = ["ficha", "guia", "fundamentos"], COL = { ficha: "fichas", guia: "guias", fundamentos: "fundamentos" };
+const TIPOS = ["ficha", "guia", "fundamentos", "mision"], COL = { ficha: "fichas", guia: "guias", fundamentos: "fundamentos", mision: "misiones" };
 
 if (cmd === "ver") {
   const [, tipo, id] = pos; if (!TIPOS.includes(tipo) || !id) { console.error("Falta el tipo (ficha, guia o fundamentos) y el id."); process.exit(2); }
@@ -104,6 +104,13 @@ if (cmd === "ver") {
 } else {
   const [, tipo, id, archivo] = pos; if (!TIPOS.includes(tipo) || !id || !archivo) { console.error("Falta el tipo, el id y el json de cambios."); process.exit(2); }
   const cambios = JSON.parse(fs.readFileSync(archivo, "utf8")), ninos = (await lista("ninos")).map((n) => n.alias);
+  if (tipo === "mision") {   // una misión de «Roli va a la escuela» (25-dic-2026): la de antes queda entera en `_historial`
+    const prev = await uno(`misiones/${encodeURIComponent(id)}`); if (!prev) { console.error("No existe la misión " + id); process.exit(1); }
+    const previo = sinId(prev), doc = E.docMision({ ...previo, ...cambios }, q); if (ninos.some((x) => x && JSON.stringify(doc).includes(x))) { console.error("Lleva el nombre de un chico."); process.exit(1); }
+    console.log(`  misión ${id}: ${Object.keys(cambios).join(", ")} (la anterior queda en _historial)`); if (!aplicar) { console.log("(sin --aplicar: no se escribió nada)"); process.exit(0); }
+    await escribir(`_historial/mision-${encodeURIComponent(id)}-${Date.now().toString(36)}`, { ruta: "misiones/" + id, antes: previo, que: "contenido-ficha.mjs cambiar", uid, creado: Date.now() }, { crear: true });
+    await escribir(`misiones/${encodeURIComponent(id)}`, doc); console.log("✓ editada."); process.exit(0);
+  }
   const ficha = await uno(`fichas/${encodeURIComponent(id)}`); if (!ficha) { console.error("No existe la ficha " + id); process.exit(1); }
   if (!["borrador", "revision", "aprobada"].includes(ficha.estado)) { console.error("La ficha está «" + ficha.estado + "»: no se edita."); process.exit(1); }
   const ahora = Date.now();

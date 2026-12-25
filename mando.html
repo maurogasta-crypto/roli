@@ -8,15 +8,15 @@
 <link rel="stylesheet" href="estilos.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="chicos.css">
-<link rel="stylesheet" href="mando.css?v=5">
+<link rel="stylesheet" href="mando.css?v=6">
 <meta name="theme-color" content="#3b4cf0">
 <link rel="icon" href="iconos/padres-192.png">
 <script src="instalar.js" defer></script>
 </head>
 <!--
-  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-5 (25-dic-2026: cambiar el ritmo); mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
+  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-6 (25-dic-2026: «🧩 Programar»); mando-html-5 (25-dic-2026: cambiar el ritmo); mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
   Anda en Chrome de Android (Web Bluetooth) y adentro de la APK de Casa de Puntos (puente CasaNativa.roli*). Manejar NO necesita cuenta ni señal;
-  guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#o=<órdenes separadas por |> trae una lista escrita (no la ejecuta).
+  guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#programar&t=<título>&o=<pasos separados por |> trae una secuencia armada y #ordenes&o=… una lista escrita (no se mueve sola).
 -->
 <body class="chicos mando">
 <div class="wrap">
@@ -28,8 +28,9 @@
   <p class="estado" id="estado" role="status">Prendé a Roli y tocá «Conectar».</p>
 
   <div class="solapas" role="tablist" aria-label="Qué querés hacer">
+    <button type="button" role="tab" id="tabJugar" data-s="jugar" aria-controls="sJugar">🕹️ Manejar</button>
+    <button type="button" role="tab" id="tabProgramar" data-s="programar" aria-controls="sProgramar">🧩 Programar</button>
     <button type="button" role="tab" id="tabPreparar" data-s="preparar" aria-controls="sPreparar">🔧 Preparar</button>
-    <button type="button" role="tab" id="tabJugar" data-s="jugar" aria-controls="sJugar">🕹️ Jugar</button>
     <button type="button" role="tab" id="tabOrdenes" data-s="ordenes" aria-controls="sOrdenes">⌨️ Órdenes</button>
   </div>
 
@@ -65,6 +66,10 @@
     <p class="burbuja" id="burbuja" role="status" hidden></p>
   </section>
 
+  <section class="board" id="sProgramar" role="tabpanel" aria-labelledby="tabProgramar" hidden>
+    <div id="programar"></div>
+  </section>
+
   <div id="sOrdenes" role="tabpanel" aria-labelledby="tabOrdenes" hidden>
   <section class="log">
     <h2>Listas de órdenes</h2>
@@ -81,15 +86,22 @@
     <ol class="pasos" id="pasos" hidden></ol>
   </section>
 
+  <section class="log">
+    <h2>Lo que dice Roli</h2>
+    <pre id="consola" aria-live="off" tabindex="0"></pre>
+    <form id="una"><input id="linea" aria-label="Una orden" placeholder="hola" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="39"><button class="gear" type="submit">Enviar</button></form>
+  </section>
+
+  </div>
   <section class="log" id="feedback" hidden>
-    <h2>¿Funcionó?</h2>
+    <h2 id="titFeedback">¿Funcionó?</h2>
     <div class="caras" id="caras">
       <button class="cara" type="button" data-r="bien"><span>✅</span>Sí</button>
       <button class="cara" type="button" data-r="medias"><span>🟡</span>A medias</button>
       <button class="cara" type="button" data-r="mal"><span>❌</span>No</button>
     </div>
     <div id="detalle" hidden>
-      <p class="mut">Tocá arriba el paso donde falló. ¿Qué pasó?</p>
+      <p class="mut" id="queTocar"></p>
       <div class="chips" id="motivos"></div>
       <div id="corregir"></div>
     </div>
@@ -100,19 +112,12 @@
     <p class="msj-chico" id="msjGuardar" role="status" hidden></p>
   </section>
 
-  <section class="log">
-    <h2>Lo que dice Roli</h2>
-    <pre id="consola" aria-live="off" tabindex="0"></pre>
-    <form id="una"><input id="linea" aria-label="Una orden" placeholder="hola" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="39"><button class="gear" type="submit">Enviar</button></form>
-  </section>
-
-  </div>
   <details class="log" id="cuenta"><summary>Cuenta de la escuela: <b id="quien">sin entrar</b></summary>
     <p class="mut">Para guardar las pruebas y recibir las órdenes corregidas. Para manejar no hace falta.</p>
     <div id="puerta"></div></details>
   <p class="pie" id="sello"></p>
 </div>
 <button type="button" id="pararFijo" hidden>PARAR A ROLI</button>
-<script type="module" src="mando.js?v=16"></script>
+<script type="module" src="mando.js?v=17"></script>
 </body>
 </html>

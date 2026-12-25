@@ -8,8 +8,8 @@
 | `padres.html` + `padres.js` | Panel de los padres: Inicio, Cronograma, Fichas, Importar, Revisión, Registro, Evolución, Programa, Roli (misiones), Chicos y accesos (**los permisos de toda la plataforma**), **Informe** (automático, para el orientador o una inspección), Carpeta del orientador, Historial |
 | `fichas.html` + `fichas.js` + `chicos.css` | La ficha del día del chico (sin objetivo ni clave), con fotos y entrega, con la cara de Casa de Puntos; se abre desde su tarjeta «📘 La ficha de hoy» (`?chico=<nombre>&desde=puntos`). Rol **casa**: el chico se elige arriba; los adultos la ven en vista previa |
 | `roli.html` · `jugar.html` | El registro privado de Roli (calibraciones, partidas, jugadores, notas) y «A jugar con Roli» |
-| `roli_misiones.html` | Las misiones de los niveles (estática) |
-| `mando.html` | **Manejar a Roli** por Bluetooth desde el teléfono o la tablet: a control remoto o con listas de órdenes, y anotar qué funcionó (Chrome de Android o la APK de Casa de Puntos) |
+| `roli_misiones.html` | Las misiones, de lo más simple a lo más difícil (estática): se marca lo hecho y se abren armadas en el mando. Están escritas una vez, en `secuencia.js` |
+| `mando.html` | **El mando de Roli** por Bluetooth (`mando.js`): 🕹️ Manejar con flechas · 🧩 **Programar** tocando los pasos (`programar.js`, `secuencia.js`) · 🔧 Preparar · ⌨️ Órdenes escritas. En Android, la app Casa de Puntos; en el iPad, la página abierta en **Bluefy** (Safari y Chrome no tienen Bluetooth); en la laptop, la app «Escuela en casa» |
 | `escritorio.html` + `laptop/escuela-en-casa.deb` | **La app de la laptop** (Lubuntu): Casa de Puntos, la ficha, Roli y la escuela en una ventana. `sudo apt install ./escuela-en-casa.deb` |
 | `armar.html` | **Armar y revisar a Roli** (estática, armar-2): sobre **fotos reales del robot** (`armar/`, sin los datos de la cámara), un paso por cable con la foto de dónde sale y adónde llega, para que lo siga un chico de 10 años; lo que ya está (los puentes de alimentación, el servo desde el L298N), la laptop, aislar la falla de carga, cada cable con su prueba, el medidor de batería dibujado bien y mal (con la medición que delata el error del 5-dic), la laptop y cargar el programa. Sección «🔧 Armar a Roli» de la app de los padres |
 | `calibrar-distancia.html` | **Medir las ruedas** (estática, distancia-1): los 22 agujeros de cada disco, cómo medir los mm por agujero con una cinta, `calibrar ruedas`, `avanzar 50` y la bocina; con calculadoras |
@@ -38,7 +38,7 @@ Pendiente de verificar: las equivalencias con UY/BR/AR y las citas legales o cur
 
 # Roli
 
-Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para aprender a programar con palabras. Se maneja desde una laptop Lubuntu por Bluetooth (BLE).
+Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para aprender a programar con palabras. Se maneja y se programa por Bluetooth (BLE) desde `mando.html`: el teléfono (app Casa de Puntos), el iPad (Bluefy) o la laptop.
 
 ## Qué hay acá
 
@@ -46,8 +46,8 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para
 |---|---|
 | `firmware/roli_programa.ino` | El programa del Arduino. Seis niveles: se desbloquean cambiando `#define NIVEL` (1 a 6) |
 | `firmware/roli_test_componentes/` | La prueba de componentes (5-dic-2026): una letra por componente en el Monitor Serie, para conectar de a un módulo y encontrar la falla. Mismos pines que el programa (el banco lo compara) |
-| `laptop/` | La consola en Python (`consola_robot.py`), `roli.sh` para abrirla y los scripts que arreglan el Bluetooth de la laptop |
-| `docs/` | El manual para Yacko y Kala y las guías de actividades de los niveles 3 y 6 (PDF, al día con el firmware del 14-nov-2026) |
+| `laptop/` | La consola en Python (`consola_robot.py`, alternativa al mando), `roli.sh` para abrirla y los scripts que arreglan el Bluetooth de la laptop |
+| `docs/` | El manual para Yacko y Kala y las guías de actividades de los niveles 3 y 6 (PDF, al día con el mando, 25-dic-2026) |
 
 ## Los seis niveles
 
@@ -73,7 +73,7 @@ Robot Arduino UNO que Mauro armó con sus hijos Yacko y Kala (10 y 7 años) para
 ## Cómo se carga
 
 1. En el Arduino IDE abrí `firmware/roli_programa.ino`, elegí el nivel y subilo por USB, **con la batería sacada**. La laptop, una sola vez (IDE, permiso `dialout`, `brltty`, la consola): `armar.html`, etapa 3.
-2. En la laptop: `bash laptop/roli.sh` abre la consola (`roli>`). Con `teclado` se maneja con las flechas.
+2. Abrir `mando.html` (Android: Casa de Puntos → «Jugar con Roli»; iPad: Bluefy), «Conectar» y «🔧 Preparar». La consola de la laptop (`bash laptop/roli.sh`) sigue andando como alternativa.
 
 ## Ajustes calibrados en el robot real
 

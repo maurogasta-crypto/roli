@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Hoja de calibración y configuración de Roli</title>
 <!--
-  hoja-roli.html — HOJA DE CALIBRACIÓN Y CONFIGURACIÓN de Roli (una sola, imprimible). Sello: hoja-2 (22-dic-2026: «ruedas probar»); hoja-1 (8-dic-2026).
+  hoja-roli.html — HOJA DE CALIBRACIÓN Y CONFIGURACIÓN de Roli (una sola, imprimible). Sello: hoja-3 (25-dic-2026: todo desde el mando, en el teléfono o el iPad); hoja-2 (22-dic-2026: «ruedas probar»); hoja-1 (8-dic-2026).
   Mauro, 8-dic-2026: «un link para una hoja de guía de calibración y de configuración de Rolly parecida a la que usamos para el aprendizaje,
   teniendo en cuenta todas estas herramientas». Junta en orden: baterías, programa, consola, calibración (derecho, arranque, ruedas, giro) y guardar,
   con la tabla de TODAS las órdenes y renglones para anotar los valores. No guarda nada (se imprime o se anota a mano). Las órdenes son las del
@@ -88,19 +88,19 @@
 <body>
 <main>
 <h1>🧭 Hoja de calibración y configuración de Roli</h1>
-<p>Una sola hoja, en orden, para <b>dejar a Roli listo</b>: baterías, programa, consola, que vaya derecho, que arranque bien, que mida distancias y que gire justo. Se puede <b>imprimir</b> (botón del navegador) y tildar. <b>Hacela con Roli sobre un piso liso y las baterías cargadas.</b></p>
+<p>Una sola hoja, en orden, para <b>dejar a Roli listo</b>: baterías, programa, mando, que vaya derecho, que arranque bien, que mida distancias y que gire justo. Se puede <b>imprimir</b> (botón del navegador) y tildar. <b>Hacela con Roli sobre un piso liso y las baterías cargadas.</b></p>
 <div class="card peligro"><h2>⚠️ Baterías</h2><p><b>NEGATIVO (−) en el cable NEGRO · POSITIVO (+) en el cable ROJO</b>, siempre. Cuando las luces del cargador se apagan, la batería está cargada. Si Roli arranca diciendo <code>!! BATERIA BAJA</code> (y la bocina suena 4 veces largas): cambiar y cargar. → <a href="cargar-baterias.html">Cambiar y cargar las baterías</a></p></div>
 
 <div class="card"><h2><span class="n">1</span> Preparar</h2>
   <label class="tilde"><input type="checkbox"><span>Baterías cargadas y bien puestas (arriba). Con la orden <code>bateria</code>: más de 7,4 V.</span></label>
   <label class="tilde"><input type="checkbox"><span>Programa nuevo cargado por USB (<a href="firmware/roli_programa.ino">roli_programa.ino</a>, <b>nivel 3 o más</b>, <b>con las baterías sacadas</b>). Al arrancar suenan dos pitidos. Armado y cables: <a href="armar.html">Armar a Roli</a>.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Laptop: <code>cd ~/Roli</code> y <code>./roli.sh</code>. El celular, desconectado del Bluetooth de Roli.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Abrir el <a href="mando.html#ordenes">mando de Roli</a> (en Android, la app Casa de Puntos → «Jugar con Roli»; en el iPad, abierto en <b>Bluefy</b>; en la laptop, la app «Escuela en casa») y tocar <b>Conectar</b>. Un solo aparato por vez: Roli acepta una conexión. Las órdenes de esta hoja se escriben en <b>⌨️ Órdenes</b>; los primeros controles también están con botones en <a href="mando.html#preparar">🔧 Preparar</a>.</span></label>
   <label class="tilde"><input type="checkbox"><span><code>hola</code> contesta · <code>info</code> · <code>probar</code> (cada rueda sola) · <code>bocina</code> suena.</span></label>
 </div>
 
 <div class="card"><h2><span class="n">2</span> Que vaya derecho</h2>
   <label class="tilde"><input type="checkbox"><span><code>calibrar ver</code> y después <code>calibrar recto</code> (avanza 2 s).</span></label>
-  <label class="tilde"><input type="checkbox"><span>¿Se fue a la izquierda? <code>desvio izq</code>. ¿A la derecha? <code>desvio der</code>. Repetir <code>calibrar recto</code> hasta que vaya derecho. (O escribí <code>sesion</code> y la consola te guía.)</span></label>
+  <label class="tilde"><input type="checkbox"><span>¿Se fue a la izquierda? <code>desvio izq</code>. ¿A la derecha? <code>desvio der</code>. Repetir <code>calibrar recto</code> hasta que vaya derecho.</span></label>
 </div>
 
 <div class="card"><h2><span class="n">3</span> Que arranque bien</h2>
@@ -120,7 +120,7 @@
 
 <div class="card"><h2><span class="n">6</span> Guardar</h2>
   <label class="tilde"><input type="checkbox"><span><code>calibrar guardar</code>: queda en la memoria de Roli (también las medidas de las ruedas) aunque se apague.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Al salir de la consola, decí que sí a guardar la lista (<code>calibrar exportar</code>) en <code>~/Roli/calibraciones/</code>. Para volver al cero de fábrica: <code>calibrar cero</code> (no borra las medidas de las ruedas; para eso <code>calibrar ruedas 0 0</code>).</span></label>
+  <label class="tilde"><input type="checkbox"><span>Para dejar constancia: <code>calibrar exportar</code> muestra la lista; copiala y pegala en «Calibraciones» del <a href="roli.html">registro de Roli</a>. Para volver al cero de fábrica: <code>calibrar cero</code> (no borra las medidas de las ruedas; para eso <code>calibrar ruedas 0 0</code>).</span></label>
 </div>
 
 <div class="card"><h2>Para anotar (hoy: ____ / ____ / ______)</h2>
@@ -148,7 +148,7 @@
 <tr><td><code>zigzag 1</code> · <code>zigzag 0</code></td><td>enciende o apaga el zigzag</td></tr>
 <tr><td><code>programa … fin</code> · <code>listar</code> · <code>ejecutar 2</code> · <code>esperar 1</code> · <code>borrar</code></td><td>programas de pasos (se puede usar <code>avanzar</code> y <code>girar</code> adentro)</td></tr>
 <tr><td><code>distancia</code> · <code>escanear</code> · <code>mirar izq|der|frente</code> · <code>proteccion 20</code> · <code>cuando obstaculo …</code> · <code>explorar</code></td><td>sensor, protección y exploración (niveles 5 y 6)</td></tr>
-<tr><td><code>sesion</code> · <code>teclado</code> · <code>sitio</code> · <code>copiar</code> · <code>salir</code></td><td>(en la consola de la laptop) calibrar guiado · manejar con flechas · abrir el registro · copiar la lista · salir</td></tr>
+<tr><td><code>sesion</code> · <code>teclado</code> · <code>sitio</code> · <code>copiar</code> · <code>salir</code></td><td>(sólo en la consola de la laptop, <code>roli.sh</code>, que sigue andando) calibrar guiado · manejar con flechas · abrir el registro · copiar la lista · salir</td></tr>
 </table></div>
 <div class="card"><h2>Si algo falla</h2>
 <table><tr><td>No conecta</td><td>el celular está conectado al Bluetooth de Roli, o <code>bt_diagnostico.sh</code></td></tr>

@@ -1,9 +1,9 @@
-/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-5 (25-dic-2026: el ritmo); mando-css-4 (25-dic-2026: las flechas del teclado). */
+/* mando.css — lo propio de mando.html (lo común viene de chicos.css). Sello: mando-css-6 (25-dic-2026: «Programar»); mando-css-5 (25-dic-2026: el ritmo); mando-css-4 (25-dic-2026: las flechas del teclado). */
 .mando .estado{margin:0;padding:10px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--line);font-weight:800;color:var(--muted)}
 .mando .estado.si{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .mando .estado.mal{border-color:var(--danger);color:var(--danger)}
 .mando #conectar{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.mando .solapas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mando .solapas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .mando .solapas button{border:2px solid var(--line);background:var(--surface);border-radius:18px;padding:10px 4px;font-family:var(--font-display);font-weight:700;font-size:1rem;min-height:52px}
 .mando .solapas button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mando #pararFijo{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:40;max-width:640px;margin:0 auto;border:0;border-radius:18px;padding:14px;min-height:52px;background:var(--danger);color:#fff;font-family:var(--font-display);font-weight:700;font-size:1.15rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -84,3 +84,36 @@
 .mando #detalle{display:flex;flex-direction:column;gap:10px}
 .mando summary{cursor:pointer;font-weight:700}
 .mando [hidden]{display:none!important}
+/* 🧩 Programar */
+@media(max-width:560px){.mando .solapas{grid-template-columns:repeat(2,1fr)}.mando #programar .pVueltas{gap:6px;padding:8px 6px}.mando #programar .pVueltas b{min-width:3.6em}}
+.mando #programar{display:flex;flex-direction:column;gap:14px}.mando #programar p{margin:0}
+.mando .pTitulo{display:flex;gap:10px;align-items:center;justify-content:space-between}.mando .pTitulo h2{margin:0;min-width:0;overflow-wrap:anywhere}.mando .pTitulo button{flex:none;min-height:46px}
+.mando .pDos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.mando .pIzq,.mando .pDer{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mando .pMom{background:var(--bg);border-radius:14px;padding:9px 13px}
+.mando .blos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.mando .blo{border:2px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
+.mando .blo.sel{border-color:var(--accent)}.mando .blo.ya{border-color:var(--ok)}.mando .blo.mal{border-color:var(--danger)}
+.mando .blo.va{border-color:var(--coin);background:color-mix(in srgb,var(--coin) 30%,var(--surface))}
+.mando .cara-paso{display:flex;gap:10px;align-items:center;width:100%;min-height:54px;padding:7px 12px;border:0;background:none;text-align:left;font:inherit;color:inherit;touch-action:manipulation}
+.mando .cara-paso .n{font-family:var(--font-display);font-weight:700;color:var(--muted);min-width:1.3em;text-align:center}.mando .cara-paso .ic{font-size:1.6rem;line-height:1}
+.mando .cara-paso .q{flex:1;min-width:0;overflow-wrap:anywhere}.mando .cara-paso code{display:block;font-size:.8rem;color:var(--muted);background:none;padding:0}
+.mando .tocar{display:flex;flex-direction:column;gap:9px;padding:2px 12px 12px}
+.mando .vale,.mando .pVueltas{display:flex;gap:10px;align-items:center;justify-content:center;font-weight:800}
+.mando .vale b,.mando .pVueltas b{min-width:6.5em;text-align:center;font-family:var(--font-display);font-size:1.15rem}
+.mando .vale button,.mando .pVueltas button{width:54px;height:54px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:1.7rem;font-weight:800;line-height:1;touch-action:manipulation}
+.mando .vale input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.mando .mover,.mando .pDeshacer{display:flex;flex-wrap:wrap;gap:7px}
+.mando .mover button,.mando .pDeshacer button{flex:1 1 auto;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 10px;font-weight:800;min-height:46px;touch-action:manipulation}
+.mando #programar button:disabled{opacity:.35}
+.mando .paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}
+.mando .paleta button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:72px;padding:6px 4px;border:2px dashed var(--line);border-radius:16px;background:var(--bg);font-weight:800;font-size:.86rem;line-height:1.15;touch-action:manipulation}.mando .paleta span{font-size:1.5rem;line-height:1.1}
+.mando .pVueltas{background:var(--bg);border-radius:18px;padding:8px 10px;flex-wrap:wrap}.mando .pVueltas b{min-width:4.6em}.mando .pVueltas button{width:46px;height:46px}
+.mando .pCamino{margin:0;text-align:center;color:var(--muted);font-size:.92rem}.mando .pCamino svg{width:100%;max-width:340px;background:var(--bg);border-radius:18px}
+.mando .pCamino path{stroke:var(--accent);stroke-width:5;stroke-linecap:round;fill:none}.mando .pCamino path.sel{stroke:var(--coin);stroke-width:9}
+.mando .pCamino .sale{fill:none;stroke:var(--ok);stroke-width:4}.mando .pCamino .bot rect{fill:var(--accent);stroke:var(--surface);stroke-width:2}.mando .pCamino .bot path{fill:var(--danger);stroke:none}
+.mando .pAviso{text-align:center;font-weight:800;min-height:1.4em}
+.mando .pMis{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:18px;padding:12px}.mando .pMis h3{margin:4px 0 0;font-size:1.05rem}
+.mando .pMis div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.mando .mis{display:flex;flex-direction:column;gap:3px;text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 12px;min-height:58px;font:inherit;color:inherit}.mando .mis[aria-current]{border-color:var(--accent)}
+@supports selector(:has(*)){.mando:has(#sProgramar:not([hidden])) .wrap{max-width:1040px}}

@@ -30,6 +30,10 @@
 
 Un valor fuera de rango se rechaza y no cambia nada. Un programa grabado (`programa … fin`) **no puede calibrar**.
 
+## Desde el teléfono o el iPad (25-dic-2026)
+
+El camino de todos los días es `mando.html` → «🔧 Preparar»: un botón por prueba y las correcciones ahí mismo; las órdenes de esta página se escriben en «⌨️ Órdenes». Lo que sigue es lo mismo desde la laptop.
+
 ## La sesión guiada (14-nov-2026): `sesion`
 
 En la consola de la laptop escribí **`sesion`** y ella te guía, sin que tengas que acordarte de las órdenes:

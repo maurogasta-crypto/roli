@@ -306,6 +306,16 @@ ok_(sub(E.docCambio("t", "d", "a", who), "cambios"), "docCambio ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m" }, who), "misiones"), "docMision ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m", referencia: "r", orden: 3, materiales: "x" }, who), "misiones") && llaves("misiones").includes("referencia") && llaves("misiones").includes("orden"), "docMision lleva referencia y orden, y la regla v5 también");
 let eM = false; try { E.docMision({ titulo: "m", comandos: ["girar derecha 90", "adelante 1 más"] }, who); } catch { eM = true; } ok_(eM, "un comando con tilde se rechaza (la consola de Roli no las entiende)");
+{ // secuencia-1 (25-dic-2026): la secuencia que arman los chicos es la MISMA en el mando, la ficha, las misiones y los juegos
+  const Q = await import("./secuencia.js"), O = await import("./ordenes.js"), ino = leerR("firmware/roli_programa.ino"), S = (l) => Q.leerSecuencia(l), malas = [];
+  for (const m of Q.MISIONES) { const l = Q.escribirSecuencia({ pasos: m.pasos, vueltas: m.vueltas || 1 }), s2 = S(l), t = O.partir(Q.desplegar(s2)); if (t.errores.length || t.lineas.length > 60 || JSON.stringify(s2.pasos) !== JSON.stringify(m.pasos) || !m.piensa || !m.cambia || !Q.ETAPAS[m.etapa] || m.pasos.some((x) => !Q.leerPaso(x).clase || (x.slice(0, 3) !== "di " && !ino.includes('F("' + x.split(" ")[0] + '")')))) malas.push(m.id); }
+  ok_(!malas.length && Q.MISIONES.length >= 18 && new Set(Q.MISIONES.map((m) => m.id)).size === Q.MISIONES.length, "secuencia: las misiones entran en el mando, sólo con palabras del firmware, y traen qué pensar y qué cambiar " + malas);
+  const s1 = S(["programa", "adelante 2", "Girar der 90", "esperar 0,5", "fin", "listar", "ejecutar 4"]); ok_(s1.pasos.join() === "adelante 2,girar der 90,esperar 0.5" && s1.vueltas === 4 && Q.escribirSecuencia(s1).at(-1) === "ejecutar 4" && Q.desplegar(s1).length === 12, "secuencia: lee la forma vieja (programa … fin, ejecutar 4) y la deja en pasos y vueltas");
+  ok_(Q.camino(s1).vuelve && !Q.camino(S(["adelante 1", "girar der 90", "ejecutar 3"])).vuelve, "secuencia: sabe si el camino cierra");
+  ok_(Object.keys(Q.CLASES).every((k) => { const c = Q.CLASES[k], l = Q.nuevoPaso(k); return Q.leerPaso(l).clase === k && (!c.sube || (Q.moverValor(l, 1) !== l || Q.moverValor(l, -1) !== l)); }), "secuencia: cada paso se lee, se escribe y se cambia");
+  ok_(Q.conTexto("Mañana ¡sí!") === "di manana si!" && Q.leerPaso("adelnte").linea === "adelnte" && !/<b>x/.test(Q.html(["di <b>x"])), "secuencia: el texto va sin tildes, lo desconocido no se pierde y nada se cuela como html");
+  ok_(/#programar&t=El%20cuadrado&o=adelante%201%7Cejecutar%204$/.test(Q.enlace("El cuadrado", ["adelante 1", "ejecutar 4"])) && ["fichas.js", "roli_escuela.html", "roli_misiones.html", "jugar.html"].every((f) => /Q\.enlace\(/.test(leerR(f)) && /Q\.html\(/.test(leerR(f))), "secuencia: la ficha, las misiones y los juegos la muestran igual y la abren armada en el mando");
+  ok_(["roli_misiones.html", "roli_escuela.html", "hoja-roli.html", "calibrar-distancia.html", "jugar.html"].every((f) => !/\.\/roli\.sh|laptop\/roli\.sh|Ctrl \+ Shift/.test(leerR(f))), "las guías de Roli no mandan a la consola de la laptop: se usa el mando"); }
 { const re = leerR("roli_escuela.html");
   ok_(!/Medir a Roli|Cinta m[eé]trica|const M\s*=\s*\[/.test(re), "roli_escuela.html no trae las misiones: viven en la base (Mauro, 5-dic-2026)");
   ok_(/from "\.\/acceso\.js"/.test(re) && /\.abrir\(/.test(re) && /collection\(I\.db, "misiones"\)/.test(re), "roli_escuela.html entra por la puerta común y lee misiones/ de la base"); }
@@ -521,17 +531,17 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const bytes = PQ.zip(files), ruta = pth.join(os.tmpdir(), "paquete-prueba.zip"); fs.writeFileSync(ruta, bytes);
   let ver = ""; try { ver = execFileSync("python3", ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.testzip() or 'OK', len(z.namelist()), z.read('programa.md').decode('utf8')[:12])", ruta]).toString(); } catch (e) { ver = String(e); }
   ok_(/^OK 7 # Programa/.test(ver), "paquete: el .zip abre, pasa la prueba de CRC y conserva los acentos (" + ver.trim() + ")");
-  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
+  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
   ok_(r.ok && r.fichas[0].guia && r.fichas[0].guia.etapas.length === 2 && r.fichas[0].fundamentos, "paquete: el ejemplo del formato pasa la importación, con su guía y sus fundamentos (" + (r.fichas[0] ? r.fichas[0].errores.join(" ") : r.errores.join(" ")) + ")");
   const mal = JSON.parse(JSON.stringify(ej)); mal.fichas[0].guia.etapas[0].imagenes = [{ id: "foto-que-no-existe", pie: "x" }]; mal.fichas[0].fundamentos.objetivos[0].codigo = "XXX9-9";
-  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
+  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
   ok_(!r2.ok && r2.fichas[0].errores.some((e) => /^Guía:/.test(e)) && r2.fichas[0].errores.some((e) => /^Fundamentos:/.test(e)), "importación: una guía con imágenes o unos fundamentos con un objetivo que no existe se rechazan");
   // imágenes de la guía por id (paquete-2): el nombre del archivo ES el id, y la importación las comprueba
   ok_(PQ.idImagen("Etapa 1 – Cables ✔.JPG") === "etapa-1-cables" && PQ.idImagen("paso_2.png") === "paso_2" && PQ.idImagen("ÁÉ ñandú.jpeg") === "ae-nandu" && PQ.idImagen("a".repeat(90) + ".jpg").length === 60, "paquete: el nombre de archivo se vuelve el id de la imagen");
-  const conImg = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
-  ok_(conImg.ok && conImg.fichas[0].guia.etapas[1].imagenes.map((i) => i.id).join() === "probar-consola,probar-medida", "importación: con las imágenes cargadas, la guía las conserva en el orden del JSON");
+  const conImg = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
+  ok_(conImg.ok && conImg.fichas[0].guia.etapas[1].imagenes.map((i) => i.id).join() === "probar-mando,probar-medida", "importación: con las imágenes cargadas, la guía las conserva en el orden del JSON");
   const faltan = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas"] });
-  ok_(!faltan.ok && faltan.fichas[0].errores.some((e) => /probar-consola/.test(e)), "importación: avisa qué imagen del JSON todavía no está cargada");
+  ok_(!faltan.ok && faltan.fichas[0].errores.some((e) => /probar-mando/.test(e)), "importación: avisa qué imagen del JSON todavía no está cargada");
   ok_(/imagenes de la guia|Imágenes de la guía/.test(PQ.promptChat({})) && /etapa-2-medir/.test(PQ.promptChat({})), "paquete: el prompt explica cómo se nombran las imágenes");
   const pj2 = leerR("padres.js"); ok_(/id="impImgs"/.test(pj2) && /idImagen\(f\.name\)/.test(pj2) && /docImagenGuia\(\{ nombre: im\.nombre/.test(pj2) && /"guias", nid, "imagenes", iid/.test(pj2), "padres.js: elegir imágenes, unirlas por id y guardarlas en guias/{id}/imagenes");
   const ino = leerR("firmware/roli_programa.ino"); for (const [c] of PQ.COMANDOS_ROLI) for (const w of c.split("|").slice(0, 1)) { const p0 = w.trim().split(" ")[0]; if (/^[a-z]+$/.test(p0)) ok_(new RegExp('"' + p0 + '"').test(ino), "paquete: la orden «" + p0 + "» existe en el firmware"); }

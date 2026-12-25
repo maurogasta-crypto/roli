@@ -98,7 +98,7 @@ export function validarFicha(o, ctx = {}) {
   if (!q7.length) errores.push("Faltan los ejercicios de 7 años (q7)."); if (!q10.length) errores.push("Faltan los ejercicios de 10 años (q10).");
   const r = o.roli && typeof o.roli === "object" ? o.roli : {};
   const comandos = lista(r.comandos, 30, 80, "roli.comandos", errores);
-  for (const c of comandos) if (/[^\x20-\x7E]/.test(c)) errores.push("El comando «" + c + "» tiene tildes o signos raros: en la consola de Roli van sin tildes.");
+  for (const c of comandos) if (/[^\x20-\x7E]/.test(c)) errores.push("El comando «" + c + "» tiene tildes o signos raros: las órdenes de Roli van sin tildes.");
   const roli = { mision: txt(r.mision, 100), comandos, nota: txt(r.nota, 300) };
   const clave = txt(o.clave, 2000), aviso = txt(o.aviso, 200);
   let fuentes = lista((o.fuentes || []).map ? (o.fuentes || []).map((f) => (f && typeof f === "object" ? [f.titulo, f.url, f.fecha].filter(Boolean).join(" · ") : f)) : o.fuentes, 6, 300, "fuentes", errores);
@@ -285,11 +285,11 @@ export const docAdjuntoPedido = ({ nombre, tipo, datos }, { uid }, ahora = Date.
 
 export const docCambio = (tipo, detalle, antes, { uid, nombre }, ahora = Date.now()) => ({ tipo: txt(tipo, 40), detalle: txt(detalle, 300), antes: txt(antes, 2000), uid, por: txt(nombre, 40), creado: ahora });
 /** Una misión de Roli para la escuela (lo que antes estaba escrito en roli_escuela.html; desde el 5-dic-2026 vive sólo en la base).
- *  `referencia`: de qué misión o guía de Roli sale («Misión 3.1 del nivel 3»). Los comandos van sin tildes, como en la consola. */
+ *  `referencia`: de qué misión o guía de Roli sale («Misión 3.1 del nivel 3»). Los comandos van sin tildes y sin «programa» ni «fin» (los pone el mando); «ejecutar N» al final repite todo. */
 export const docMision = ({ titulo, area, referencia, materiales, comandos, q7, q10, nota, orden, activa = true }, { uid }, ahora = Date.now()) => {
   const t = txt(titulo, 100); if (!t) throw new Error("Falta el título de la misión.");
   const L = (x, n, l) => (Array.isArray(x) ? x : String(x || "").split("\n")).map((r) => txt(r, l)).filter(Boolean).slice(0, n);
-  const cs = L(comandos, 30, 80); for (const c of cs) if (/[^\x20-\x7E]/.test(c)) throw new Error("El comando «" + c + "» tiene tildes o signos raros: en la consola de Roli van sin tildes.");
+  const cs = L(comandos, 30, 80); for (const c of cs) if (/[^\x20-\x7E]/.test(c)) throw new Error("El comando «" + c + "» tiene tildes o signos raros: las órdenes de Roli van sin tildes.");
   return { titulo: t, area: AREAS[area] ? area : "mat", referencia: txt(referencia, 100), materiales: txt(materiales, 200), comandos: cs, q7: L(q7, 4, 400), q10: L(q10, 4, 400), nota: txt(nota, 300), orden: Number.isFinite(Number(orden)) ? Number(orden) : 0, activa: activa !== false, uid, actualizado: ahora };
 };
 
