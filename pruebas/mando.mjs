@@ -135,6 +135,18 @@ async function varios() {
   const M = await abrir("web", 1, "#o=" + encodeURIComponent("volar 3|girar derecha noventa grados")); await M.p.click("#ejecutar"); ok(/no conoce la palabra «volar»/.test(await M.p.textContent("#errores")) && /más larga/.test(await M.p.textContent("#errores")), "una orden que no existe o no entra se avisa antes de mandarla");
   ok(await M.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && Object.keys(localStorage).length === 0), "entra en la pantalla y no guarda nada en el aparato"); await M.cerrar();
 }
+async function cartelBateria() {   // el cartel: por franjas, confirmado, en todas las solapas. La lectura falsa se cambia con «#n» (V de las dos pilas × 102,3)
+  const R = await abrir("web", 1, "#programar", bin, { width: 390, height: 844 }), p = R.p, pila = async (v) => { R.roli.stdin.write("#" + Math.round(v * 102.3)); await dormir(150); }, ve = () => p.isVisible("#cartelBat"), txt = () => p.textContent("#cartelBat");
+  await p.evaluate(() => { const D = Date.now; window.__mas = 0; Date.now = () => D() + window.__mas; }); const minuto = () => p.evaluate(() => { window.__mas += 50000; }), sale = (x) => p.waitForFunction((x) => { const c = document.getElementById("cartelBat"); return !c.hidden && c.textContent.includes(x); }, x, { timeout: 15000 });
+  await pila(7.6); await p.click("#conectar"); await p.waitForFunction(() => /Conectado/.test(document.getElementById("estado").textContent));
+  await dormir(6500); ok(/bateria/.test(R.recibido) && !(await ve()), "batería: en «Programar» también la mira, y con carga no molesta");
+  await pila(7.15); await minuto(); await sale("Es hora de cargar"); const n = (R.recibido.match(/bateria/g) || []).length; ok(/\(2\d %\)/.test(await txt()) && n >= 3, "batería: al 30 % aparece el cartel, después de confirmarlo"); if (capturas) await p.screenshot({ path: path.join(capturas, "bateria-tel.png") });
+  await p.click("#cartelBat button"); ok(!(await ve()), "batería: «Entendido» lo saca");
+  await p.click("#tabJugar"); await hasta(p, () => document.getElementById("dBat").className === "cargar"); await minuto(); await dormir(2500); ok(!(await ve()), "batería: en la misma franja no vuelve a aparecer");
+  await pila(6.9); await minuto(); await sale("dejá de usarlo"); ok(/\(1\d %\)/.test(await txt()), "batería: por debajo del 20 %, en «Manejar», el cartel rojo"); if (capturas) await p.screenshot({ path: path.join(capturas, "bateria-baja.png") });
+  await pila(6.4); await minuto(); await sale("Apagá a Roli ya"); ok(true, "batería: casi vacía, manda a apagarlo");
+  ok(!R.errores.length && !R.movs.length, "batería: sin errores y sin mover a Roli " + R.errores.join(" / ")); await R.cerrar();
+}
 async function programarPasos() {   // «🧩 Programar»: armar tocando, probar, ver el paso que va, cambiar
   const cu = "#programar&t=" + encodeURIComponent("El cuadrado") + "&o=" + encodeURIComponent("programa|adelante 1|girar der 90|esperar 0,5|fin|ejecutar 4");
   const R = await abrir("web", 4, cu, bin, { width: 834, height: 1112 }), p = R.p, filas = () => p.$$eval(".blo code", (x) => x.map((e) => e.textContent).join("|")), aviso = () => p.textContent("#gAviso");
@@ -169,5 +181,5 @@ async function usb() {   // «Cargar por USB»: la página con un Arduino de men
     ok(!errores.length && (placa === "uno" ? /comprobado/.test(t) && /NIVEL 6/.test(t) && ya && n > 25000 : !ya && n === 0), "usb, placa " + placa + ": " + t); if (capturas && placa === "uno") await p.screenshot({ path: path.join(capturas, "usb.png") }); await p.close();
   }
 }
-for (const g of [[usb, sordo, musica, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar, programarPasos]]) await Promise.all(g.filter((f) => !process.env.SOLO || process.env.SOLO.includes(f.name)).map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
+for (const g of [[usb, sordo, musica, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar, programarPasos, cartelBateria]]) await Promise.all(g.filter((f) => !process.env.SOLO || process.env.SOLO.includes(f.name)).map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);

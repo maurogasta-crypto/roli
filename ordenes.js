@@ -1,5 +1,5 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-10 (26-dic-2026: las franjas de la batería); ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
@@ -125,6 +125,18 @@ export function docPrueba(x, quien, cuando = Date.now()) {
   return { ordenId: cortar(x.ordenId, 60), nombre: cortar(x.nombre, TOPES.nombre), version: Number(x.version) || 0, lineas: limpiar(x.lineas).slice(0, TOPES.lineas),
     registro: String(x.registro || "").slice(-TOPES.registro), resultado: RESULTADOS.includes(x.resultado) ? x.resultado : "medias", paso: Number.isInteger(x.paso) ? x.paso : -1,
     motivos: (x.motivos || []).slice(0, TOPES.motivos).map((m) => cortar(m, 40)), nota: cortar(x.nota, TOPES.notaPrueba), uid: quien.uid, por: cortar(quien.nombre, 60), creado: cuando };
+}
+/** La batería, por franjas (2 × 18650 en serie, medidas en reposo; el % es el de `porcentajePilas` del firmware). El número es el máximo de cada una. */
+export const FRANJAS = [
+  { id: "vacia", hasta: 5, ic: "🛑", t: "Apagá a Roli ya", d: "La batería está casi vacía. Si se gasta más, las pilas se arruinan. Apagalo con el interruptor y ponelas a cargar." },
+  { id: "baja", hasta: 19, ic: "🪫", t: "Batería baja: dejá de usarlo", d: "Terminá acá, apagá a Roli y poné las dos pilas a cargar." },
+  { id: "cargar", hasta: 30, ic: "🔋", t: "Es hora de cargar", d: "Terminá lo que estás haciendo y después poné las dos pilas a cargar, con un adulto." },
+];
+/** En qué franja está; `antes` es la de recién: para salir de una hay que subir 5 puntos, así el cartel no va y viene. */
+export function franja(pct, antes = "") {
+  const de = (p) => FRANJAS.findIndex((f) => p <= f.hasta), k = de(pct), a = FRANJAS.findIndex((f) => f.id === antes);
+  if (a < 0 || (k >= 0 && k <= a)) return k < 0 ? "" : FRANJAS[k].id;
+  const s = de(pct - 5); return s < 0 ? "" : FRANJAS[Math.max(s, a)].id;
 }
 /** La prueba escrita para pegar en el chat (cuando no hay sesión o no hay señal). */
 export const textoPrueba = (p) => ["PRUEBA DE ROLI · " + (p.nombre || "sin nombre") + (p.version ? " v" + p.version : "") + " · " + { bien: "FUNCIONÓ", medias: "A MEDIAS", mal: "NO FUNCIONÓ" }[p.resultado],

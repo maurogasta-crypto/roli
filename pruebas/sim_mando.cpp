@@ -67,11 +67,12 @@ void run(unsigned ms) {
 double pared = 45;
 int main() {
   setvbuf(stdout, 0, _IONBF, 0); fcntl(0, F_SETFL, O_NONBLOCK);
-  int vel = getenv("VELOCIDAD") ? atoi(getenv("VELOCIDAD")) : 1; setup(); char antes = 'S'; char b[256];
+  int vel = getenv("VELOCIDAD") ? atoi(getenv("VELOCIDAD")) : 1; if (getenv("BATERIA")) lecturaFalsa = atoi(getenv("BATERIA")); setup(); char antes = 'S'; char b[256];
   timespec ini; clock_gettime(CLOCK_MONOTONIC, &ini); unsigned long base = T;
   for (;;) {
     timespec a; clock_gettime(CLOCK_MONOTONIC, &a); unsigned long meta = base + (unsigned long)(((a.tv_sec - ini.tv_sec) * 1000.0 + (a.tv_nsec - ini.tv_nsec) / 1e6) * vel);
-    ssize_t n = read(0, b, 256); if (n == 0) return 0; for (ssize_t i = 0; i < n; i++) inUSB.push_back(b[i]);
+    ssize_t n = read(0, b, 255); if (n == 0) return 0; if (n > 0 && b[0] == '#') { b[n] = 0; lecturaFalsa = atoi(b + 1); n = -1; }   // «#n»: la prueba cambia lo que lee el medidor
+    for (ssize_t i = 0; i < n; i++) inUSB.push_back(b[i]);
     while (T < meta) {
       unsigned long t = T; loop(); T += 5; double dt = (T - t) / 1000.0;
       if (mov == 'F') pared -= 22 * dt; if (mov == 'B') pared += 22 * dt; if (mov == 'M' && manVa) pared -= (manVa > 0 ? 22 : -22) * dt;

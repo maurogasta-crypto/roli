@@ -1,12 +1,12 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-18 (26-dic-2026: el cartel de la batería, en todas las solapas); mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=9";
-import { editor } from "./ritmo.js?v=2";
+import * as O from "./ordenes.js?v=10";
+import { editor } from "./ritmo.js?v=3";
 import { programar } from "./programar.js?v=1";
-export const VERSION = "mando-17";
+export const VERSION = "mando-18";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -24,7 +24,7 @@ function llego(trozo) {
   while ((i = resto.search(/[\r\n]/)) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; const c = (mudo && mudo.test(l)) || /^(m \d|distancia:|atras:)/.test(l); if (!c) anotar("roli", l); for (const f of [...oyentes]) f(l); mirar(l); leer(l); if ((!c || S.corriendo) && !/^(m \d|ok |->|paso |Escribe ayuda|Grabando|Cuando termines|Programa guardado|ejecutando|programa terminado|proteccion|freno a |regla:|sin regla|velocidad izq=)/.test(l)) { burbuja(l); prog.dijo(l); } }
 }
 const burbuja = (t) => { const b = $("burbuja"); b.hidden = false; b.textContent = "🤖 " + t; };
-function corto(t) { const antes = C.si; C.si = false; C.car = null; C.enRobot = ""; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
+function corto(t) { const antes = C.si; C.si = false; C.car = null; C.enRobot = ""; soltar(false); V.nuevo = null; V.pedido = null; V.pausa = V.bat = 0; Object.assign(V.ve, NADA, { bateria: "" }); quitarCartel(); pintarVe(); $("marchas").hidden = true; if (S.corriendo) S.corriendo.cancelado = "se cortó la conexión"; for (const f of [...oyentes]) f(null); estado(t, antes ? "mal" : ""); }
 window.__roli = (tipo, texto) => {   // lo que cuenta el puente de la APK
   if (tipo === "dato") llego(texto);
   else if (tipo === "conectado") listo();
@@ -72,6 +72,7 @@ function enviar(linea) {
   if (!C.si) { estado("Primero tocá «Conectar».", "mal"); return Promise.resolve(false); }
   const t = (linea === "parar" ? "\n" : "") + linea.trim() + "\n"; if (!callar) anotar("yo", linea.trim());
   if (/^(programa|nuevo|borrar)\b/.test(linea)) C.enRobot = "";   // lo que Roli tenía en la memoria ya no es la música
+  V.ult = Date.now(); if (/^(manejar -?[1-9]|adelante|atras|izq|der|girar|avanzar|retroceder|ejecutar|explorar|calibrar recto|ruedas probar|probar)/.test(linea)) V.movio = V.ult;
   if (nat) { nat.roliEnviar(t); return Promise.resolve(true); }
   const b = new TextEncoder().encode(t);
   return (C.cola = C.cola.then(async () => {
@@ -88,7 +89,7 @@ const esperar = (ok, ms) => new Promise((r) => { const fin = (v) => { clearTimeo
 // PARAR no esperan a nadie, y se repiten hasta que Roli dice que frenó. Con el programa nuevo va «manejar izq der» (curvas y velocidades; la respuesta trae los
 // cm); con el de antes, las cuatro direcciones de siempre con «adelante 0.8». Los dos frenan solos en menos de un segundo si dejan de llegar órdenes.
 const J = { x: 0, y: 0, on: false, desde: 0 }, MARCHAS = [["🐢 Tranqui", 115], ["🚶 Normal", 155], ["🐇 Rápido", 210]];
-const V = { nuevo: null, late: false, pausa: 0, pedido: null, frena: null, marcha: 0, ritmo: O.RITMO, dir: "", vez: 0, bat: 0, mudos: 0, ve: {} };
+const V = { nuevo: null, late: false, pausa: 0, pedido: null, frena: null, marcha: 0, ritmo: O.RITMO, dir: "", vez: 0, bat: 0, movio: 0, ult: 0, fr: "", duda: false, pideBat: null, mudos: 0, ve: {} };
 let mudo = null;
 const NADA = { frente: null, izq: null, der: null, atras: null };
 Object.assign(V.ve, NADA, { bateria: "" });
@@ -103,7 +104,7 @@ function leer(l) {   // toda línea que diga un número lo lleva al tablero, la 
   else if ((m = /^atras: (\d+)/.exec(l))) v.atras = +m[1];
   else if (/^no veo nada/.test(l)) v[V.dir === "atras" ? "atras" : "frente"] = 0;
   else if ((m = /^izq=(\d+) frente=(\d+) der=(\d+)/.exec(l))) { v.izq = +m[1]; v.frente = +m[2]; v.der = +m[3]; }
-  else if ((m = /^Bateria: ([\d.]+) V\s+\(aprox\. (-?\d+)%/.exec(l))) v.bateria = m[2] + " %";
+  else if ((m = /^Bateria: ([\d.]+) V\s+\(aprox\. (-?\d+)%/.exec(l))) bateria(+m[1], +m[2]);
   else if ((m = /^OBSTACULO( ATRAS)? a (\d+)|^No avanzo: obstaculo a (\d+)/.exec(l))) { v[m[1] ? "atras" : "frente"] = +(m[2] || m[3]); if (J.on) choque(+(m[2] || m[3])); }
   else return;
   pintarVe();
@@ -114,7 +115,7 @@ function pintarVe() {
   const v = V.ve, P = (a, r) => (150 + r * Math.sin(a * Math.PI / 180)).toFixed(1) + " " + (158 - r * Math.cos(a * Math.PI / 180)).toFixed(1);
   const gajo = (a, r, c) => '<path class="' + c + '" d="M150 158L' + P(a - 28, r) + "A" + r + " " + r + " 0 0 1 " + P(a + 28, r) + 'Z"/>';
   $("radar").innerHTML = [[-58, v.izq], [0, v.frente], [58, v.der]].map(([a, d]) => { const [x, y] = P(a, 96).split(" "); return gajo(a, 145, "fondo") + (d == null ? "" : gajo(a, d === 0 ? 145 : Math.max(24, Math.min(145, d * 1.45)), nivel(d))) + '<text x="' + x + '" y="' + y + '">' + cm(d) + "</text>"; }).join("") + '<circle class="yo" cx="150" cy="158" r="13"/>';
-  $("dAtras").className = v.atras ? nivel(v.atras) : ""; $("dAtras").lastElementChild.textContent = cm(v.atras); $("dBat").lastElementChild.textContent = v.bateria || "—";
+  $("dAtras").className = v.atras ? nivel(v.atras) : ""; $("dAtras").lastElementChild.textContent = cm(v.atras); $("dBat").lastElementChild.textContent = v.bateria || "—"; $("dBat").className = V.fr;
   $("radar").setAttribute("aria-label", "Lo que ve Roli: adelante " + cm(v.frente) + ", izquierda " + cm(v.izq) + ", derecha " + cm(v.der));
 }
 /** De las flechas (x a la derecha, y adelante, de -1 a 1) a la fuerza de cada rueda. A los costados gira en el lugar; en diagonal hace una curva, también marcha atrás. */
@@ -128,6 +129,21 @@ export function ruedas(x, y, tope) {
 const rumbo = () => (Math.hypot(J.x, J.y) < 0.2 ? "" : Math.abs(J.y) >= Math.abs(J.x) * (V.nuevo ? 0.4 : 1) ? (J.y > 0 ? "adelante" : "atras") : J.x > 0 ? "derecha" : "izquierda");
 const curva = () => V.nuevo && J.y && Math.abs(J.x) > Math.abs(J.y) * 0.35;
 const haciaDonde = () => (rumbo() === "adelante" && curva() ? (J.x > 0 ? "↗ Curva a la derecha" : "↖ Curva a la izquierda") : rumbo() === "atras" && curva() ? (J.x > 0 ? "↘ Atrás y a la derecha" : "↙ Atrás y a la izquierda") : { "": "Mantené apretada una flecha. Al soltarla, Roli frena.", adelante: "⬆ Adelante", atras: "⬇ Para atrás", derecha: "↻ Gira a la derecha", izquierda: "↺ Gira a la izquierda" }[rumbo()]);
+// ── La batería (Mauro, 26-dic-2026: «que aparezca un cartel cuando lleguen estas franjas en la carga») ──
+// Con los motores andando la tensión cae: se pregunta quieto, y una franja más baja se confirma con otra lectura antes de mostrar el cartel.
+function bateria(volt, pct) {
+  const v = V.ve; if (volt < 3) { v.bateria = "—"; return quitarCartel(); }   // sólo el USB: no hay pilas que medir
+  v.bateria = pct + " %"; const f = O.franja(pct, V.fr), n = (x) => (x ? O.FRANJAS.findIndex((y) => y.id === x) : 9), baja = n(f) < n(V.fr);
+  if (baja && !V.duda) { V.duda = true; V.bat = Date.now() - 41000; return; }   // se vuelve a preguntar en 4 s
+  V.duda = false; if (f === V.fr) return; V.fr = f; if (baja) cartel(pct); else $("cartelBat").hidden = true;
+}
+function cartel(pct) { const f = O.FRANJAS.find((x) => x.id === V.fr), c = $("cartelBat"); c.className = "cartel " + f.id; c.innerHTML = '<span class="ic" aria-hidden="true">' + f.ic + "</span><div><b>" + esc(f.t) + " (" + pct + " %)</b><p>" + esc(f.d) + '</p></div><button type="button">Entendido</button>'; c.hidden = false; anotar("yo", "[cartel de batería: " + pct + " %]"); if (navigator.vibrate) navigator.vibrate(f.id === "cargar" ? 120 : [200, 100, 200]); }
+function quitarCartel() { V.fr = ""; V.duda = false; $("cartelBat").hidden = true; }
+$("cartelBat").addEventListener("click", (e) => { if (e.target.closest("button")) $("cartelBat").hidden = true; });
+const tocaBat = (t) => t - V.bat > 45000 && (t - V.movio > 1500 || t - V.bat > 120000);
+function pedirBat() { V.bat = Date.now(); return (V.pideBat = pedir("bateria", /^\((Medila|Falta)/, 900, /^(Bateria|No tengo medidor|\()/).finally(() => { V.pideBat = null; })); }
+// En «Manejar» la pide `latir`; en las otras solapas, este reloj, sólo si Roli está quieto y nadie le habló hace un rato.
+setInterval(() => { const t = Date.now(); if (C.si && $("sJugar").hidden && !document.hidden && !V.late && !S.corriendo && !C.grabando && !V.musica && !V.frena && !V.pideBat && !H.suena && t - V.ult > 3500 && t - V.movio > 6000 && tocaBat(t)) pedirBat(); }, 1000);
 const quiereLatir = () => C.si && !$("sJugar").hidden && !document.hidden && !S.corriendo && !C.grabando;
 async function esNuevo() { for (let i = 0; V.nuevo === null && C.si && i < 3; i++) { const r = await pedir("manejar 0 0", /^m \d|^No se esa palabra/, 1200); if (r) V.nuevo = r[0] === "m"; } $("marchas").hidden = !V.nuevo; return V.nuevo; }
 async function latir() {
@@ -147,7 +163,7 @@ async function latir() {
       }
       else if (V.moviendo) { V.moviendo = false; frenar(); continue; }   // la bolita volvió al centro sin soltarla
       else if (t < V.pausa) { await dormir(150); continue; }
-      else if (t - V.bat > 45000) { V.bat = t; r = await pedir("bateria", /^\((Medila|Falta)/, 900, /^(Bateria|No tengo medidor|\()/); }
+      else if (tocaBat(t)) r = await pedirBat();
       else { V.dir = V.dir === "atras" ? "" : "atras"; r = await pedir(V.dir ? "distancia atras" : "distancia", /^distancia:|^atras:|^no (veo|hay)/, 500); if (!J.on) await hasta(() => J.on || V.pedido, 250); }
       if (J.on && rumbo()) V.moviendo = true;
       V.mudos = r ? 0 : V.mudos + 1; if (V.mudos === 5) estado("Roli no contesta. Acercate, o apagalo y prendelo.", "mal"); else if (r && V.avisado && C.si) estado("Conectado con Roli.", "si"); V.avisado = V.mudos >= 5;
@@ -230,6 +246,7 @@ async function ejecutar(sec) {
   const o = !sec && S.orden && O.limpiar(S.orden.lineas).join("\n") === lineas.join("\n") ? S.orden : null;
   const P = S.prueba = S.corriendo = { ordenId: o ? o.id : "", nombre: sec ? sec.nombre : o ? o.nombre : (S.orden ? S.orden.nombre + " (cambiada)" : "Escrita a mano"), version: o ? o.version || 0 : 0, lineas, est: lineas.map(() => "espera"), dijo: [], paso: -1, motivos: [], resultado: "", cancelado: "", marcar: sec && sec.marcar };
   $("feedback").hidden = true; if (!sec) $("ejecutar").textContent = "■ Parar"; pintarPasos(P);
+  if (V.pideBat) await V.pideBat;   // mientras Roli contesta no oye
   let ahora = -1; const decir = (l) => { if (l && ahora >= 0 && !/^(->|ok |paso )/.test(l)) { P.dijo[ahora] = l.slice(0, 60); pintarPasos(P); } }; oyentes.add(decir);
   const va = (n) => { if (ahora >= 0 && P.est[ahora] === "va") P.est[ahora] = "ya"; ahora = n; if (n >= 0) P.est[n] = "va"; pintarPasos(P); };
   for (const t of tandas) {
@@ -252,7 +269,7 @@ async function ejecutar(sec) {
   }
   if (P.cancelado) { if (C.si && C.grabando) parar(); if (ahora >= 0) P.paso = ahora; anotar("yo", "[" + P.cancelado + "]"); } else va(-1);
   if (!P.cancelado) P.est = P.est.map(() => "ya");   // también programa, fin y ejecutar, que los maneja el teléfono
-  await dormir(300); oyentes.delete(decir); S.corriendo = null; $("ejecutar").textContent = "▶ Ejecutar"; pintarPasos(P); preguntar(); return P;
+  await dormir(300); oyentes.delete(decir); S.corriendo = null; V.movio = Date.now(); $("ejecutar").textContent = "▶ Ejecutar"; pintarPasos(P); preguntar(); return P;
 }
 
 // ── ¿Funcionó? ──

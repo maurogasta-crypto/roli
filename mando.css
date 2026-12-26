@@ -84,6 +84,12 @@
 .mando #detalle{display:flex;flex-direction:column;gap:10px}
 .mando summary{cursor:pointer;font-weight:700}
 .mando [hidden]{display:none!important}
+/* El cartel de la batería: arriba y por encima, para que no corra las flechas de abajo del dedo */
+.mando .cartel{position:fixed;z-index:45;top:max(10px,env(safe-area-inset-top,0px));left:12px;right:12px;margin:0 auto;max-width:620px;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:20px;border:3px solid var(--coin);background:var(--surface);color:var(--ink);box-shadow:0 10px 30px rgba(10,14,50,.35)}
+.mando .cartel .ic{font-size:2.1rem;line-height:1}.mando .cartel div{flex:1;min-width:0}.mando .cartel b{display:block;font-family:var(--font-display);font-size:1.15rem}.mando .cartel p{margin:2px 0 0;font-size:.95rem}
+.mando .cartel button{flex:none;min-height:46px;border:0;border-radius:14px;padding:8px 14px;font-weight:800;background:var(--coin);color:var(--coin-ink)}
+.mando .cartel.baja,.mando .cartel.vacia{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 16%,var(--surface))}.mando .cartel.baja button,.mando .cartel.vacia button{background:var(--accent);color:var(--accent-ink)}
+.mando #dBat.cargar dd::after{content:" · a cargar";font-size:.8rem}.mando #dBat.baja dd,.mando #dBat.vacia dd{color:var(--danger)}
 /* 🧩 Programar */
 @media(max-width:560px){.mando .solapas{grid-template-columns:repeat(2,1fr)}.mando #programar .pVueltas{gap:6px;padding:8px 6px}.mando #programar .pVueltas b{min-width:3.6em}}
 .mando #programar{display:flex;flex-direction:column;gap:14px}.mando #programar p{margin:0}
