@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Roli va a la escuela</title>
-<!-- roli_escuela.html — Sello: roli-escuela-2 (5-dic-2026). Misiones de Roli unidas con los contenidos de 2.º y 5.º grado.
+<!-- roli_escuela.html — Sello: roli-escuela-3 (25-dic-2026: la secuencia con dibujos y un botón que la abre en el mando de Roli); roli-escuela-2 (5-dic-2026). Misiones de Roli unidas con los contenidos de 2.º y 5.º grado.
      Hasta el 5-dic-2026 las misiones estaban escritas acá (página pública); desde entonces viven SÓLO en la base (`misiones`
      de roli-467a4: Mauro, «pasá roli_escuela.html también a la base») y se editan en padres.html → Roli. Esta página entra con
-     la puerta común (acceso.js) y las lee; no trae ningún contenido. Sin localStorage. Las palabras de consola van sin tildes. -->
+     la puerta común (acceso.js) y las lee; no trae ningún contenido. Sin localStorage. -->
 <style>
 :root{--bg:#e9f0f7;--c:#fff;--t:#17233a;--m:#58657c;--l:#cfdae8;--code:#f2f6fb;--a7:#e0701f;--a10:#2b6fd6;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1624;--c:#192236;--t:#eaf0fb;--m:#9db0cc;--l:#2c3a55;--code:#0f1829;--a7:#ff9a55;--a10:#6da4ff;color-scheme:dark}}
@@ -32,11 +32,7 @@ main{max-width:1000px;margin:0 auto;padding:18px;display:grid;gap:18px}
 .q{background:var(--code);border-radius:10px;padding:10px 14px;border-top:5px solid var(--qk)}
 .q b{display:block;color:var(--qk);margin-bottom:2px}
 .q p{margin:0}
-.cmds{display:flex;flex-direction:column;gap:4px;margin:12px 0 8px}
-.l{text-align:left;background:var(--code);border:2px solid var(--l);border-radius:8px;padding:4px 12px;font:700 1.05rem ui-monospace,Consolas,monospace}
-.l.ok,.all.ok{border-color:#14894a;color:#14894a}
-.all{background:var(--k);color:#fff;border:2px solid var(--k);border-radius:8px;padding:8px 14px;font-weight:700}
-.all.ok{background:none}
+.all{display:inline-block;text-decoration:none;background:var(--k);color:#fff;border:2px solid var(--k);border-radius:8px;padding:8px 14px;font-weight:700}
 .nota{margin:10px 0 0;color:var(--m);font-size:.92rem}
 .vacio{padding:24px;text-align:center;color:var(--m)}
 .tarj{background:var(--c);border-radius:14px;padding:20px 24px;max-width:420px;margin:8vh auto}.tarj input{width:100%;font:inherit;padding:8px;margin:4px 0 10px;border:2px solid var(--l);border-radius:8px;background:var(--code);color:var(--t)}.tarj button{border:2px solid var(--l);background:var(--c);border-radius:10px;padding:6px 14px;font-weight:700;margin:4px 6px 0 0}.tarj button.p{background:var(--t);color:var(--bg)}.msj{padding:8px 12px;border-radius:8px;background:var(--code);margin:8px 0}.msj.mal{color:#c0392b}.msj.ok{color:#14894a}.gris{color:var(--m)}code{word-break:break-all}
@@ -56,13 +52,14 @@ footer{max-width:1000px;margin:0 auto;padding:0 18px 28px;color:var(--m);font-si
 <div id="puerta"></div>
 <main id="lista" hidden></main>
 <footer id="pie" hidden>
-  Tocá una línea para copiarla, o «Copiar todas las líneas». En la consola se pega con Ctrl + Shift + V y Enter. Las palabras van sin tildes.
+  «Armarla y probarla» abre el mando con la secuencia puesta: en Android, adentro de la app Casa de Puntos; en el iPad, abriendo esta página en Bluefy.
   Las misiones las editan los adultos en «Padres → Roli». · <a href="index.html">Inicio</a> · <button class="all" id="salir" style="padding:2px 10px">Salir</button><br><span id="sello"></span>
 </footer>
 <script type="module">
 import * as I from "./firebase-init.js";
 import * as A from "./acceso.js";
-const SELLO = "roli-escuela-2";
+import * as Q from "./secuencia.js";
+const SELLO = "roli-escuela-3";
 const AREAS = { t: ["Todo", "#17233a"], mat: ["Matemática", "#2b6fd6"], cie: ["Ciencias", "#1b9a55"], len: ["Lengua", "#d02f84"], vid: ["Vida diaria", "#e0701f"] };
 const EDADES = { j: "Los dos juntos", 7: "7 años (2.º)", 10: "10 años (5.º)" };
 let M = [], edad = "j", area = "t";
@@ -72,24 +69,18 @@ const quien = (k, tit, l) => (l || []).length ? `<div class="q" style="--qk:var(
 function botones(id, obj, cur) { $(id).innerHTML = Object.keys(obj).map((k) => `<button data-k="${k}" aria-pressed="${k === cur}">${esc(Array.isArray(obj[k]) ? obj[k][0] : obj[k])}</button>`).join(""); }
 function render() {
   botones("#edades", EDADES, edad); botones("#areas", AREAS, area);
-  const v = M.map((m, i) => [m, i]).filter(([m]) => area === "t" || m.area === area), col = (a) => (AREAS[a] || AREAS.t);
+  const v = M.filter((m) => area === "t" || m.area === area), col = (a) => (AREAS[a] || AREAS.t);
   $("#lista").innerHTML = !M.length ? '<p class="vacio">Todavía no hay misiones en la base. Las cargan los adultos en «Padres → Roli».</p>'
-    : v.length ? v.map(([m, i]) => `<article class="card" style="--k:${col(m.area)[1]}">
+    : v.length ? v.map((m) => `<article class="card" style="--k:${col(m.area)[1]}">
     <h2>${esc(m.titulo)}</h2><p class="meta">${col(m.area)[0]}${m.referencia ? ". " + esc(m.referencia) : ""}.</p>${m.materiales ? `<p class="mat">${esc(m.materiales)}</p>` : ""}
     <div class="qs">${edad !== "10" ? quien(7, "Para 7 años (2.º grado)", m.q7) : ""}${edad !== "7" ? quien(10, "Para 10 años (5.º grado)", m.q10) : ""}</div>
-    <div class="cmds">${(m.comandos || []).map((t) => `<button class="l" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-    <button class="all" data-i="${i}">Copiar todas las líneas</button>${m.nota ? `<p class="nota">${esc(m.nota)}</p>` : ""}</article>`).join("") : `<p class="vacio">No hay misiones en esta área.</p>`;
-}
-async function copiar(texto, b) {
-  try { await navigator.clipboard.writeText(texto); } catch (e) { const x = document.createElement("textarea"); x.value = texto; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); } catch (e2) {} x.remove(); }
-  const antes = b.textContent; b.classList.add("ok"); b.textContent = "Copiado"; setTimeout(() => { b.classList.remove("ok"); b.textContent = antes; }, 1100);
+    ${Q.html(m.comandos)}
+    <a class="all" href="${esc(Q.enlace(m.titulo, m.comandos))}">🧩 Armarla y probarla con Roli</a>${m.nota ? `<p class="nota">${esc(m.nota)}</p>` : ""}</article>`).join("") : `<p class="vacio">No hay misiones en esta área.</p>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.closest("#puerta")) return;
   if (b.id === "salir") return I.signOut(I.auth);
-  if (b.dataset.t != null) copiar(b.dataset.t, b);
-  else if (b.dataset.i != null) copiar(M[+b.dataset.i].comandos.join("\n"), b);
-  else if (b.dataset.k != null) { if (b.parentElement.id === "edades") edad = b.dataset.k; else area = b.dataset.k; render(); }
+  if (b.dataset.k != null) { if (b.parentElement.id === "edades") edad = b.dataset.k; else area = b.dataset.k; render(); }
 });
 const mostrar = (si) => { $("#barra").hidden = $("#lista").hidden = $("#pie").hidden = !si; $("#puerta").hidden = si; };
 A.abrir($("#puerta"), async () => {

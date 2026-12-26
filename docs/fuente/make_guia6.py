@@ -38,8 +38,8 @@ def build(path):
         [Paragraph("proteccion 20", cmd), Paragraph("Frena solo si hay algo a menos de 20 cm (0 la apaga)", kid)],
         [Paragraph("girar der 90", cmd), Paragraph("Gira los grados que le digan (también: izq)", kid)],
         [Paragraph("explorar", cmd), Paragraph("Anda solo esquivando (explorar 60 = durante 60 segundos)", kid)],
-        [Paragraph("cuando obstaculo izquierda 1", cmd), Paragraph("Su propia regla: “si ves algo, hacé esto”", kid)],
-        [Paragraph("teclado", cmd), Paragraph("Se maneja con las flechas y aun así se cuida solo", kid)],
+        [Paragraph("cuando obstaculo girar izq 90", cmd), Paragraph("Su propia regla: “si ves algo, hacé esto”", kid)],
+        [Paragraph("(Manejar)", cmd), Paragraph("Con las flechas del mando: y aun así se cuida solo", kid)],
     ], colWidths=[CW * 0.40, CW * 0.60])
     tarjeta.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.2, TEAL), ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F2FAF8")),
                                  ("LINEBELOW", (0, 0), (-1, -2), 0.4, colors.HexColor("#BBD9D3")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -51,10 +51,10 @@ def build(path):
 
     s.append(P("Para el adulto: dejar a Roli listo para el nivel 6", h2))
     s += numbered([
-        "Abrí <b>roli_programa.ino</b>, poné <font face='Mono'>#define NIVEL 6</font> (con <font face='Mono'>MAPA_PINES 1</font>) y subilo con el USB. Desconectalo, encendé las baterías y abrí <font face='Mono'>./roli.sh</font>. <b>ayuda</b> tiene que mostrar <i>explorar</i> y <i>girar</i>.",
-        "<b>Calibren primero</b> (10 minutos, todos juntos): en la consola escriban <font face='Mono-B'>sesion</font>. Roli se corrige para ir derecho, arranca bien y, como estamos en el nivel 6, <b>calibra el giro de 90°</b>. Al final se guarda en Roli y se copia la lista para pegarla en el sitio.",
+        "Abrí <b>roli_programa.ino</b>, poné <font face='Mono'>#define NIVEL 6</font> (con <font face='Mono'>MAPA_PINES 1</font>) y subilo con el USB. Desconectalo, encendé las baterías y abrí el <b>mando de Roli</b> (Android: app Casa de Puntos → Jugar con Roli; iPad: maurogasta-crypto.github.io/roli/mando.html en Bluefy) y tocá <b>Conectar</b>. En <b>Preparar</b>, «¿Tiene el programa nuevo?» lo comprueba.",
+        "<b>Calibren primero</b> (10 minutos, todos juntos): en el mando toquen <b>Preparar</b> y sigan los pasos. Roli se corrige para ir derecho y <b>calibra el giro de 90°</b>. Al final se guarda en Roli.",
         "Materiales: <b>cajas de cartón</b> (para paredes y obstáculos), <b>cinta de papel</b>, cinta métrica, la bitácora de la última página y un piso liso de unos 3 × 3 metros, sin escaleras ni mascotas.",
-        "Baterías cargadas: con las baterías flojas el giro y el arranque cambian. Si algo cambió mucho, vuelvan a escribir <font face='Mono'>sesion</font>.",
+        "Baterías cargadas: con las baterías flojas el giro y el arranque cambian. Si algo cambió mucho, vuelvan a hacer <b>Preparar</b>.",
     ])
     s.append(PageBreak())
 
@@ -82,14 +82,14 @@ def build(path):
     s += mision(5, "Un cuarto de vuelta",
                 "Marquen con cinta una L en el piso. Escriban <b>girar der 90</b> y miren si Roli queda alineado con la cinta. Si gira de menos, escriban <b>calibrar giro mas</b>; si se pasa, <b>calibrar giro menos</b>. Repitan hasta que quede justo y después <b>calibrar guardar</b>.",
                 ["girar der 90", "calibrar giro mas", "girar der 90", "calibrar guardar"], 2,
-                "En el nivel 3 giraban con <b>derecha 0,5</b> (segundos). Ahora le dicen los grados y Roli hace la cuenta. ¡Es más fácil!")
+                "90 es un cuarto de vuelta, 180 es media y 360 una vuelta entera. Roli hace la cuenta del tiempo.")
     s += mision(6, "Media vuelta",
                 "Sin cambiar nada, escriban <b>girar izq 180</b>. ¿Queda mirando para el otro lado? ¿Y <b>girar izq 360</b>: da una vuelta entera? Anoten cuánto se desvía.",
                 ["girar izq 180", "girar izq 360"], 2, "Si se desvía más cuanto más gira, hay que volver a calibrar el giro.")
     s += mision(7, "El cuadrado perfecto",
                 "Con <b>girar der 90</b> y el tiempo que ya midieron para avanzar, que Roli dibuje un cuadrado: avanzar, girar, cuatro veces. ¿Vuelve al punto de salida? ¿A cuántos centímetros quedó? ¿Mejor o peor que en el nivel 3?",
-                ["adelante 1,5", "girar der 90", "adelante 1,5", "girar der 90", "(y así hasta cerrar)"], 2,
-                "Para repetirlo solo, pueden guardar los pasos con <b>programa … fin</b> (nivel 4) y usar <b>ejecutar 4</b>.")
+                ["adelante 1", "girar der 90", "(hacer todo 4 veces)"], 2,
+                "En el mando → <b>Programar</b> alcanza con dos pasos y <b>Hacer todo 4 veces</b>.")
     s.append(Spacer(1, 6))
     s.append(callout("¿POR QUÉ NO GIRA SIEMPRE LO MISMO?",
                      "Roli calcula el giro por <b>tiempo</b>: sabe cuántos milisegundos tarda en girar un grado. Pero las baterías, el piso y la rueda loca cambian ese número. "
@@ -104,23 +104,23 @@ def build(path):
                 ["explorar", "(mirar sin tocar)", "parar"], 2,
                 "Si todo está cerca, Roli se detiene y lo dice: “atrapado”. ¡Es una decisión inteligente!")
     s += mision(9, "Mi propia regla",
-                "Con <b>cuando obstaculo izquierda 1</b> le enseñan a Roli qué hacer cuando ve algo: girar a la izquierda durante 1 segundo. Escriban la regla y después <b>explorar</b>. ¿Hace lo que ustedes pensaron? Cambien la regla (<b>derecha 2</b>, <b>atras 1</b>) y comparen. <b>cuando obstaculo nada</b> la borra.",
-                ["cuando obstaculo izquierda 1", "explorar", "cuando obstaculo derecha 2", "explorar"], 2,
+                "Con <b>cuando obstaculo girar izq 90</b> le enseñan a Roli qué hacer cuando ve algo: girar un cuarto de vuelta. Está armada en el mando → <b>Misiones</b> → «Una regla nueva». ¿Hace lo que ustedes pensaron? Toquen la regla, cámbienla y comparen. <b>cuando obstaculo nada</b> la borra.",
+                ["cuando obstaculo girar izq 90", "explorar 20", "cuando obstaculo nada"], 2,
                 "Una regla tonta puede dar un resultado gracioso. Es parte de aprender: probar, mirar y cambiar UNA cosa.")
     s += mision(10, "Control remoto con red de seguridad",
-                "En la consola escriban <b>teclado</b>. Con las flechas o con W A S D, una persona maneja a Roli. ¿Qué pasa si lo llevan hacia una pared? Roli se frena solo. ¿Quién decide: la persona o Roli?",
-                ["teclado"], 1, "Para salir del teclado, la tecla que dice la pantalla.")
+                "En el mando toquen <b>Manejar</b>. Con las cuatro flechas, una persona maneja a Roli. ¿Qué pasa si lo llevan hacia una pared? Roli se frena solo. ¿Quién decide: la persona o Roli?",
+                None, 1, "Prueben a manejarlo sin mirarlo, sólo con los centímetros que muestra la pantalla.")
     s.append(Spacer(1, 6))
     s.append(banner("Desafío final: el laberinto del equipo", "Todos juntos, con roles que se rotan", bg=TEAL_D))
     s.append(Spacer(1, 6))
     s.append(Paragraph("Armen un laberinto con cajas y saquen a Roli del otro lado <b>primero guiándolo y después programándolo</b>. Nadie compite: el equipo entero junta estrellas. "
                        "Cada ronda se reparten tres lugares y <b>se rotan</b>:", kid))
     s += bullets([
-        "<b>Operador:</b> el único que escribe en la consola. Teclea lo que le dicen, ni una letra más.",
-        "<b>Navegante:</b> mira a Roli y dice en voz alta qué hacer, paso a paso. No toca el teclado.",
+        "<b>Operador:</b> el único que toca el mando. Pone los pasos que le dicen, ni uno más.",
+        "<b>Navegante:</b> mira a Roli y dice en voz alta qué hacer, paso a paso. No toca el mando.",
         "<b>Constructor del terreno:</b> arma y cambia las cajas y la cinta entre un intento y otro, y ayuda a medir.",
     ])
-    s.append(Paragraph("En el sitio de Roli, <b>▶ A jugar con Roli</b> lleva la cuenta de las rondas, los roles y las estrellas (hace falta entrar con la cuenta).", small))
+    s.append(Paragraph("En el sitio de Roli, <b>▶ Juegos en equipo</b> lleva la cuenta de las rondas, los roles y las estrellas (hace falta entrar con la cuenta).", small))
     s.append(PageBreak())
 
     # ---------- Bitácora ----------
@@ -151,7 +151,7 @@ def build(path):
         "<b>Reglas (condicionales):</b> <i>cuando obstaculo…</i> es un “si pasa esto, entonces hago aquello”, la base de casi todo programa.",
         "<b>Unidades:</b> pasar de segundos a grados facilita la tarea, pero esconde una cuenta: ¿quién la hace ahora?",
         "<b>Calibrar:</b> medir, corregir y guardar. El mismo robot se comporta distinto con otras baterías o en otro piso.",
-        "<b>Trabajo en equipo:</b> quien escribe, quien mira y quien prepara el terreno dependen unos de otros.",
+        "<b>Trabajo en equipo:</b> quien arma los pasos, quien mira y quien prepara el terreno dependen unos de otros.",
     ])
     s.append(Spacer(1, 8))
     s.append(P("Preguntas para conversar con ellos", h2))
@@ -164,16 +164,16 @@ def build(path):
     s.append(Spacer(1, 8))
     s.append(P("Cómo acompañar", h2))
     s += bullets([
-        "Empiecen siempre con <b>sesion</b>: una calibración hecha hace dos días no vale con otras baterías.",
+        "Empiecen siempre con <b>Preparar</b>: una calibración hecha hace dos días no vale con otras baterías.",
         "Rotar los lugares en cada ronda: nadie hace siempre lo mismo.",
         "Cuando falle, cambiar <b>una sola cosa</b> y volver a probar. Anotarlo en la bitácora.",
-        "Al terminar, llevar la calibración al sitio (la consola la copia sola) y, si midieron algo (segundos por metro, giro), anotarlo en la partida del sitio: sirve para ajustar a Roli.",
+        "Al terminar, si midieron algo (segundos por metro, giro), anotarlo en la partida del sitio: sirve para ajustar a Roli.",
     ])
     s.append(Spacer(1, 8))
     s.append(callout("¿Y DESPUÉS?",
                      "Cuando puedan explicar cómo decide Roli en <b>explorar</b> y hayan inventado una regla propia, están listos para las <b>mejoras</b> del manual: el cuentavueltas (para avanzar y girar exacto) y el seguidor de línea.", bg=MINT, color=TEAL))
     s.append(Spacer(1, 8))
-    s.append(callout("SEGURIDAD", "<b>parar</b> funciona en cualquier momento, también en <b>explorar</b> y en el <b>teclado</b>. Mantengan el espacio libre de personas, mascotas y escaleras mientras anda, y no usen <b>proteccion 0</b> cerca de cosas que se rompan.", bg=colors.HexColor("#FDE7E4"), color=RED))
+    s.append(callout("SEGURIDAD", "El botón rojo <b>PARAR A ROLI</b> funciona en cualquier momento, también en <b>explorar</b>. Mantengan el espacio libre de personas, mascotas y escaleras mientras anda, y no usen <b>proteccion 0</b> cerca de cosas que se rompan.", bg=colors.HexColor("#FDE7E4"), color=RED))
 
     doc.build(s)
 

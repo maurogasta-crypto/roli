@@ -275,7 +275,7 @@ if (fs.existsSync(BODEGA)) {
     ok_(ms.length === 10 && ms.every((m) => sub(E.docMision(m, who), "misiones") && E.docMision(m, who).comandos.length > 0 && /^[\w-]{3,60}$/.test(m.id)), "bodega: las 10 misiones de Roli va a la escuela arman documentos válidos (comandos sin tildes)"); }
   // Todas las fichas de la bodega (iniciales, la del lunes…) se pueden aprobar, y sus comandos de Roli son palabras del firmware
   const ino = fs.readFileSync(new URL("./firmware/roli_programa.ino", import.meta.url), "utf8");
-  const palabras = new Set([...ino.matchAll(/strcmp\((?:pal|w|l), "([a-z]+)"\)/g), ...ino.matchAll(/strncmp\(l, "([a-z]+) ", \d\)/g)].map((m) => m[1]));   // «di <texto>» va por strncmp
+  const palabras = new Set([...ino.matchAll(/\bes\((?:pal|w|l), F\("([a-z]+)"\)\)/g), ...ino.matchAll(/strncmp\(l, "([a-z]+) ", \d\)/g)].map((m) => m[1]));   // «di <texto>» va por strncmp
   const errados = ["adelnte"];   // «Detective de errores»: el error está a propósito
   const malDicho = (c) => { const w = c.split(/\s+/)[0]; return !palabras.has(w) && !errados.includes(w); };   // «0,5» vale: procesarLinea cambia la coma por punto
   const todas = fs.readdirSync(BODEGA).filter((f) => /^fichas.*\.json$/.test(f)).flatMap((f) => { const r = E.leerImportacion(lb(f), { codigos: objs.map((o) => o.codigo) }); return r.fichas.map((x) => ({ f, ...x })); });
@@ -306,6 +306,16 @@ ok_(sub(E.docCambio("t", "d", "a", who), "cambios"), "docCambio ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m" }, who), "misiones"), "docMision ⊆ regla");
 ok_(sub(E.docMision({ titulo: "m", referencia: "r", orden: 3, materiales: "x" }, who), "misiones") && llaves("misiones").includes("referencia") && llaves("misiones").includes("orden"), "docMision lleva referencia y orden, y la regla v5 también");
 let eM = false; try { E.docMision({ titulo: "m", comandos: ["girar derecha 90", "adelante 1 más"] }, who); } catch { eM = true; } ok_(eM, "un comando con tilde se rechaza (la consola de Roli no las entiende)");
+{ // secuencia-1 (25-dic-2026): la secuencia que arman los chicos es la MISMA en el mando, la ficha, las misiones y los juegos
+  const Q = await import("./secuencia.js"), O = await import("./ordenes.js"), ino = leerR("firmware/roli_programa.ino"), S = (l) => Q.leerSecuencia(l), malas = [];
+  for (const m of Q.MISIONES) { const l = Q.escribirSecuencia({ pasos: m.pasos, vueltas: m.vueltas || 1 }), s2 = S(l), t = O.partir(Q.desplegar(s2)); if (t.errores.length || t.lineas.length > 60 || JSON.stringify(s2.pasos) !== JSON.stringify(m.pasos) || !m.piensa || !m.cambia || !Q.ETAPAS[m.etapa] || m.pasos.some((x) => !Q.leerPaso(x).clase || (x.slice(0, 3) !== "di " && !ino.includes('F("' + x.split(" ")[0] + '")')))) malas.push(m.id); }
+  ok_(!malas.length && Q.MISIONES.length >= 18 && new Set(Q.MISIONES.map((m) => m.id)).size === Q.MISIONES.length, "secuencia: las misiones entran en el mando, sólo con palabras del firmware, y traen qué pensar y qué cambiar " + malas);
+  const s1 = S(["programa", "adelante 2", "Girar der 90", "esperar 0,5", "fin", "listar", "ejecutar 4"]); ok_(s1.pasos.join() === "adelante 2,girar der 90,esperar 0.5" && s1.vueltas === 4 && Q.escribirSecuencia(s1).at(-1) === "ejecutar 4" && Q.desplegar(s1).length === 12, "secuencia: lee la forma vieja (programa … fin, ejecutar 4) y la deja en pasos y vueltas");
+  ok_(Q.camino(s1).vuelve && !Q.camino(S(["adelante 1", "girar der 90", "ejecutar 3"])).vuelve, "secuencia: sabe si el camino cierra");
+  ok_(Object.keys(Q.CLASES).every((k) => { const c = Q.CLASES[k], l = Q.nuevoPaso(k); return Q.leerPaso(l).clase === k && (!c.sube || (Q.moverValor(l, 1) !== l || Q.moverValor(l, -1) !== l)); }), "secuencia: cada paso se lee, se escribe y se cambia");
+  ok_(Q.conTexto("Mañana ¡sí!") === "di manana si!" && Q.leerPaso("adelnte").linea === "adelnte" && !/<b>x/.test(Q.html(["di <b>x"])), "secuencia: el texto va sin tildes, lo desconocido no se pierde y nada se cuela como html");
+  ok_(/#programar&t=El%20cuadrado&o=adelante%201%7Cejecutar%204$/.test(Q.enlace("El cuadrado", ["adelante 1", "ejecutar 4"])) && ["fichas.js", "roli_escuela.html", "roli_misiones.html", "jugar.html"].every((f) => /Q\.enlace\(/.test(leerR(f)) && /Q\.html\(/.test(leerR(f))), "secuencia: la ficha, las misiones y los juegos la muestran igual y la abren armada en el mando");
+  ok_(["roli_misiones.html", "roli_escuela.html", "hoja-roli.html", "calibrar-distancia.html", "jugar.html"].every((f) => !/\.\/roli\.sh|laptop\/roli\.sh|Ctrl \+ Shift/.test(leerR(f))), "las guías de Roli no mandan a la consola de la laptop: se usa el mando"); }
 { const re = leerR("roli_escuela.html");
   ok_(!/Medir a Roli|Cinta m[eé]trica|const M\s*=\s*\[/.test(re), "roli_escuela.html no trae las misiones: viven en la base (Mauro, 5-dic-2026)");
   ok_(/from "\.\/acceso\.js"/.test(re) && /\.abrir\(/.test(re) && /collection\(I\.db, "misiones"\)/.test(re), "roli_escuela.html entra por la puerta común y lee misiones/ de la base"); }
@@ -461,6 +471,9 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(O.PASOS === Number(ino.match(/#define PASOS (\d+)/)[1]) && O.PASO === Number(ino.match(/#define PASO_LEN (\d+)/)[1]) - 1 && O.LINEA === Number(ino.match(/#define LINEA_MAX (\d+)/)[1]) - 1, "mando: los topes de un programa son los del firmware");
   const falta = [...O.PALABRAS].filter((p) => !new RegExp('"' + p + '[" ]').test(ino)); ok_(!falta.length, "mando: cada palabra que acepta existe en el firmware " + falta.join(", "));
   ok_(O.FABRICA.every((o) => !O.validarOrden(o).length) && O.MOTIVOS.every(([, , c]) => !c || !O.validarOrden({ nombre: "x", lineas: [c] }).length), "mando: las listas de fábrica y las correcciones son válidas");
+  { const c = O.RITMOS.map((r) => O.pasosDe({ bpm: 130, golpes: r.golpes })), R = await import("./ritmo.js").catch(() => null) || {}; ok_(c.every((p) => p.pasos && p.pasos.length <= O.PASOS && p.pasos.every((x) => x.length <= O.PASO)) && !/"musica"/.test(ino), "mando: cada ritmo de fábrica entra en la memoria de Roli");
+    ok_(O.pasosDe({ bpm: 130, golpes: [0, 0.2, 4] }).error && O.pasosDe({ bpm: 130, golpes: [0, 2, 4, 6, 8, 10, 12] }).error && !O.partir("musica").errores.length && !O.partir("Música 130 0 2.92 5.96 9.84 12.04 14.84").errores.length && O.partir("musica 130 5 2").errores.length === 1, "mando: un ritmo que Roli no puede tocar se avisa antes");
+    const q = R.deToques && R.deToques([1000, 1337, 1688, 2136, 2390, 2846]); ok_(q && q.bpm === 130 && q.golpes.join() === "0,2.92,5.96,9.85,12.05" && R.deToques([1, 2]).error, "ritmo: lo tocado con el dedo queda con su velocidad y su sincopado"); }
   const largo = O.partir(Array(30).fill("adelante 1")); ok_(largo.tandas.map((t) => t.pasos.length).join() === "12,12,6" && O.partir("adelante 1\ngirar der 90\nejecutar 3").tandas[0].pasos.length === 6, "mando: una lista larga se parte en tandas de 12, y «ejecutar 3» la repite");
   const reg = leerR("firestore.rules"), ll = (c) => reg.match(new RegExp("match /" + c + "/\\{id\\}[\\s\\S]*?hasOnly\\(\\[([^\\]]+)\\]"))[1].split(",").map((x) => x.trim().replace(/'/g, "")).sort().join(), q = { uid: "u", nombre: "n" };
   ok_(ll("mandoOrdenes") === Object.keys(O.docOrden({}, q)).sort().join() && ll("mandoPruebas") === Object.keys(O.docPrueba({}, q)).sort().join(), "mando: docOrden y docPrueba arman lo que dejan las reglas");
@@ -518,17 +531,17 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   const bytes = PQ.zip(files), ruta = pth.join(os.tmpdir(), "paquete-prueba.zip"); fs.writeFileSync(ruta, bytes);
   let ver = ""; try { ver = execFileSync("python3", ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.testzip() or 'OK', len(z.namelist()), z.read('programa.md').decode('utf8')[:12])", ruta]).toString(); } catch (e) { ver = String(e); }
   ok_(/^OK 7 # Programa/.test(ver), "paquete: el .zip abre, pasa la prueba de CRC y conserva los acentos (" + ver.trim() + ")");
-  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
+  const ej = JSON.parse(files.find((f) => f.nombre === "formato-edu-ficha-1.json").texto), r = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1", "LEN7-2"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
   ok_(r.ok && r.fichas[0].guia && r.fichas[0].guia.etapas.length === 2 && r.fichas[0].fundamentos, "paquete: el ejemplo del formato pasa la importación, con su guía y sus fundamentos (" + (r.fichas[0] ? r.fichas[0].errores.join(" ") : r.errores.join(" ")) + ")");
   const mal = JSON.parse(JSON.stringify(ej)); mal.fichas[0].guia.etapas[0].imagenes = [{ id: "foto-que-no-existe", pie: "x" }]; mal.fichas[0].fundamentos.objetivos[0].codigo = "XXX9-9";
-  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
+  const r2 = E.leerImportacion(JSON.stringify(mal), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
   ok_(!r2.ok && r2.fichas[0].errores.some((e) => /^Guía:/.test(e)) && r2.fichas[0].errores.some((e) => /^Fundamentos:/.test(e)), "importación: una guía con imágenes o unos fundamentos con un objetivo que no existe se rechazan");
   // imágenes de la guía por id (paquete-2): el nombre del archivo ES el id, y la importación las comprueba
   ok_(PQ.idImagen("Etapa 1 – Cables ✔.JPG") === "etapa-1-cables" && PQ.idImagen("paso_2.png") === "paso_2" && PQ.idImagen("ÁÉ ñandú.jpeg") === "ae-nandu" && PQ.idImagen("a".repeat(90) + ".jpg").length === 60, "paquete: el nombre de archivo se vuelve el id de la imagen");
-  const conImg = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-consola", "probar-medida"] });
-  ok_(conImg.ok && conImg.fichas[0].guia.etapas[1].imagenes.map((i) => i.id).join() === "probar-consola,probar-medida", "importación: con las imágenes cargadas, la guía las conserva en el orden del JSON");
+  const conImg = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas", "probar-mando", "probar-medida"] });
+  ok_(conImg.ok && conImg.fichas[0].guia.etapas[1].imagenes.map((i) => i.id).join() === "probar-mando,probar-medida", "importación: con las imágenes cargadas, la guía las conserva en el orden del JSON");
   const faltan = E.leerImportacion(JSON.stringify(ej), { codigos: ["MAT7-1"], nombres, imagenes: ["preparar-cintas"] });
-  ok_(!faltan.ok && faltan.fichas[0].errores.some((e) => /probar-consola/.test(e)), "importación: avisa qué imagen del JSON todavía no está cargada");
+  ok_(!faltan.ok && faltan.fichas[0].errores.some((e) => /probar-mando/.test(e)), "importación: avisa qué imagen del JSON todavía no está cargada");
   ok_(/imagenes de la guia|Imágenes de la guía/.test(PQ.promptChat({})) && /etapa-2-medir/.test(PQ.promptChat({})), "paquete: el prompt explica cómo se nombran las imágenes");
   const pj2 = leerR("padres.js"); ok_(/id="impImgs"/.test(pj2) && /idImagen\(f\.name\)/.test(pj2) && /docImagenGuia\(\{ nombre: im\.nombre/.test(pj2) && /"guias", nid, "imagenes", iid/.test(pj2), "padres.js: elegir imágenes, unirlas por id y guardarlas en guias/{id}/imagenes");
   const ino = leerR("firmware/roli_programa.ino"); for (const [c] of PQ.COMANDOS_ROLI) for (const w of c.split("|").slice(0, 1)) { const p0 = w.trim().split(" ")[0]; if (/^[a-z]+$/.test(p0)) ok_(new RegExp('"' + p0 + '"').test(ino), "paquete: la orden «" + p0 + "» existe en el firmware"); }
@@ -555,8 +568,8 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(g.includes('<span class="pin">' + pin("ENC_IZQ") + '</span>') && g.includes('<span class="pin">' + pin("ENC_DER") + '</span>'), "calibrar-distancia.html: los encoders en los pines " + pin("ENC_IZQ") + " y " + pin("ENC_DER"));
   ok_(/attachInterrupt\(digitalPinToInterrupt\(ENC_IZQ\), ticIzq, RISING\)/.test(ino), "el programa cuenta un tic por agujero (RISING): 22 por vuelta, no 44");
   for (const o of ["ruedas", "ruedas cero", "ruedas probar", "calibrar ruedas", "avanzar", "retroceder"]) ok_(g.includes("<code>" + o) , "calibrar-distancia.html explica «" + o + "»");
-  ok_(/!strcmp\(pal, "ruedas"\)/.test(ino) && /!strcmp\(pal, "avanzar"\) \|\| !strcmp\(pal, "retroceder"\)/.test(ino) && /!strcmp\(a1, "ruedas"\)/.test(ino), "esas órdenes existen en roli_programa.ino");
-  ok_(/#if NIVEL >= 3\r?\n  else if \(!strcmp\(pal, "ruedas"\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
+  ok_(/es\(pal, F\("ruedas"\)\)/.test(ino) && /es\(pal, F\("avanzar"\)\) \|\| es\(pal, F\("retroceder"\)\)/.test(ino) && /es\(a1, F\("ruedas"\)\)/.test(ino), "esas órdenes existen en roli_programa.ino");
+  ok_(/#if NIVEL >= 3\r?\n  else if \(es\(pal, F\("ruedas"\)\)\)/.test(ino) && g.includes("3 o más"), "son del nivel 3 y la guía lo dice");
   ok_(!/localStorage|sessionStorage|firebase/i.test(g) && g.includes('href="firmware/roli_programa.ino"'), "calibrar-distancia.html no guarda nada ni toca la base, y ofrece el programa nuevo");
   ok_(/calibrar cero.*no.*las borra/s.test(g) && /RUE_DIR = 30/.test(ino), "la medida de las ruedas va en su propio bloque de la memoria (calibrar cero no la borra)"); }
 // ── educacion-12 / sellar-1 (8-dic-2026): los SELLOS DE TIEMPO de las evidencias ──

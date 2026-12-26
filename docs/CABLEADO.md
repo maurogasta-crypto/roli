@@ -259,7 +259,9 @@ GND y VCC quedan en los extremos: mirar antes de enchufar, es fácil invertirlos
 | **I/O** | pin **8** del Arduino | violeta |
 
 La placa dice «低电平触发»: se **activa con nivel bajo**. El programa ya lo maneja (el pin 8 queda alto
-en reposo y baja para sonar): no hay que hacer nada especial. Al arrancar, Roli tiene que **pitar dos veces**.
+en reposo y baja para sonar): no hay que hacer nada especial. Si suena bajito: sacarle la etiqueta del agujerito y buscar
+su nota en `mando.html` → Preparar → «Que la bocina suene fuerte» (`bocina tono`, 25-dic-2026).
+**El de Roli es activo**: suena fuerte con corriente seguida (nota 1, `bocina tono 0`; probado por Mauro el 25-dic-2026 y guardado en el robot). Al arrancar, Roli tiene que **pitar dos veces**.
 
 ### Los cables del motor que «ya están» (no se tocan)
 

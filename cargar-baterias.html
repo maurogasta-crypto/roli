@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Cargar las baterías de Roli</title>
 <!--
-  cargar-baterias.html — cómo cambiar y CARGAR las baterías de Roli con el cargador armado en casa. Sello: baterias-1 (8-dic-2026).
+  cargar-baterias.html — cómo cambiar y CARGAR las baterías de Roli con el cargador armado en casa. Sello: baterias-2 (25-dic-2026: el mando); baterias-1 (8-dic-2026).
   Mauro, 8-dic-2026: «en el firmware tienen que tener un aviso cuando arranca de que la batería está baja, que cambien las baterías y pongan a recargar […]
   advertir especialmente que el negativo tiene que ir en el cable negro y el positivo en el cable rojo […] cuando las luces se apagan la batería está
   completamente cargada». El firmware (avisoBateriaBaja, roli_programa.ino) lo dice al arrancar y nombra esta página.
@@ -87,7 +87,7 @@
 <body>
 <main>
 <h1>🔋 Cambiar y cargar las baterías de Roli</h1>
-<p>Cuando Roli <b>arranca con las baterías bajas</b> avisa: escribe <code>!! BATERIA BAJA</code> en la consola y la <b>bocina suena cuatro veces largas</b>. Ahí hay que <b>sacar las baterías, poner las de repuesto y dejar las gastadas cargando</b>.</p>
+<p>Cuando Roli <b>arranca con las baterías bajas</b> avisa: escribe <code>!! BATERIA BAJA</code> en el mando y la <b>bocina suena cuatro veces largas</b>. Ahí hay que <b>sacar las baterías, poner las de repuesto y dejar las gastadas cargando</b>.</p>
 
 <div class="card peligro">
   <h2>⚠️ Lo más importante: la polaridad</h2>
@@ -122,7 +122,7 @@
   <h2>Qué hace el programa de Roli</h2>
   <table>
     <tr><td><code>bateria</code></td><td>dice la tensión y el %.</td></tr>
-    <tr><td>Al arrancar</td><td>si queda <b>menos del 20 %</b> avisa por la consola (con el recordatorio de la polaridad) y la bocina suena <b>4 pitidos largos</b>. Si Roli está conectado sólo por USB, sin baterías, no avisa (no es batería baja).</td></tr>
+    <tr><td>Al arrancar</td><td>si queda <b>menos del 20 %</b> avisa en el mando (con el recordatorio de la polaridad) y la bocina suena <b>4 pitidos largos</b>. Si Roli está conectado sólo por USB, sin baterías, no avisa (no es batería baja).</td></tr>
   </table>
   <p class="mut">Esto es del programa nuevo del 8-dic-2026: hay que <a href="firmware/roli_programa.ino">cargarlo por USB</a> una vez (ver «Medir las ruedas», paso 0).</p>
 </div>

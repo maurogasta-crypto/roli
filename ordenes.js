@@ -1,16 +1,46 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-4 (23-dic-2026: cargar por USB). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-4";
+export const VERSION = "ordenes-9";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
 // Lo que puede ir adentro de un programa del robot; lo demás se manda suelto, de a una línea.
 const DE_PROGRAMA = new Set(["adelante", "atras", "izquierda", "derecha", "girar", "avanzar", "retroceder", "esperar", "di", "bocina", "parar"]);
-export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear"]);
+export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear", "manejar"]);
+/** Las notas para buscar en cuál suena más fuerte la bocina (Hz; 0 = seguido, para los zumbadores que suenan solos). Se guarda con «bocina tono N». */
+export const NOTAS = [0, 2000, 2300, 2500, 2700, 3000, 3500, 4000];
+
+/** «musica» no la conoce el robot: el teléfono la vuelve un programa de «bocina» y «esperar», y Roli lo toca SOLO (mando-15). Mandar golpe por golpe por Bluetooth no
+ *  sirve: cada uno llega cuando puede. Un ritmo es { bpm, golpes }: la velocidad (negras por minuto) y dónde cae cada golpe en una vuelta de 16 semicorcheas, con
+ *  decimales: 2.92 es la cuarta semicorchea un poco adelantada. Escrito: «musica 130 0 2.92 5.96 9.84 12.04»; «musica» sola es la que está guardada.
+ *  Los tiempos de fábrica son los MEDIDOS en un repique tocando madera (dataset IEMP; Mishra y otros, «Learning Microrhythm in Uruguayan Candombe», fig. 6 y 7: golpes
+ *  a 73, 149, 246 o 225, 301 y 371 % de la negra), no los de la partitura; y las llamadas que midieron Jure y Rocamora (2022) andan casi todas cerca de 130. */
+export const DEL_TELEFONO = new Set(["musica"]);
+export const RITMOS = [{ nombre: "Clave", golpes: [0, 2.92, 5.96, 9.84, 12.04] }, { nombre: "Clave con remate", golpes: [0, 2.92, 5.96, 9.84, 12.04, 14.84] }, { nombre: "Madera de repique", golpes: [0, 2.92, 5.96, 9, 12.04, 14.84] }];
+export const RITMO = { bpm: 130, golpes: RITMOS[0].golpes }, VUELTAS = 4;
+export const escribirRitmo = (r) => "musica " + r.bpm + " " + r.golpes.join(" ");
+export function leerRitmo(linea) {
+  const [p, bpm, ...g] = String(linea || "").split(" ").map((x, i) => (i ? Number(x) : x));
+  return p === "musica" && bpm >= 60 && bpm <= 180 && g.length && g.every((x, i) => x >= 0 && x < 16 && (!i || x > g[i - 1])) ? { bpm, golpes: g } : null;
+}
+/** El programa que toca UNA vuelta (se repite con «ejecutar N»): { pasos } o { error }. Roli cuenta en voz alta cada paso y eso tarda: 1,04 ms por letra (9600 baudios).
+ *  Se descuenta acá; medido en el chip simulado con el programa de verdad (pruebas/usb/ritmo.mjs), cada golpe cae a menos de 3 ms de su lugar por vuelta, con el programa de antes y con el optimizado (el cuarto decimal es para que Roli, que corta, no pierda una milésima). */
+export function pasosDe(r) {
+  const L = 10 / 9.6, sem = 15000 / r.bpm, n = r.golpes.length, falta = (i) => ((i < n - 1 ? r.golpes[i + 1] : 16 + r.golpes[0]) - r.golpes[i]) * sem, AIRE = 0.4, CON = 44 * L + AIRE, SIN = 25 * L + 0.5;
+  const dur = r.golpes.map((_, i) => { const f = falta(i); return Math.round(f >= CON + 170 ? 70 : f >= CON + 140 ? f - CON - 100 : f - SIN); });   // si no entra una espera (Roli no espera menos de 0.1), el golpe se estira hasta el que sigue
+  if (dur.some((d) => d < 20)) return { error: "Hay dos golpes demasiado juntos: la bocina no llega a cortar." };
+  const pasos = []; let t = 0, debe = 0;
+  r.golpes.forEach((_, i) => {
+    const f = falta(i), habla = (11 + 5 + ("bocina " + dur[(i + 1) % n]).length) * L, espera = f >= CON + 140; debe += f;
+    if (!espera) dur[i] = Math.max(20, Math.round(debe - t - habla - 0.5)); const base = dur[i] + habla; pasos.push("bocina " + dur[i]);
+    if (espera) { const e = Math.max(100, Math.round(debe - t - base - 19 * L - AIRE)); pasos.push("esperar " + (e / 1000 + 0.0004).toFixed(4)); t += base + 19 * L + AIRE + e; } else t += base + 0.5;
+  });
+  return pasos.length > PASOS ? { error: "No entran tantos golpes en la memoria de Roli: hasta 6 por vuelta." } : { pasos };
+}
 
 /** Limpia lo escrito: minúsculas, sin tildes ni comentarios (#), una orden por línea. */
 export const limpiar = (texto) => (Array.isArray(texto) ? texto : String(texto || "").split(/\n/))
@@ -33,8 +63,9 @@ export function partir(lineas) {
       cerrar(); inicio = n + 1; return;
     }
     if (DE_PROGRAMA.has(p)) { if (l.length > PASO) errores.push({ n, texto: l, por: "es más larga que lo que entra en un paso (" + PASO + " letras)" }); poner(l, n); return; }
-    if (l.length > LINEA) errores.push({ n, texto: l, por: "es más larga que lo que lee Roli (" + LINEA + " letras)" });
-    if (!PALABRAS.has(p)) errores.push({ n, texto: l, por: "Roli no conoce la palabra «" + p + "»" });
+    if (p === "musica") { const r = leerRitmo(l), q = r && pasosDe(r); if (l !== p && (!r || q.error)) errores.push({ n, texto: l, por: r ? q.error : "se escribe «musica», la velocidad y dónde cae cada golpe (de 0 a 16)" }); }
+    else if (l.length > LINEA) errores.push({ n, texto: l, por: "es más larga que lo que lee Roli (" + LINEA + " letras)" });
+    if (!PALABRAS.has(p) && !DEL_TELEFONO.has(p)) errores.push({ n, texto: l, por: "Roli no conoce la palabra «" + p + "»" });
     cerrar(); out.push({ tipo: "suelta", linea: l, n });
   });
   cerrar();
@@ -68,7 +99,8 @@ export const PREP = [
   { id: "programa", t: "Cargar el programa nuevo", quien: "adulto · laptop", usb: ["Sacale las baterías a Roli y conectá el cable USB a la laptop.", "Si el Arduino IDE está abierto, cerralo.", "Tocá «Cargar por USB» y elegí el puerto de Roli: suele decir «USB Serial» o «ttyUSB0». Tarda menos de un minuto. Lo que tenía calibrado no se borra.", "Cuando diga «Listo»: sacá el USB, poné las baterías cargadas y prendé a Roli."], li: ["Lo más fácil: en la app «Escuela y Puntos» de la laptop, Manejar a Roli → Preparar → «Cargar por USB». Si no la tenés, seguí estos pasos.", "Bajá el programa a la laptop: roli_programa.ino.", "Sacale las baterías a Roli y conectá el cable USB.", "Abrilo con el Arduino IDE. Si pregunta por una carpeta, decile que sí. Tocá Subir (la flecha →).", "Cuando diga que subió: sacá el USB, poné las baterías cargadas y prendé a Roli."], tilde: "Ya lo cargué" },
   { id: "conectar", t: "Conectar por Bluetooth", quien: "adulto la primera vez", li: ["La laptop tiene que estar desconectada de Roli: habla con uno solo.", "Con el teléfono desbloqueado, tocá Conectar y aceptá el permiso."], b: [["Conectar", "conectar"]], mal: "Si no lo encuentra: apagá y prendé a Roli, acercate y probá otra vez." },
   { id: "version", t: "¿Tiene el programa nuevo?", li: ["Roli no se mueve: sólo contesta qué órdenes sabe."], b: [["Preguntarle", "version"]] },
-  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltá: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
+  { id: "bocina", t: "Que la bocina suene fuerte", quien: "una sola vez", li: ["Mirá si la bocina tiene una etiqueta tapando el agujerito de arriba: sacala.", "Escuchá las ocho notas. Una suena mucho más fuerte que las otras.", "Tocá el número de esa nota y guardala."], b: [["▶ Escuchar todas", "notas"]], mal: "Si ninguna suena fuerte, el zumbador no da para más: conviene cambiarlo por uno activo de 5 V." },
+  { id: "flechas", t: "Probar las flechas y PARAR", li: ["Roli en el piso, con lugar libre.", "Mantené apretada ▲ un ratito y soltala: tiene que frenar solo.", "Probá las cuatro flechas y el botón PARAR."], b: [["Ir a las flechas", "jugar"]], tilde: "Anda y frena" },
   { id: "ruedas", t: "¿Cuentan las ruedas?", li: ["Un metro libre adelante. Anda 2 segundos y contesta.", "Hacelo 3 veces, volviéndolo a la salida: las tres tienen que decir BIEN."], lista: "f-ruedas", mal: "Si dice MAL o DUDOSO: mirá que el disco no roce y que el cable de ese lado esté firme. Guardá la prueba y avisá en el chat." },
   { id: "recto", t: "¿Va derecho?", li: ["Pegá en el piso una cinta recta de un metro y poné a Roli encima.", "Tiene que terminar sobre la cinta, o a menos de 3 dedos."], lista: "f-recto", tilde: "Va derecho", mal: "Si se tuerce: tocá «A medias», elegí para qué lado se fue, tocá la corrección 🔧 y repetí." },
   { id: "giro", t: "¿Gira justo?", li: ["Poné a Roli mirando a lo largo de la cinta. Hace 4 giros.", "Tiene que quedar mirando igual que al principio. Es la prueba más importante para el laberinto."], lista: "f-giro", tilde: "Gira justo", mal: "Si quedó corto, «Giró de menos»; si se pasó, «Giró de más». Tocá la corrección 🔧 y repetí." },

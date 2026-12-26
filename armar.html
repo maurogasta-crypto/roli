@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Armar y revisar a Roli</title>
 <!--
-  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-3 (6-dic-2026).
+  armar.html — la guía para ARMAR, REVISAR y CARGAR a Roli, de la mesa a la primera actividad. Sello: armar-4 (25-dic-2026: se prueba y se maneja desde el teléfono o el iPad; la consola de la laptop queda como alternativa); armar-3 (6-dic-2026).
   armar-1 (5-dic): «actualiza la visualización de la guía […] prestando especial atención a la conexión de esta resistencia a las
   baterías y al pin en el Arduino Uno […] sensor por sensor, color por color […] hasta la configuración desde la laptop».
   armar-2 (5-dic, con nueve fotos del robot): «que la guía tenga como base el lugar real de la conexión de cada cable, y en cada uno
@@ -163,7 +163,8 @@ chmod +x arduino-ide_*.AppImage
   <p>Para ver el puerto: enchufar el USB de Roli y</p>
   <pre><button class="copiar" type="button">Copiar</button>ls /dev/ttyUSB* /dev/ttyACM*</pre>
   <p>Tiene que aparecer <code>/dev/ttyUSB0</code>. Si no aparece nada: otro cable USB (hay cables que sólo cargan) u otro puerto de la laptop.</p>
-  <h3>d · La consola de Roli (Bluetooth)</h3>
+  <h3>d · La consola de la laptop (sólo si no van a usar el teléfono ni el iPad)</h3>
+  <p>Para manejar a Roli <b>no hace falta</b>: alcanza con el mando en el teléfono (app Casa de Puntos) o en el iPad (Bluefy). Ver la etapa 11.</p>
   <pre><button class="copiar" type="button">Copiar</button>sudo apt install python3-venv git
 python3 -m venv ~/ble-env
 ~/ble-env/bin/pip install bleak
@@ -432,8 +433,7 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
 <!-- ───────────── 11 ───────────── -->
 <section class="card" id="e11">
   <h2><span class="n">11</span>Probar a Roli entero y empezar a jugar</h2>
-  <p>Con el programa de Roli cargado, la batería puesta y el celular <b>desconectado</b> del Bluetooth, en la Terminal de la laptop:</p>
-  <pre><button class="copiar" type="button">Copiar</button>bash ~/roli/laptop/roli.sh</pre>
+  <p>Con el programa de Roli cargado y la batería puesta, abrir el <a href="mando.html#ordenes">mando de Roli</a> (en Android, la app Casa de Puntos → «Jugar con Roli»; en el iPad, abierto en <b>Bluefy</b>; en la laptop, la app «Escuela en casa») y tocar <b>Conectar</b>. Los controles con botones están en <a href="mando.html#preparar">🔧 Preparar</a>. Para probar pieza por pieza, en <b>⌨️ Órdenes</b>:</p>
   <table>
     <tr><th>Escribir</th><th>Tiene que pasar</th></tr>
     <tr><td><code>info</code></td><td>Dice el nivel, cuántos agujeros contó cada rueda y la batería, y pita</td></tr>
@@ -444,8 +444,8 @@ git clone https://github.com/maurogasta-crypto/roli.git ~/roli</pre>
     <tr><td><code>probar</code></td><td>Cada rueda, de a una</td></tr>
     <tr><td><code>explorar</code></td><td>Anda solo y no se reinicia al mover el cuello</td></tr>
   </table>
-  <p>Todo bien: a calibrar con <code>sesion</code> (lo guía la consola) y a jugar.</p>
-  <a class="btn" href="jugar.html">▶ A jugar con Roli</a><a class="btn sec" href="roli_misiones.html">🗺️ Misiones</a><a class="btn sec" href="roli_escuela.html">🏫 Roli en la escuela</a><a class="btn sec" href="roli.html">🤖 Registro de Roli</a>
+  <p>Todo bien: a calibrar con la <a href="hoja-roli.html">hoja de calibración</a> y a jugar.</p>
+  <a class="btn" href="mando.html#programar">🧩 Programar a Roli</a><a class="btn sec" href="jugar.html">▶ Juegos en equipo</a><a class="btn sec" href="roli_misiones.html">🗺️ Misiones</a><a class="btn sec" href="roli_escuela.html">🏫 Roli en la escuela</a><a class="btn sec" href="roli.html">🤖 Registro de Roli</a>
   <h3>Para el cuaderno de Roli</h3>
   <p>Agujeros por vuelta del disco ___ · voltios de la batería al empezar ___ · A2 medido ___ · quién conectó cada paso ___.</p>
 </section>

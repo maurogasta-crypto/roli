@@ -20,7 +20,8 @@ void analogWrite(byte p, int v) { pins[p] = v; }
 int lecturaFalsa = 800;
 int analogRead(byte) { return lecturaFalsa; }
 long distSim = 100;
-unsigned long pulseIn(byte, byte, unsigned long) { return distSim == 0 ? 0 : distSim * 58; }
+long atrasSim = 80;   // lo que ve el sensor de atras (A4)
+unsigned long pulseIn(byte p, byte, unsigned long) { long d = p == A4 ? atrasSim : distSim; return d * 58; }
 std::string cap; bool capturando = false;
 void sal(const char* s) { fputs(s, stdout); if (capturando) cap += s; }
 size_t Print::print(const char* s) { sal(s); return 0; }
@@ -73,7 +74,7 @@ int main() {
     ssize_t n = read(0, b, 256); if (n == 0) return 0; for (ssize_t i = 0; i < n; i++) inUSB.push_back(b[i]);
     while (T < meta) {
       unsigned long t = T; loop(); T += 5; double dt = (T - t) / 1000.0;
-      if (mov == 'F') pared -= 22 * dt; if (mov == 'B') pared += 22 * dt;
+      if (mov == 'F') pared -= 22 * dt; if (mov == 'B') pared += 22 * dt; if (mov == 'M' && manVa) pared -= (manVa > 0 ? 22 : -22) * dt;
       if (mov != antes) { printf("@%c\n", mov); if (mov == 'L' || mov == 'R') pared = 60; antes = mov; }
       distSim = pared < 3 ? 3 : (long)pared; ticsIzq += (mov != 'S' && (T / 5) % 6 == 0); ticsDer += (mov != 'S' && (T / 5) % 6 == 0);
     }

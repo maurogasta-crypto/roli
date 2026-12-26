@@ -38,8 +38,8 @@ def build(path):
     tarjeta = Table([
         [Paragraph("adelante 2", cmd), Paragraph("Avanza 2 segundos y se frena solo", kid)],
         [Paragraph("atras 1,5", cmd), Paragraph("Retrocede un segundo y medio (la coma sirve)", kid)],
-        [Paragraph("izquierda 0,5", cmd), Paragraph("Gira medio segundo a la izquierda", kid)],
-        [Paragraph("derecha 0,5", cmd), Paragraph("Gira medio segundo a la derecha", kid)],
+        [Paragraph("girar izq 90", cmd), Paragraph("Un cuarto de vuelta a la izquierda (nivel 6)", kid)],
+        [Paragraph("girar der 90", cmd), Paragraph("Un cuarto de vuelta a la derecha (nivel 6)", kid)],
         [Paragraph("velocidad 150", cmd), Paragraph("Las dos ruedas a velocidad 150 (de 60 a 255)", kid)],
         [Paragraph("velocidad izq 120", cmd), Paragraph("Solo la rueda izquierda (también: velocidad der 120)", kid)],
         [Paragraph("parar", cmd), Paragraph("¡Frena YA! (siempre funciona)", kid)],
@@ -49,20 +49,20 @@ def build(path):
                                  ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5), ("LEFTPADDING", (0, 0), (-1, -1), 8)]))
     s += [tarjeta, Spacer(1, 6)]
     s.append(Paragraph("Roli puede moverse entre <b>0,1 y 20 segundos</b> por orden. Cada vez que se enciende, arranca en <b>velocidad 90</b> la rueda izquierda y <b>84</b> la derecha (es “el cero” de Roli). El arranque (un empujón y unos golpecitos) cuenta dentro del tiempo. "
-                       "En el modo <font face='Mono'>teclado</font>, las teclas <b>+</b> y <b>−</b> cambian la velocidad.", small))
+                       "En el mando → «Manejar» se elige lento, medio o rápido.", small))
     s.append(Spacer(1, 8))
 
     s.append(P("Lo nuevo: calibrar a Roli", h2))
     s.append(Paragraph("En este nivel Roli se puede <b>ajustar sin volver a cargar el programa</b>. <font face='Mono'>calibrar recto</font> lo hace avanzar 2 segundos para ver si va derecho; "
                        "<font face='Mono'>desvio izq</font> y <font face='Mono'>desvio der</font> lo corrigen; <font face='Mono'>calibrar guardar</font> lo deja guardado aunque lo apaguen. "
                        "Y <font face='Mono'>zigzag 1</font> o <font face='Mono'>zigzag 0</font> prende o apaga su movimiento chiquito para ir derecho. "
-                       "En la consola, <font face='Mono'>sesion</font> los guía paso a paso y al final <b>copia la lista para pegarla en el sitio</b>.", small))
+                       "En el mando, <b>Preparar</b> los guía paso a paso, con un botón por prueba.", small))
     s.append(Spacer(1, 8))
 
     s.append(P("Para el adulto: preparar el nivel 3", h2))
     s += numbered([
-        "Abrí <b>roli_programa.ino</b> y cambiá la línea <font face='Mono'>#define NIVEL 2</font> por <font face='Mono'>#define NIVEL 3</font>. Dejá <font face='Mono'>MAPA_PINES 1</font>.",
-        "Subilo con el USB. Desconectalo, encendé las baterías y abrí <font face='Mono'>./roli.sh</font>. Escribí <b>ayuda</b>: tienen que verse las palabras de velocidad y de calibrar.",
+        "Abrí <b>roli_programa.ino</b> y dejá <font face='Mono'>#define NIVEL 6</font> (así los giros van en grados) y <font face='Mono'>MAPA_PINES 1</font>. Si Roli ya lo tiene cargado, salteá este paso y el USB del siguiente.",
+        "Subilo con el USB. Desconectalo, encendé las baterías y abrí el <b>mando de Roli</b> (Android: app Casa de Puntos → Jugar con Roli; iPad: maurogasta-crypto.github.io/roli/mando.html en Bluefy) y tocá <b>Conectar</b>. En <b>Preparar</b>, «¿Tiene el programa nuevo?» lo comprueba.",
         "Materiales: <b>cinta de papel</b> (para marcar la salida y la llegada en el piso), <b>cinta métrica</b>, hojas y lápiz para anotar, y un lugar liso y despejado de unos 3 metros.",
         "Baterías cargadas: los resultados cambian si están flojas. Si tienen el medidor armado, anoten con <b>bateria</b> cuánto tenían al empezar.",
     ])
@@ -74,7 +74,7 @@ def build(path):
     s.append(banner("Parte 1 · Medir a Roli", "Cuánto avanza en cada tiempo y a cada velocidad", bg=ORANGE))
     s.append(Spacer(1, 8))
     s += mision(1, "¿Cuánto avanza en 1 segundo?",
-                "Marcá la salida con cinta. Escribí <b>adelante 1</b> y medí con la cinta métrica cuánto avanzó. Repetí con 2 y con 3 segundos. Anotá todo en la bitácora.",
+                "Marcá la salida con cinta. En <b>Programar</b> poné <b>Adelante 1 segundo</b>, tocá ▶ y medí con la cinta métrica cuánto avanzó. Repetí con 2 y con 3 segundos. Anotá todo en la bitácora.",
                 ["adelante 1", "adelante 2", "adelante 3"], 1,
                 "Medí siempre desde el mismo punto de Roli, por ejemplo desde la punta de adelante.")
     s += mision(2, "Adivinar la distancia",
@@ -98,31 +98,31 @@ def build(path):
                 "Díganle <b>desvio izq</b> si se fue a la izquierda (o <b>desvio der</b>) y prueben otra vez con <b>calibrar recto</b> hasta que vaya derecho. "
                 "Cuando esté bien, <b>calibrar guardar</b>.",
                 ["calibrar recto", "desvio izq", "calibrar recto", "calibrar guardar"], 2,
-                "Si prefieren hacerlo a mano: <b>velocidad izq</b> y <b>velocidad der</b>, de a 5 en 5. Y para que la laptop los guíe: <b>sesion</b>.")
+                "Si prefieren hacerlo a mano: <b>velocidad izq</b> y <b>velocidad der</b>, de a 5 en 5. O en el mando → <b>Preparar</b>, que los guía.")
     s += mision(6, "El giro exacto",
-                "¿Cuánto tiempo hay que escribir en <b>derecha</b> para que Roli gire un cuarto de vuelta (como una esquina)? Prueben con 0,3, 0,4, 0,5… hasta encontrarlo. Anoten el tiempo ganador. ¿Y para media vuelta?",
-                ["derecha 0,4", "derecha 0,5", "derecha 0,6"], 2,
+                "¿Roli gira justo un cuarto de vuelta (como una esquina)? Prueben <b>Girar a la derecha</b> con el botón «Sólo éste». Si gira de menos o se pasa, corríjanlo en el mando → <b>Preparar</b> y prueben otra vez. ¿Y media vuelta?",
+                ["girar der 90", "girar der 180"], 2,
                 "Pongan una cinta en el piso en forma de L y miren si Roli queda alineado.")
     s += mision(7, "El cuadrado",
-                "Con los tiempos de las misiones 1 y 6, hagan que Roli dibuje un <b>cuadrado</b> en el piso: avanzar, girar, avanzar, girar… cuatro veces. Marquen la salida con cinta. ¿Vuelve al mismo lugar? ¿A cuántos centímetros quedó?",
-                ["adelante 1,5", "derecha 0,5", "adelante 1,5", "derecha 0,5", "(y así hasta cerrar el cuadrado)"], 2,
-                "Escriban primero los pasos en una hoja. Si el cuadrado no cierra, ajusten UN número y vuelvan a probar.")
+                "Hagan que Roli dibuje un <b>cuadrado</b> en el piso con sólo dos pasos: avanzar y girar. Después, en <b>Hacer todo</b>, pongan 4 veces. Marquen la salida con cinta. ¿Vuelve al mismo lugar? ¿A cuántos centímetros quedó?",
+                ["adelante 1", "girar der 90", "(hacer todo 4 veces)"], 2,
+                "Miren primero el dibujo del camino en el mando. Si el cuadrado no cierra, ajusten UN número y vuelvan a probar.")
     s.append(Spacer(1, 8))
 
     # ---------- Misiones creativas ----------
     s.append(banner("Parte 3 · Crear recorridos", "Planificar primero, probar después", bg=ORANGE))
     s.append(Spacer(1, 8))
     s += mision(8, "Plan primero, Roli después",
-                "Armen un camino con cinta en el piso (una S, una U, un laberinto sencillo). <b>Escriban en una hoja</b> todos los pasos que van a darle a Roli. Después los escriben uno por uno en la consola. ¿Llegó al final? Cuenten cuántas órdenes usaron.",
+                "Armen un camino con cinta en el piso (una S, una U, un laberinto sencillo). <b>Escriban en una hoja</b> todos los pasos que van a darle a Roli. Después los ponen, en el mismo orden, en el mando → <b>Programar</b>. ¿Llegó al final? Cuenten cuántas órdenes usaron.",
                 None, 2, "Cuando falle, ¿fue un error del plan o de un número? Corregir se llama <b>depurar</b>.")
     s += mision(9, "Frenar justo antes",
                 "Pongan una caja de cartón a 1 metro. Que Roli llegue lo más cerca posible <b>sin tocarla</b>. Prueben primero con velocidad baja y después con alta. ¿Cuál es más fácil de controlar?",
                 None, 2, "Con velocidad alta Roli avanza mucho en poco tiempo: cualquier error de tiempo se nota más.")
     s += mision(10, "Roli bailarín",
                 "Inventen un baile: giros, avances y retrocesos con tiempos distintos y velocidades distintas. Dibújenlo antes en una hoja con flechas. Después, que Roli lo baile. ¡Pueden ponerle música!",
-                ["velocidad 150", "derecha 0,5", "atras 0,5", "izquierda 1", "adelante 1"], 1)
+                ["girar izq 45", "girar der 90", "girar izq 45", "bocina 100", "atras 0,5", "adelante 0,5"], 1)
     s += mision(11, "Desafío final: la ruta del tesoro",
-                "Escondan un objeto a más de 2 metros, con una esquina en el medio. El otro jugador escribe <b>solo una orden por vez</b> sin ver el plan del compañero. Tienen que llegar al tesoro con la menor cantidad de órdenes. ¿Cuántas usaron?",
+                "Escondan un objeto a más de 2 metros, con una esquina en el medio. El otro jugador pone <b>un solo paso por vez</b> sin ver el plan del compañero. Tienen que llegar al tesoro con la menor cantidad de órdenes. ¿Cuántas usaron?",
                 None, 2)
     s.append(PageBreak())
 

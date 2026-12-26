@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Medir las ruedas de Roli (distancia)</title>
 <!--
-  calibrar-distancia.html — la guía para MEDIR LAS RUEDAS de Roli y poder pedirle «avanzá 50 cm». Sello: distancia-2 (22-dic-2026: «ruedas probar», los sensores andando); distancia-1 (8-dic-2026).
+  calibrar-distancia.html — la guía para MEDIR LAS RUEDAS de Roli y poder pedirle «avanzá 50 cm». Sello: distancia-3 (25-dic-2026: desde el mando, en el teléfono o el iPad); distancia-2 (22-dic-2026: «ruedas probar», los sensores andando); distancia-1 (8-dic-2026).
   Mauro, 8-dic-2026: «el disco tenía una cantidad de ranuras […] falta el archivo para hacer las configuraciones y probar cómo están funcionando
   los discos para la medida de las distancias de cada una de las ruedas y poder darle órdenes: que avance cierta distancia […] un documento similar
   al del armado en un html […] utilizando la consola en la laptop».
@@ -91,7 +91,7 @@
 <body>
 <main>
 <h1>📏 Medir las ruedas de Roli</h1>
-<p>Para que Roli pueda hacer <b>«avanzá 50 cm»</b>, tiene que saber <b>cuántos milímetros avanza cada rueda por cada agujero del disco</b>. Eso no se puede adivinar: se mide <b>una vez</b>, con una cinta métrica, y se le enseña desde la laptop. Esta guía lo hace paso a paso.</p>
+<p>Para que Roli pueda hacer <b>«avanzá 50 cm»</b>, tiene que saber <b>cuántos milímetros avanza cada rueda por cada agujero del disco</b>. Eso no se puede adivinar: se mide <b>una vez</b>, con una cinta métrica, y se le enseña desde el mando (teléfono o iPad). Esta guía lo hace paso a paso.</p>
 <div class="indice"><a href="#e0" class="rojo">0 · Programa nuevo</a><a href="#e1">1 · Conectar</a><a href="#e2">2 · Los 22 agujeros</a><a href="#e3">3 · Medir</a><a href="#e4">4 · Cargar la medida</a><a href="#e5">5 · Probar</a><a href="#e6">6 · Guardar</a><a href="#orden">Las órdenes</a><a href="#falla">Si algo falla</a></div>
 
 <div class="card">
@@ -106,25 +106,22 @@
 <div class="card">
   <h2>Qué necesitás</h2>
   <label class="tilde"><input type="checkbox"><span>Roli con las <b>baterías puestas</b> y el programa <b>nuevo</b> cargado (paso 0).</span></label>
-  <label class="tilde"><input type="checkbox"><span>La <b>laptop con la consola</b> (<code>./roli.sh</code>). Si no la tenés andando, mirá el <code>LEEME.txt</code> de la carpeta Roli.</span></label>
+  <label class="tilde"><input type="checkbox"><span>El <b>teléfono</b> con la app Casa de Puntos, o el <b>iPad</b> con Bluefy, para abrir el <a href="mando.html#ordenes">mando de Roli</a>.</span></label>
   <label class="tilde"><input type="checkbox"><span>Una <b>cinta métrica</b> o regla de 1 metro, y <b>cinta de papel</b> para marcar el piso.</span></label>
   <label class="tilde"><input type="checkbox"><span>Un piso <b>liso y plano</b> de más de 1,5 metros.</span></label>
-  <label class="tilde"><input type="checkbox"><span>El celular <b>desconectado</b> del módulo Bluetooth (acepta una sola conexión).</span></label>
+  <label class="tilde"><input type="checkbox"><span><b>Un solo aparato</b> conectado a Roli (acepta una sola conexión).</span></label>
 </div>
 
 <section class="card peligro" id="e0">
-  <h2><span class="n">0</span> Cargar el programa nuevo (una sola vez)</h2>
-  <p>Las órdenes de distancia son nuevas: <b>el Roli que tenés cargado todavía no las sabe</b>. Hay que cargar <a href="firmware/roli_programa.ino">roli_programa.ino</a> por USB, <b>con la batería sacada</b>, como siempre (Arduino IDE → elegir el nivel → Subir). <b>El nivel tiene que ser 3 o más.</b></p>
-  <div class="aviso">⚠️ Si el Arduino IDE dice <b>«falta memoria»</b> al compilar el nivel 6, es que las órdenes nuevas hicieron que no entre: probá el nivel 5, o avisale al chat. Esto no se pudo probar con un Arduino real: sólo con el simulador.</div>
-  <p>Para comprobar que quedó: en la consola escribí <code>ayuda</code> y, después, <code>ruedas</code>: tiene que contestar algo como <code>agujeros: izq 0 der 0 | mm por agujero: izq 0.00 der 0.00</code>. Si dice que no conoce la orden, es el programa viejo.</p>
+  <h2><span class="n">0</span> Que Roli tenga el programa nuevo</h2>
+  <p>En el mando → <a href="mando.html#preparar">🔧 Preparar</a>, «¿Tiene el programa nuevo?» lo pregunta con un toque. Si no lo tiene, hay que cargar <a href="firmware/roli_programa.ino">roli_programa.ino</a> por USB, <b>con la batería sacada</b>, como siempre (Arduino IDE → elegir el nivel → Subir). <b>El nivel tiene que ser 3 o más.</b></p>
+  <p>Para comprobar que quedó: en el mando → ⌨️ Órdenes escribí <code>ruedas</code>: tiene que contestar algo como <code>agujeros: izq 0 der 0 | mm por agujero: izq 0.00 der 0.00</code>. Si dice que no conoce la orden, es el programa viejo.</p>
 </section>
 
 <section class="card" id="e1">
-  <h2><span class="n">1</span> Conectar la consola</h2>
-  <p>Roli encendido, celular desconectado. En la laptop:</p>
-  <pre><button class="copiar">Copiar</button>cd ~/Roli
-./roli.sh</pre>
-  <p>Escribí <code>hola</code>: Roli tiene que contestar. (Todo lo que sigue se escribe ahí, con Enter.) Para salir: <code>salir</code>.</p>
+  <h2><span class="n">1</span> Conectar el mando</h2>
+  <p>Roli encendido. Abrí el <a href="mando.html#ordenes">mando de Roli</a> (en Android, la app Casa de Puntos → «Jugar con Roli»; en el iPad, abierto en <b>Bluefy</b>; en la laptop, la app «Escuela en casa»), tocá <b>Conectar</b> y entrá en <b>⌨️ Órdenes</b>.</p>
+  <p>Escribí <code>hola</code>: Roli tiene que contestar. (Todo lo que sigue se escribe ahí, de a una orden.)</p>
   <label class="tilde"><input type="checkbox"><span>Roli contestó a <code>hola</code>.</span></label>
 </section>
 
@@ -132,7 +129,7 @@
   <h2><span class="n">2</span> Comprobar los 22 agujeros de cada rueda</h2>
   <p>Antes de medir distancias, hay que estar seguros de que cada sensor cuenta bien.</p>
   <label class="tilde"><input type="checkbox"><span>Pegá un trocito de cinta en la goma de la <b>rueda izquierda</b> (para ver cuándo da la vuelta).</span></label>
-  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas cero</code> (pone los contadores en cero).</span></label>
+  <label class="tilde"><input type="checkbox"><span>En el mando: <code>ruedas cero</code> (pone los contadores en cero).</span></label>
   <label class="tilde"><input type="checkbox"><span>Con la mano, girá la rueda izquierda <b>despacio, una vuelta entera</b>. Después escribí <code>ruedas</code>: <b>izq tiene que decir 22</b> (21 o 23 está bien; si dice 44, el sensor cuenta dos veces).</span></label>
   <label class="tilde"><input type="checkbox"><span>Repetí con la <b>derecha</b> (<code>ruedas cero</code>, una vuelta, <code>ruedas</code>): <b>der = 22</b>.</span></label>
   <label class="tilde"><input type="checkbox"><span><b>Con la bocina</b> (sin mirar la pantalla): escribí <code>ruedas oir</code> y girá la rueda con la mano. <b>Cada vuelta entera de la izquierda suena como un pitido corto; cada vuelta entera de la derecha, como uno largo.</b> Si da una vuelta y no suena, no está contando 22. Para apagarlo: <code>ruedas oir</code> otra vez. Para probar que la bocina anda: <code>bocina</code>.</span></label>
@@ -144,9 +141,9 @@
   <p><b>Método recomendado: empujando a mano</b> (no depende de los motores ni de la batería, y sale más justo).</p>
   <label class="tilde"><input type="checkbox"><span>Pegá en el piso <b>dos tiras de cinta de papel</b>, <b>una línea recta</b> de ida: la <b>salida</b> y la <b>llegada</b>, separadas exactamente <b>1000 mm (1 metro)</b>, medidas con la cinta métrica.</span></label>
   <label class="tilde"><input type="checkbox"><span>Apoyá a Roli con el <b>centro de las dos ruedas justo sobre la línea de salida</b>, mirando hacia la llegada.</span></label>
-  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas cero</code>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En el mando: <code>ruedas cero</code>.</span></label>
   <label class="tilde"><input type="checkbox"><span><b>Empujalo despacio, derecho</b>, sin que las ruedas patinen ni se levanten, hasta que el centro de las ruedas llegue a la línea de llegada. <b>No lo frenes de golpe.</b></span></label>
-  <label class="tilde"><input type="checkbox"><span>En la consola: <code>ruedas</code>. Anotá los dos números: <i>agujeros izq</i> y <i>agujeros der</i>. Tienen que andar por los <b>100 a 120</b> (1000 mm ÷ 9 mm). Si son muy distintos entre sí, repetí: lo habrás empujado torcido.</span></label>
+  <label class="tilde"><input type="checkbox"><span>En el mando: <code>ruedas</code>. Anotá los dos números: <i>agujeros izq</i> y <i>agujeros der</i>. Tienen que andar por los <b>100 a 120</b> (1000 mm ÷ 9 mm). Si son muy distintos entre sí, repetí: lo habrás empujado torcido.</span></label>
   <label class="tilde"><input type="checkbox"><span>Repetilo <b>tres veces</b> (con 1 metro cada una). Cuantas más, mejor sale el promedio.</span></label>
 
   <div class="calc" id="calc1">
@@ -167,10 +164,10 @@
 
 <section class="card" id="e4">
   <h2><span class="n">4</span> Enseñarle la medida a Roli</h2>
-  <p>La calculadora de arriba te dejó la orden lista. Copiala y pegala en la consola (con tus números):</p>
+  <p>La calculadora de arriba te dejó la orden lista. Copiala y pegala en el mando (con tus números):</p>
   <pre><button class="copiar">Copiar</button><span id="orden-cargar">calibrar ruedas 9.30 9.40</span></pre>
   <p>Roli contesta con la calibración y tiene que decir en la última línea <code>ruedas (mm por agujero) izq … der …</code> con tus números.</p>
-  <label class="tilde"><input type="checkbox"><span>La consola mostró tus números en «ruedas (mm por agujero)».</span></label>
+  <label class="tilde"><input type="checkbox"><span>El mando mostró tus números en «ruedas (mm por agujero)».</span></label>
 </section>
 
 <section class="card" id="e4b">
@@ -192,7 +189,7 @@
   <h2><span class="n">5</span> Probar: «avanzá 50 cm»</h2>
   <label class="tilde"><input type="checkbox"><span>Pegá una cinta de <b>salida</b> en el piso y poné a Roli con el <b>centro de las ruedas</b> sobre ella. Despejá 1 metro por delante.</span></label>
   <pre><button class="copiar">Copiar</button>avanzar 50</pre>
-  <label class="tilde"><input type="checkbox"><span>Escribí esa orden en la consola. Roli avanza y se detiene solo; la consola dice <code>llegue: 50 cm (agujeros izq … der …)</code>.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Escribí esa orden en el mando. Roli avanza y se detiene solo; el mando muestra <code>llegue: 50 cm (agujeros izq … der …)</code>.</span></label>
   <label class="tilde"><input type="checkbox"><span>Con la cinta métrica, <b>medí cuánto avanzó de verdad</b> (de la cinta de salida al centro de las ruedas, <b>ya parado</b>).</span></label>
   <p>Si midió <b>50 cm ± 1,5 cm</b>, ya está. Si no, corregí con esta calculadora y volvé al paso 4 con los números nuevos:</p>
   <div class="calc" id="calc2">
@@ -215,7 +212,7 @@
   <pre><button class="copiar">Copiar</button>calibrar guardar</pre>
   <p>Con eso las medidas <b>quedan en la memoria de Roli</b> (junto con el resto de la calibración) y se cargan solas al prenderlo. <code>calibrar cero</code> <b>no</b> las borra: son medidas del robot, no ajustes de manejo. Para borrarlas a propósito: <code>calibrar ruedas 0 0</code> y <code>calibrar guardar</code>.</p>
   <label class="tilde"><input type="checkbox"><span>Apagué y prendí a Roli, y <code>calibrar ver</code> sigue mostrando mis medidas.</span></label>
-  <label class="tilde"><input type="checkbox"><span>Para dejar constancia: <code>calibrar exportar</code> imprime la lista (con <code>MM_AGUJERO_IZQ_X100</code> y <code>MM_AGUJERO_DER_X100</code>); la consola la guarda sola en <code>laptop/calibraciones/</code> al salir.</span></label>
+  <label class="tilde"><input type="checkbox"><span>Para dejar constancia: <code>calibrar exportar</code> imprime la lista (con <code>MM_AGUJERO_IZQ_X100</code> y <code>MM_AGUJERO_DER_X100</code>); copiala y pegala en «Calibraciones» del <a href="roli.html">registro de Roli</a>.</span></label>
 </section>
 
 <section class="card" id="orden">
@@ -271,7 +268,7 @@
     let t = "<div>mm por agujero: <span class='resultado'>izquierda " + r2(mi) + " · derecha " + r2(md) + "</span> (promedio de " + filas.length + (filas.length === 1 ? " vez" : " veces") + ")</div>";
     if (mi < 1 || mi > 30 || md < 1 || md > 30) t += "<div class='malo'>Esos números no son posibles (tienen que dar entre 1 y 30 mm): revisá los agujeros y la distancia.</div>";
     else {
-      t += "<div>Orden para la consola: <span class='resultado'>" + ordenes(mi, md) + "</span></div>";
+      t += "<div>Orden para el mando: <span class='resultado'>" + ordenes(mi, md) + "</span></div>";
       const dif = Math.abs(mi - md) / Math.max(mi, md);
       if (dif > 0.05) t += "<div class='malo'>Las dos ruedas difieren más de 5 %: repetí empujando derecho, o una rueda patina.</div>";
       orden.textContent = ordenes(mi, md);

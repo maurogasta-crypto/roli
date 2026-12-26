@@ -23,6 +23,7 @@ inline void attachInterrupt(int, void (*)(), int) {}
 inline void noInterrupts() {}
 inline void interrupts() {}
 #define constrain(amt, low, high) ((amt) < (low) ? (low) : ((amt) > (high) ? (high) : (amt)))
+#define strcmp_P strcmp
 class __FlashStringHelper;
 #define F(x) (reinterpret_cast<const __FlashStringHelper*>(x))
 void pinMode(byte, byte);

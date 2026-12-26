@@ -132,7 +132,7 @@
 <body>
 <!--
   jugar.html — «A jugar con Roli»: la pantalla de la TABLET al costado durante una ronda (14-nov-2026).
-  Sello: jugar-5 (5-dic-2026: sección de la app de los padres, con menu.js y sin manifest propio); jugar-4 la hizo instalable; jugar-3 el mismo día: el registro pasó a roli.html; jugar-2 el 15-nov: ✏️ para editar o sacar a alguien de la lista de jugadores). Mauro: «la información sensible va a ser sobre todo la que se ingrese cuando se empieza a jugar:
+  Sello: jugar-6 (25-dic-2026: cada paso con órdenes se abre armado en el mando); jugar-5 (5-dic-2026: sección de la app de los padres, con menu.js y sin manifest propio); jugar-4 la hizo instalable; jugar-3 el mismo día: el registro pasó a roli.html; jugar-2 el 15-nov: ✏️ para editar o sacar a alguien de la lista de jugadores). Mauro: «la información sensible va a ser sobre todo la que se ingrese cuando se empieza a jugar:
   los nombres, los detalles de las personas y los datos que se vayan almacenando del juego».
 
   Por eso esta pantalla pide LOGIN y guarda en la base privada `roli-467a4` (jugadores y partidas), no en el
@@ -155,6 +155,9 @@
 import * as I from "./firebase-init.js";
 import * as R from "./registro.js";
 import * as A from "./acceso.js";
+import * as Q from "./secuencia.js";
+/* jugar-6: los pasos con órdenes se ven como en el mando y se abren allá ya armados (en otra pestaña, para no perder la partida). */
+const conSecuencia = (r, l) => (l && l.length ? Q.html(l) + '<p><a target="_blank" rel="noopener" href="' + Q.enlace(r.titulo, l).replace(/&/g, "&amp;") + '">🧩 Armarla en el mando</a></p>' : "");
 
 const SELLO = "jugar-4";
 const $ = (id) => document.getElementById(id);
@@ -263,7 +266,7 @@ function vTablero() {
   r.pasos.forEach((p, i) => {
     const ok = (P.hechos || {})[r.id + ":" + i];
     h += '<div class="paso' + (ok ? " hecho" : "") + '"><input type="checkbox" data-jp="' + r.id + ":" + i + '"' + (ok ? " checked" : "") + ' aria-label="Hecho"><div class="t"><b>' + (i + 1) + ". " + esc(p.t) + "</b><br>"
-      + (p.escribi || []).map((c) => "<code>" + esc(c) + "</code>").join("") + (p.ve ? '<p class="ve">👉 ' + esc(p.ve) + "</p>" : "") + "</div></div>";
+      + conSecuencia(r, p.escribi) + (p.ve ? '<p class="ve">👉 ' + esc(p.ve) + "</p>" : "") + "</div></div>";
   });
   if (r.entrena) h += '<p class="nota gris">📏 <b>Entrenamiento:</b> ' + esc(r.entrena) + "</p>";
   h += '<div class="fila"><label>Intentos hasta lograrlo <input type="number" inputmode="numeric" min="1" max="20" data-int="' + r.id + '" value="' + esc(String(e.intentos ?? "")) + '"></label>'
@@ -280,7 +283,7 @@ function vFin(d, tot) {
     + '<div class="panel"><h2>📏 Las medidas de hoy</h2><p class="gris" style="margin:.2rem 0">Si midieron algo, anótenlo: sirve para ajustar a Roli. Queda guardado con la partida.</p><div class="grid">'
     + '<input id="m1" type="number" inputmode="numeric" placeholder="Velocidad usada" value="' + esc(m.velocidad ?? "") + '"><input id="m2" type="number" step="0.1" inputmode="decimal" placeholder="Segundos para 1 metro" value="' + esc(m.segundosPorMetro ?? "") + '"><input id="m3" type="number" step="0.1" inputmode="decimal" placeholder="Segundos de giro 90°" value="' + esc(m.giro90 ?? "") + '"></div>'
     + '<input id="m4" maxlength="400" placeholder="Algo más que notaron" style="margin-top:.5rem" value="' + esc(P.nota || "") + '"><button class="btn-grande" id="medidas">Guardar las medidas</button></div>'
-    + '<div class="panel"><ul class="cosas">' + d.cierre.map((c) => "<li>" + esc(c) + "</li>").join("") + '</ul><p class="gris">Si recalibraron a Roli: en la consola <code>calibrar guardar</code> y <code>calibrar exportar</code>, y pegá la lista en «Calibraciones» del registro.</p>'
+    + '<div class="panel"><ul class="cosas">' + d.cierre.map((c) => "<li>" + esc(c) + "</li>").join("") + '</ul><p class="gris">Si recalibraron a Roli: en el mando → ⌨️ Órdenes, <code>calibrar guardar</code> y <code>calibrar exportar</code>, y pegá la lista en «Calibraciones» del registro.</p>'
     + '<button class="btn-grande" id="otra">Otra partida →</button><a class="btn-grande sec" style="display:inline-flex;align-items:center;text-decoration:none" href="roli.html">Ir al registro</a></div>';
 }
 
@@ -295,7 +298,7 @@ function pintar(deEscucha) {
   if (deEscucha && tocando) { pendiente = true; return; }
   if (deEscucha && document.activeElement && cuerpo.contains(document.activeElement) && (document.activeElement.tagName === "TEXTAREA" || (document.activeElement.tagName === "INPUT" && ["text", "number"].includes(document.activeElement.type)))) return;   // no pisar lo que se está escribiendo
   pintarFases();
-  $("lema").textContent = fase === 1 ? "Primero lo prepara un adulto, y los chicos miran y ayudan." : fase === 2 ? "Elijan el juego y quiénes juegan." : "Uno lee acá, otro escribe en la laptop, otro prepara el terreno… ¡y se rotan!";
+  $("lema").textContent = fase === 1 ? "Primero lo prepara un adulto, y los chicos miran y ayudan." : fase === 2 ? "Elijan el juego y quiénes juegan." : "Uno lee acá, otro arma los pasos en el mando, otro prepara el terreno… ¡y se rotan!";
   if (fase === 1) vPreparar(); else if (fase === 2) vElegir(); else vTablero();
 }
 const irA = (f) => { fase = f; pintar(); window.scrollTo({ top: 0 }); };
