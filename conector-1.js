@@ -64,7 +64,9 @@ export async function cargar({ sdk } = {}) {
   if (!sdk) throw new Error("Falta la dirección del SDK de Firebase: la pone quien llama (Timón).");
   const [a, fs, au] = await Promise.all([import(sdk + "firebase-app.js"), import(sdk + "firebase-firestore.js"), import(sdk + "firebase-auth.js")]);
   const app = a.getApps().find((x) => x.name === "escuela") || a.initializeApp(firebaseConfig, "escuela");
-  const db = fs.getFirestore(app), auth = au.getAuth(app);
+  const db = fs.getFirestore(app);
+  // 27-dic-2026: sin la ventanita de Google, que en Safari (el iPad) deja la sesión esperando
+  const auth = ((x) => { try { return au.initializeAuth(x, { persistence: [au.indexedDBLocalPersistence, au.browserLocalPersistence, au.browserSessionPersistence] }); } catch { return au.getAuth(x); } })(app);
   const yoDoc = async () => { const s = await fs.getDoc(fs.doc(db, "usuarios", auth.currentUser.uid)); return s.exists() ? s.data() : {}; };
   const quien = async () => { const u = await yoDoc(); return { uid: auth.currentUser.uid, nombre: u.nombre || (auth.currentUser.email || "").split("@")[0] }; };
   const cambio = async (tipo, detalle, antes, q) => fs.addDoc(fs.collection(db, "cambios"), E.docCambio(tipo, detalle + " (desde Timón)", antes ? JSON.stringify(antes).slice(0, 2000) : "", q));

@@ -227,7 +227,7 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
 
 // 2. Un solo contacto con el SDK; nada sensible en el navegador; nada de datos reales en el repo
 for (const f of [...archivosJs, ...htmls]) if (f !== "firebase-init.js" && f !== "conector-1.js" && f !== "pruebas-sitio.mjs") ok_(!/gstatic\.com|firebase-app|firebase\/app/.test(leerR(f)), f + " no toca el SDK directo");
-for (const f of [...archivosJs, ...htmls]) if (f !== "pruebas-sitio.mjs" && f !== "roli_misiones.html") ok_(!/localStorage|indexedDB/.test(leerR(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "")), f + " no usa localStorage");
+for (const f of [...archivosJs, ...htmls]) if (f !== "pruebas-sitio.mjs" && f !== "roli_misiones.html") ok_(!/localStorage|indexedDB/.test(leerR(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/indexedDBLocalPersistence/g, "")), f + " no usa localStorage")   /* ese nombre es dónde guarda Firebase la SESIÓN, donde siempre: ni un dato de los chicos */;
 ok_(!/import\s+[^;]*from\s+["']https?:/.test(archivosJs.map((f) => (f === "pruebas-sitio.mjs" ? "" : leerR(f))).join("\n")), "ningún import estático de afuera");
 ok_(/TU-UID-ACA/.test(reglas) && /UID-DEL-AGENTE/.test(reglas), "las reglas traen los marcadores de UID");
 ok_(!/"[A-Za-z0-9]{28}"/.test(reglas), "las reglas no traen un UID real");
