@@ -173,6 +173,13 @@ for (const f of htmls) for (const m of leerR(f).matchAll(/<script type="module">
   ok_(!/<b>a Roli|<i>x/.test(ph) && /&lt;b&gt;a Roli/.test(ph) && /<p>Hola<\/p><p>Segundo/.test(ph.replace(/\n/g, "")), "guia.js: todo texto se escapa y la introducción se parte en párrafos");
   ok_((ph.match(/<img /g) || []).length === 1 && /src="data:image\/jpeg;base64,AAAA"/.test(ph) && !/javascript:/.test(ph), "guia.js: sólo se pintan fotos que son imágenes de verdad (data URL), no direcciones ni scripts");
   ok_(/⚠️ Antes de empezar/.test(ph) && /type="checkbox"/.test(ph) && /<li><label><input type="checkbox" name="e0p0">/.test(ph), "guia.js: seguridad primero y los pasos se pueden tildar");
+  { // guia-5: paso a paso
+    const ft = { a: "data:image/png;base64,AA", b: "data:image/png;base64,BB", c: "data:image/png;base64,CC" };
+    const xs = G.pantallas({ seguridad: ["ojo"], etapas: [{ titulo: "U", texto: "t", pasos: ["<i>1", "2"], aviso: "av", imagenes: [{ id: "a" }, { id: "b" }] }, { titulo: "D", texto: "solo texto", pasos: [], imagenes: [] }, { titulo: "T", pasos: ["x", "y"], imagenes: [{ id: "c" }] }] }, ft);
+    ok_(xs.length === 6 && xs[0].antes && xs[2].fotos[0].id === "b" && xs[5].fotos[0].id === "c" && xs[2].tilde === "e0p1" && xs[3].tilde === "", "guia.js: paso a paso, una pantalla por paso con su foto");
+    ok_(/&lt;i&gt;1/.test(G.pantalla(xs, 2, ft)) && /paso 1 de 2/.test(G.pantalla(xs, 2, ft)) && /solo texto/.test(G.pantalla(xs, 4, ft)) && /Llegaste al final/.test(G.pantalla(xs, 7, ft)) && !/<img/.test(G.pantalla(G.pantallas({ etapas: [{ titulo: "U", pasos: ["1"], imagenes: [{ id: "z" }] }] }, { z: "javascript:1" }), 1)), "guia.js: cada pantalla escapa el texto y sólo pinta imágenes de verdad");
+    ok_(/#paso-1/.test(leerR("fichas.js")) && Object.values(G.MOLDES).every((m) => fs.readFileSync(m).subarray(0, 4).toString() === "%PDF"), "la ficha abre el paso a paso y los moldes están");
+  }
   ok_(/name="robots" content="noindex,nofollow,noarchive"/.test(gh) && !/<h1/.test(gh) && /abrir\(puerta/.test(gh), "guia.html: no se indexa, es una plantilla vacía y pide sesión antes de pintar");
   ok_(!/localStorage|sessionStorage|indexedDB/.test(leerR("guia.js")), "guia.js: lo tildado no se guarda en el navegador");
   ok_(["guia.html", "guia.js", "guia.css"].every((f) => new RegExp('"' + f.replace(".", "\\.") + '"').test(leerR("sw.js"))), "sw.js: la plantilla de la guía está en SHELL");

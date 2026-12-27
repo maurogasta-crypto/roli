@@ -1,4 +1,4 @@
-/* guia.css — sello guia-css-1 (7-dic-2026). La guía completa de una ficha: se lee con un adulto al lado, en el celular o en una hoja. Claro/oscuro como estilos.css. */
+/* guia.css — sello guia-css-2 (27-dic-2026). La guía completa de una ficha: se lee con un adulto al lado, en el celular o en una hoja. Claro/oscuro como estilos.css. */
 body.guia{background:var(--bg)}
 .envoltura{max-width:820px;margin:0 auto;padding:0 .9rem 3rem}
 .barra{display:flex;gap:.6rem;align-items:center;padding:.6rem 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--bd)}
@@ -24,4 +24,13 @@ body.guia{background:var(--bg)}
 .fotos figure{margin:0}.fotos img{width:100%;height:auto;border-radius:10px;border:1px solid var(--bd);display:block;background:#fff}
 .fotos figcaption{font-size:.88rem;color:var(--mut);margin-top:.3rem}
 .fin{color:var(--mut);font-size:.88rem;text-align:center;margin-top:1.5rem}
-@media print{.barra,#puerta{display:none}.bloque{break-inside:avoid;border-color:#999}body.guia{background:#fff}.chequeo input{appearance:auto}}
+/* paso a paso: una cosa por pantalla */
+.arrancar{width:100%;min-height:64px;font-size:1.25rem;font-weight:800;border-radius:16px}.arrancar small{display:block;font-weight:500;font-size:.85rem;opacity:.9}
+.pasos{padding-bottom:6rem}.avance{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:.7rem 0}.avance i{display:block;height:100%;background:var(--pri)}
+.pantalla .donde{margin:.3rem 0 .5rem;color:var(--mut)}.pantalla figure{margin:0 0 .6rem}.pantalla img{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:14px;border:1px solid var(--bd);background:#fffaf1}
+.pantalla .grande{font-size:1.35rem;line-height:1.4;margin:.6rem 0;white-space:pre-line}.pantalla [tabindex]:focus{outline:none}.pantalla h2{font-size:1.1rem}.mut{color:var(--mut)}
+.pantalla .aviso-et,.pantalla .ojo{margin:.7rem 0;padding:.6rem .8rem;border-radius:12px;background:var(--aviso)}.fin-pasos{text-align:center;padding:2rem 0}
+.mover{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1.6fr;gap:.5rem;max-width:820px;margin:0 auto;padding:.6rem .9rem calc(.6rem + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--bd);z-index:6}
+.mover button{white-space:nowrap;padding-inline:.6rem;min-height:56px;font-size:1.05rem;font-weight:700;border-radius:14px}.mover button:disabled{opacity:.4}
+@media(orientation:landscape) and (max-height:560px){body:has(.pasos) .barra{display:none}.pantalla img{max-height:calc(100vh - 9.5rem)}.mover button{min-height:44px}.pantalla{display:grid;grid-template-columns:1.1fr 1fr;gap:0 1rem;align-items:start}.pantalla .donde{grid-column:1/-1}.pantalla figure{grid-row:2/5}.pantalla:not(:has(figure)){display:block}.pantalla .grande{font-size:1.15rem;margin-top:0}}
+@media print{.noimp{display:none}.barra,#puerta{display:none}.bloque{break-inside:avoid;border-color:#999}body.guia{background:#fff}.chequeo input{appearance:auto}}
