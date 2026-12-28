@@ -437,7 +437,7 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
 { const fh = leerR("fichas.html"), fj = leerR("fichas.js"), cc = leerR("chicos.css");
   ok_(/<body class="chicos">/.test(fh) && fh.indexOf('href="chicos.css"') > fh.indexOf('href="estilos.css"') && /prefers-reduced-motion: reduce/.test(cc), "fichas.html usa chicos.css (después de estilos.css) y apaga las animaciones si se pide");
   ok_(/params\.get\("chico"\)/.test(fj) && /plano\(n\.alias\) === plano\(params\.get\("chico"\)\)/.test(fj) && /params\.get\("desde"\) !== "puntos"/.test(fj), "fichas.js elige al chico por el NOMBRE que manda Casa de Puntos y muestra «volver»");
-  ok_(/\["casa", "admin", "adulto"\]\.includes\(r\)/.test(fj) && /S\.previa = r !== "casa"/.test(fj) && E.ROLES.casa, "la sesión de la casa entrega; los adultos sólo ven la vista previa");
+  ok_(/\["casa", "admin", "adulto"\]\.includes\(r\)/.test(fj) && /S\.previa = r !== "casa"/.test(fj) && E.ROLES.casa && !/En la vista previa no se entrega/.test(fj) && /location\.assign\(sumarPuntos\(a\)\)/.test(fj) && !/capture=/.test(fj), "la casa y los adultos entregan; al entregar se va a sumar los puntos; la foto se puede elegir de la galería");
   ok_(!/\.innerHTML = [^;]*\.item[^;]*S\.hechos/.test(fj.match(/app\.onclick[\s\S]*?\n  \};/)[0]), "tildar una consigna no redibuja (no borra lo escrito ni las fotos)");
   const CP = new URL("../casapuntos/index.html", import.meta.url);
   if (fs.existsSync(CP)) {
@@ -525,7 +525,7 @@ for (const f of ["README.md", "CLAUDE.md", "TRASPASO.md"]) ok_(fs.existsSync(new
   ok_(fotos.every((f) => { try { return !fs.readFileSync(new URL("./armar/" + f + ".jpg", import.meta.url)).includes(Buffer.from("Exif\0\0")); } catch { return false; } }), "las fotos de armar/ no llevan EXIF (ni ubicación)"); }
 // El cierre de la ficha (8-dic-2026, Mauro: «no quedó implementado el cierre del trabajo de la ficha por parte de los niños»): la guía lleva al cierre y una ficha pendiente se puede cerrar.
 { const fj = leerR("fichas.js"), gj = leerR("guia.js");
-  ok_(/fichas\.html\?desde=puntos/.test(gj) && /#cerrar/.test(gj) && /Terminé: cerrar la ficha/.test(gj), "guia.js: al final de la guía, «Terminé: cerrar la ficha» lleva al cierre");
+  ok_(/fichas\.html\?desde=puntos/.test(gj) && /#cerrar/.test(gj) && /Ir a entregar la ficha/.test(gj), "guia.js: al final de la guía, «Ir a entregar la ficha» lleva al cierre");
   ok_(/id="cerrar"/.test(fj) && /pendiente = a\.fecha < hoy/.test(fj) && /!hecho\(x\)/.test(fj), "fichas.js: una ficha pendiente de los últimos 7 días sigue visible y se puede cerrar");
   ok_(/id="resp"/.test(fj) && /data-auto/.test(fj) && /id="fotoBtn"/.test(fj) && /id="entregar"/.test(fj), "fichas.js: el cierre trae comentario, foto, cómo te fue y Terminé"); }
 // El paquete para el chat (paquete-chat.js, 9-dic-2026): el .zip es válido, tapa los nombres, no lleva claves y el formato que pide lo acepta la importación.

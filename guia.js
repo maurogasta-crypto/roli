@@ -4,7 +4,7 @@
 import * as F from "./firebase-init.js";
 import { esc, explicar } from "./acceso.js";
 
-export const VERSION = "guia-5";   // guia-5 (27-dic-2026, Mauro: «que se pueda ir avanzando la pantalla de cada paso»): «▶ Paso a paso», una cosa por pantalla, y el molde para imprimir
+export const VERSION = "guia-6";   // guia-6 (27-dic-2026): el botón del final dice que falta entregar (con «Terminé» parecía que ya estaba)   // guia-5 (27-dic-2026, Mauro: «que se pueda ir avanzando la pantalla de cada paso»): «▶ Paso a paso», una cosa por pantalla, y el molde para imprimir
 //   // guia-4 (8-dic-2026, Mauro): al final de la guía, «Terminé: cerrar la ficha» (comentario, foto y cómo te fue)
 const $ = (s) => document.querySelector(s);
 const imgOk = (d) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d || "");
@@ -82,7 +82,7 @@ export async function iniciar() {
     vela();
     if (paso && E.g && (E.g.etapas || []).length) {
       const xs = pantallas(E.g, E.fotos), n = Math.min(paso, xs.length + 1), x = xs[n - 1];
-      doc.innerHTML = '<div class="pasos">' + pantalla(xs, n, E.fotos) + (x ? "" : '<p style="text-align:center"><a class="btn pri" href="' + esc(cerrar()) + '">✅ Terminé: cerrar la ficha</a></p>') + '<nav class="mover noimp"><button id="ant"' + (n === 1 ? " disabled" : "") + '>◀ Atrás</button><button id="todo">☰ Ver todo</button>' + (x ? '<button id="sig" class="pri">' + (x.antes ? "Empezar ▶" : "Siguiente ▶") + "</button>" : "<span></span>") + "</nav></div>";
+      doc.innerHTML = '<div class="pasos">' + pantalla(xs, n, E.fotos) + (x ? "" : '<p style="text-align:center"><a class="btn pri" href="' + esc(cerrar()) + '">Ir a entregar la ficha ▶</a></p>') + '<nav class="mover noimp"><button id="ant"' + (n === 1 ? " disabled" : "") + '>◀ Atrás</button><button id="todo">☰ Ver todo</button>' + (x ? '<button id="sig" class="pri">' + (x.antes ? "Empezar ▶" : "Siguiente ▶") + "</button>" : "<span></span>") + "</nav></div>";
       for (const c of doc.querySelectorAll("input[type=checkbox]")) c.checked = ticks.has(c.name);
       $("#ant").onclick = () => ir(n - 1); $("#todo").onclick = () => ir(0); if (x) $("#sig").onclick = () => { if (x.tilde) ticks.add(x.tilde); ir(n + 1); };
       document.title = (E.g.titulo || "Guía") + " · paso a paso"; $("#imprimir").hidden = true; return;
@@ -93,7 +93,7 @@ export async function iniciar() {
     for (const c of doc.querySelectorAll("input[type=checkbox]")) if (ticks.has(c.name)) c.checked = true;
     if (E.g && (E.g.etapas || []).length) { const h1 = doc.querySelector("h1 + .sub") || doc.querySelector("h1"); h1.insertAdjacentHTML("afterend", '<p class="noimp"><button class="pri arrancar" id="pasoapaso">▶ Paso a paso <small>una cosa por pantalla</small></button></p>' + molde(id)); $("#pasoapaso").onclick = () => ir(1); }
     // Al final de la guía, el camino a cerrar la ficha (los chicos trabajan desde acá y ahí no había cómo terminar)
-    doc.insertAdjacentHTML("beforeend", '<div class="bloque cierre noimp" style="text-align:center"><p><b>¿Terminaste?</b> Contá lo que hiciste, sacá una foto y elegí cómo te fue.</p><a class="btn" style="display:inline-block;padding:14px 22px;border-radius:14px;background:#2f6f4f;color:#fff;text-decoration:none;font-weight:800;font-size:1.1rem" href="' + esc(cerrar()) + '">✅ Terminé: cerrar la ficha</a></div>');
+    doc.insertAdjacentHTML("beforeend", '<div class="bloque cierre noimp" style="text-align:center"><p><b>¿Terminaste?</b> Contá lo que hiciste, sacá una foto y elegí cómo te fue.</p><a class="btn" style="display:inline-block;padding:14px 22px;border-radius:14px;background:#2f6f4f;color:#fff;text-decoration:none;font-weight:800;font-size:1.1rem" href="' + esc(cerrar()) + '">Ir a entregar la ficha ▶</a></div>');
     document.title = ((E.g && E.g.titulo) || "Guía") + " · guía completa";
     $("#imprimir").hidden = false; $("#imprimir").onclick = () => window.print();
   }
