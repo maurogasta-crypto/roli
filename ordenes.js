@@ -1,10 +1,10 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-11 (29-dic-2026: qué le pasa al medidor de batería, `medidorDice`); ordenes-10 (26-dic-2026: las franjas de la batería); ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-12 (29-dic-2026: una medida baja que no es cero es un cable al aire); ordenes-11 (29-dic-2026: qué le pasa al medidor de batería, `medidorDice`); ordenes-10 (26-dic-2026: las franjas de la batería); ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
    Lo usan mando.js y herramientas/mando.mjs. Si cambia docOrden o docPrueba, cambia la regla en la misma tanda. */
-export const VERSION = "ordenes-9";
+export const VERSION = "ordenes-12";
 export const PASOS = 12, PASO = 21, LINEA = 39;
 export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba: 500, registro: 8000, motivos: 8 };
 export const RESULTADOS = ["bien", "medias", "mal"];
@@ -144,6 +144,8 @@ export function medidorDice({ volts = [], medidor = null, tester = 0 } = {}) {
   if (!n && !m) return { id: "mudo", t: "Roli no contestó", d: "No llegó ninguna medida.", pasos: ["Acercate, apagá y prendé a Roli, conectá y probá otra vez."] };
   if (m ? m.a2 >= 1015 : prom > 9.2) return { id: "demas", t: "Al pin A2 le llega demasiado", d: "Falta el camino a GND, o el cable de A2 está en una punta y no en el medio. Así se puede quemar el pin.", pasos: ["Apagá a Roli ya y sacá las pilas.", masa, cable, "Seguí la guía «Armar a Roli», paso 7, antes de volver a ponerlas."] };
   if (m ? m.tirando >= 1000 : salto >= 0.5) return { id: "suelto", t: "El cable del medidor está suelto", d: (m ? "El pin A2 no está agarrado a nada: " : "La medida salta de " + V(Math.min(...v)) + " a " + V(Math.max(...v)) + " con Roli quieto: ") + "el porcentaje que muestra no vale. Las pilas pueden estar bien.", pasos: [cable, otra] };
+  // Caso real del 29-dic-2026: 0,69 siete veces y después 0,19. Con la resistencia a GND puesta y sin el «+» daría 0 clavado: si no es cero, A2 está al aire.
+  if (!m && prom < 3 && Math.max(...v) > 0.15) return { id: "suelto", t: "El cable del medidor está suelto", d: "Con las pilas puestas, Roli lee entre " + V(Math.min(...v)) + " y " + V(Math.max(...v)) + ". No es cero ni es una pila: así se ve el pin A2 cuando no está agarrado a nada. El porcentaje no vale; las pilas pueden estar bien. (Si está sólo con el cable USB, poné las pilas y repetí.)", pasos: [cable, masa, mas, otra] };
   if (m ? m.a2 < 60 : prom < 3) return m && m.tirando < 60 ? { id: "corto", t: "El pin A2 está tocando GND", d: "Mide cero y sigue en cero.", pasos: ["Con Roli apagado y sin pilas, buscá un cable o una pata de resistencia que toque lo que no debe.", otra] }
     : { id: "sinmas", t: "Al medidor no le llega el + de las pilas", d: "Mide casi cero. (Si está sólo con el cable USB, es normal.)", pasos: [mas, "Mirá la resistencia de ese lado: que no esté cortada ni salida.", otra] };
   const real = m && m.placa > 3000 ? 2 * m.a2 / 1023 * m.placa / 1000 : prom, placa = m && m.placa > 3000 && m.placa < 4600 ? " Ojo: la placa recibe " + V(m.placa / 1000) + " y tendrían que ser 5." : "";

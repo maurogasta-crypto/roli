@@ -1,12 +1,12 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-19 (29-dic-2026: 🩺 revisar el medidor de batería y mandar el resultado al chat); mando-18 (26-dic-2026: el cartel de la batería, en todas las solapas); mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-20 (29-dic-2026: el diagnóstico cuenta también la lectura de «info»); mando-19 (29-dic-2026: 🩺 revisar el medidor de batería y mandar el resultado al chat); mando-18 (26-dic-2026: el cartel de la batería, en todas las solapas); mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=11";
-import { editor } from "./ritmo.js?v=4";
+import * as O from "./ordenes.js?v=12";
+import { editor } from "./ritmo.js?v=5";
 import { programar } from "./programar.js?v=1";
-export const VERSION = "mando-19";
+export const VERSION = "mando-20";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -372,13 +372,14 @@ async function revisarMedidor() {
   D.va = true; D.doc = null; $("medRes").hidden = true; $("medir").disabled = true; decirMed("Midiendo… Dejá a Roli quieto.");
   try {
     for (let i = 0; i < 40 && (V.late || V.pideBat); i++) await dormir(100);
-    registro = []; t0 = Date.now(); const volts = []; let medidor = null;
+    registro = []; t0 = Date.now(); let volts = [], medidor = null;
     for (let i = 0; i < 8 && C.si; i++) {
       decirMed("Midiendo… " + (i + 1) + " de 8. Dejá a Roli quieto."); V.bat = Date.now();
-      const l = await pedir("bateria", /^Bateria:|^No tengo medidor/, 1500, null), m = /^Bateria: ([\d.]+) V/.exec(l || ""); if (m) volts.push(+m[1]); await dormir(900);
+      await pedir("bateria", /^Bateria:|^No tengo medidor/, 1500, null); await dormir(900);
     }
     for (let i = 0; i < 3 && C.si && !medidor; i++) { const l = await pedir("medidor", /^medidor:|^No se esa palabra/, 1500, null); medidor = O.leerMedidor(l); await dormir(500); if (/^No se/.test(l || "")) break; }
     if (C.si) { await pedir("info", /^Roli \|/, 1500, null); await dormir(900); }
+    volts = [...registro.join("\n").matchAll(/Bateria: ([\d.]+) V/g)].map((x) => +x[1]);   // las ocho y la de «info»
     const tester = parseFloat($("tester").value.replace(",", ".")) || 0, r = O.medidorDice({ volts, medidor, tester });
     const datos = [volts.length ? "volts: " + volts.join(" ") : "sin lecturas", medidor ? "a2 " + medidor.a2 + ", tirando " + medidor.tirando + ", placa " + medidor.placa + " mV" : "programa sin «medidor»", tester ? "tester " + tester + " V" : ""].filter(Boolean).join(" · ");
     D.doc = { nombre: "🩺 Medidor de batería", lineas: ["bateria", "medidor", "info"], resultado: r.id === "bien" ? "bien" : r.id === "mudo" ? "mal" : "medias", motivos: ["medidor-" + r.id], nota: r.t + " · " + datos, registro: registro.join("\n") };
