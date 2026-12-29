@@ -147,6 +147,15 @@ async function cartelBateria() {   // el cartel: por franjas, confirmado, en tod
   await pila(6.4); await minuto(); await sale("Apagá a Roli ya"); ok(true, "batería: casi vacía, manda a apagarlo");
   ok(!R.errores.length && !R.movs.length, "batería: sin errores y sin mover a Roli " + R.errores.join(" / ")); await R.cerrar();
 }
+async function medidor() {   // 🩺 el medidor de batería, por el camino de la APK (el Note 9 desde Casa de Puntos)
+  const R = await abrir("apk", 1, "#preparar", bin, { width: 390, height: 844 }), p = R.p, pila = async (v) => { R.roli.stdin.write("#" + Math.round(v * 102.3)); await dormir(150); }, titulo = (x) => p.waitForFunction((x) => { const r = document.getElementById("medRes"); return !r.hidden && r.textContent.includes(x); }, x, { timeout: 30000 });
+  await p.click("#medir"); ok(/Primero tocá/.test(await p.textContent("#estado")), "medidor: sin conectar, dice qué falta");
+  await pila(8.1); await p.click("#conectar"); await p.waitForFunction(() => /Conectado/.test(document.getElementById("estado").textContent)); await p.click("#medir"); await titulo("parece andar bien");
+  await pila(5.2); await p.fill("#tester", "8,1"); await p.click("#medir"); await p.waitForFunction(() => document.getElementById("medRes").hidden); await titulo("mide de menos"); ok(!(await p.isVisible("#cartelBat")), "medidor: con el tester sabe que no son las pilas, y mientras mide no salta el cartel");
+  await p.evaluate(() => { navigator.share = undefined; navigator.clipboard.writeText = async (x) => { window.__cp = x; }; }); await p.click("[data-a=medidor-compartir]"); await dormir(200); const c = await p.evaluate(() => window.__cp);
+  ok(/Medidor de batería/.test(c) && /volts: 5\.\d+ /.test(c) && /tester 8\.1/.test(c) && /medidor: a2=\d+/.test(c) && /NIVEL 6/.test(c), "medidor: lo que se comparte lleva las lecturas, el tester y lo que dijo Roli");
+  ok(!R.errores.length && !R.movs.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "medidor: sin errores, sin mover a Roli y entra en la pantalla " + R.errores.join(" / ")); if (capturas) await p.screenshot({ path: path.join(capturas, "medidor.png"), fullPage: true }); await R.cerrar();
+}
 async function programarPasos() {   // «🧩 Programar»: armar tocando, probar, ver el paso que va, cambiar
   const cu = "#programar&t=" + encodeURIComponent("El cuadrado") + "&o=" + encodeURIComponent("programa|adelante 1|girar der 90|esperar 0,5|fin|ejecutar 4");
   const R = await abrir("web", 4, cu, bin, { width: 834, height: 1112 }), p = R.p, filas = () => p.$$eval(".blo code", (x) => x.map((e) => e.textContent).join("|")), aviso = () => p.textContent("#gAviso");
@@ -181,5 +190,5 @@ async function usb() {   // «Cargar por USB»: la página con un Arduino de men
     ok(!errores.length && (placa === "uno" ? /comprobado/.test(t) && /NIVEL 6/.test(t) && ya && n > 25000 : !ya && n === 0), "usb, placa " + placa + ": " + t); if (capturas && placa === "uno") await p.screenshot({ path: path.join(capturas, "usb.png") }); await p.close();
   }
 }
-for (const g of [[usb, sordo, musica, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar, programarPasos, cartelBateria]]) await Promise.all(g.filter((f) => !process.env.SOLO || process.env.SOLO.includes(f.name)).map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
+for (const g of [[usb, sordo, musica, () => lista("apk"), () => lista("web"), frenos, varios], [flechas, perdidas, antes, bocina, preparar, programarPasos, cartelBateria, medidor]]) await Promise.all(g.filter((f) => !process.env.SOLO || process.env.SOLO.includes(f.name)).map((f) => f().catch((e) => ok(false, (f.name || "lista") + ": " + e.message.split("\n")[0]))));
 await b.close(); srv.close(); console.log(mal ? mal + " FALLAS" : "TODO BIEN"); process.exit(mal ? 1 : 0);

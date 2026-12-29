@@ -123,3 +123,9 @@
 .mando .pMis div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
 .mando .mis{display:flex;flex-direction:column;gap:3px;text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 12px;min-height:58px;font:inherit;color:inherit}.mando .mis[aria-current]{border-color:var(--accent)}
 @supports selector(:has(*)){.mando:has(#sProgramar:not([hidden])) .wrap{max-width:1040px}}
+
+/* 🩺 Revisar el medidor de batería (29-dic-2026) */
+.mando #tester{display:block;width:120px;min-height:48px;margin:6px 0 12px;font:inherit;font-size:1.1rem;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.mando .med{border:2px solid var(--line);border-radius:18px;padding:12px 16px;margin:12px 0}.mando .med h3{margin:0 0 6px;font-size:1.15rem}.mando .med p{margin:6px 0}.mando .med ol{margin:8px 0;padding-left:22px;display:grid;gap:6px}
+.mando #secMedidor .btns{display:flex;gap:8px;flex-wrap:wrap}.mando #secMedidor .gear{min-height:46px}.mando #medTexto{width:100%;margin-top:10px;font:inherit;font-size:.85rem}
+.mando .cartel{flex-wrap:wrap}.mando .cartel div{flex:1 1 200px}.mando .cartel button+button{background:var(--surface)!important;color:var(--ink)!important;border:2px solid var(--line)}

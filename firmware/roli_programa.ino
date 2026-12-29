@@ -589,6 +589,29 @@ int tensionPilas() {
   return (suma * 500 * ((R_ALTA + R_BAJA) / 100) / (R_BAJA / 100) + 8184) / 16368;      // 16368 = 16 lecturas x 1023
 }
 
+// medidor (29-dic-2026): lo que llega de verdad a A2, para saber si falla el medidor o si son las pilas.
+//   a2 = lectura cruda (0 a 1023) | tirando = la misma con la resistencia interna hacia 5 V: si el cable
+//   esta suelto sube a 1023; con las dos resistencias bien puestas apenas se mueve | placa = los 5 V, en mV.
+int crudaA2() {
+  analogRead(PIN_BATERIA); delay(3);
+  unsigned int s = 0;
+  for (byte i = 0; i < 16; i++) s += analogRead(PIN_BATERIA);
+  return s >> 4;
+}
+void reportarMedidor() {
+  dice(F("medidor: a2="), crudaA2());
+  pinMode(PIN_BATERIA, INPUT_PULLUP);
+  dice(F(" tirando="), crudaA2());
+  pinMode(PIN_BATERIA, INPUT);
+  int mv = 0;
+#ifdef __AVR__
+  ADMUX = _BV(REFS0) | 14; delay(5);                 // la referencia interna de 1,1 V, medida contra los 5 V
+  for (byte i = 0; i < 2; i++) { ADCSRA |= _BV(ADSC); while (ADCSRA & _BV(ADSC)); }
+  mv = 1125300UL / ADC;
+#endif
+  diceln(F(" placa="), mv);
+}
+
 void reportarBateria() {
   if (!HAY_MEDIDOR_BATERIA) {
     diceln(F("No tengo medidor de bateria todavia."));
@@ -633,8 +656,8 @@ void probarRuedas() {
 // ---------- Ayuda ----------
 void ayuda() {
   dice(F("--- NIVEL "), NIVEL); diceln(F(" ---"));
-  diceln(F("hola | info | bateria | di <texto>"));
-  diceln(F("led 1 | led 0"));
+  diceln(F("hola | info | bateria | medidor"));
+  diceln(F("di <texto> | led 1 | led 0"));
   diceln(F("parpadear <veces>"));
   diceln(F("bocina | bocina 300 | bocina tono 2700"));
 #if NIVEL >= 2
@@ -1054,6 +1077,7 @@ void ejecutar(char* l, bool enPrograma) {
   else if (es(pal, F("bateria"))) {
     reportarBateria();
   }
+  else if (es(pal, F("medidor"))) reportarMedidor();
   else if (es(pal, F("info"))) {
     dice(F("Roli | NIVEL "), NIVEL);
     diceln(F(" | MAPA "), MAPA_PINES);

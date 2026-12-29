@@ -1,5 +1,5 @@
 /* ordenes.js — las ÓRDENES de Roli que viven fuera del robot: cómo se parten, cómo se siguen y cómo se guardan. Sin DOM, sin red.
-   Sello: ordenes-10 (26-dic-2026: las franjas de la batería); ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
+   Sello: ordenes-11 (29-dic-2026: qué le pasa al medidor de batería, `medidorDice`); ordenes-10 (26-dic-2026: las franjas de la batería); ordenes-9 (25-dic-2026: «musica», la clave de candombe, que toca el propio robot; las flechas y las notas de la bocina). Mauro: «un control interactivo de lo que va sucediendo y un feedback de lo que funcionó y no funcionó […] leídos por este
    chat y actualizando los comandos […] sin tener que estar cargando nuevamente el programa todas las veces».
    Una orden (`mandoOrdenes`) es una lista de líneas del firmware con nombre y versión: la corrige el chat o un adulto y el teléfono la recibe al momento.
    Una prueba (`mandoPruebas`) es lo que se mandó, lo que contestó Roli y si funcionó. Los límites PASOS y PASO son los del firmware (el banco los compara).
@@ -10,7 +10,7 @@ export const TOPES = { lineas: 60, nombre: 60, para: 200, nota: 300, notaPrueba:
 export const RESULTADOS = ["bien", "medias", "mal"];
 // Lo que puede ir adentro de un programa del robot; lo demás se manda suelto, de a una línea.
 const DE_PROGRAMA = new Set(["adelante", "atras", "izquierda", "derecha", "girar", "avanzar", "retroceder", "esperar", "di", "bocina", "parar"]);
-export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear", "manejar"]);
+export const PALABRAS = new Set([...DE_PROGRAMA, "hola", "ayuda", "calibrar", "desvio", "proteccion", "velocidad", "rumbo", "zigzag", "ruedas", "distancia", "bateria", "medidor", "explorar", "probar", "mirar", "cuando", "listar", "borrar", "nuevo", "info", "led", "parpadear", "escanear", "manejar"]);
 /** Las notas para buscar en cuál suena más fuerte la bocina (Hz; 0 = seguido, para los zumbadores que suenan solos). Se guarda con «bocina tono N». */
 export const NOTAS = [0, 2000, 2300, 2500, 2700, 3000, 3500, 4000];
 
@@ -132,6 +132,26 @@ export const FRANJAS = [
   { id: "baja", hasta: 19, ic: "🪫", t: "Batería baja: dejá de usarlo", d: "Terminá acá, apagá a Roli y poné las dos pilas a cargar." },
   { id: "cargar", hasta: 30, ic: "🔋", t: "Es hora de cargar", d: "Terminá lo que estás haciendo y después poné las dos pilas a cargar, con un adulto." },
 ];
+/** «medidor: a2=410 tirando=1021 placa=4985» (firmware del 29-dic-2026) → { a2, tirando, placa } o null. */
+export function leerMedidor(l) { const m = /^medidor: a2=(\d+) tirando=(\d+) placa=(\d+)/.exec(l || ""); return m && { a2: +m[1], tirando: +m[2], placa: +m[3] }; }
+/** ¿Falla el medidor o son las pilas? (Mauro, 29-dic-2026: puso pilas nuevas y siguió en 0 %.) `volts`: varias lecturas de «bateria» con Roli quieto; `medidor`: lo de
+    arriba, si el programa lo sabe; `tester`: los volts de las dos pilas juntas, si alguien los midió. El medidor son dos resistencias de 10k: a A2 llega la mitad.
+    Con la resistencia interna tirando hacia 5 V, un cable suelto sube a 1023; sin el «+», queda en 10k a GND (170 a 340); bien puesto, apenas se mueve.
+    Devuelve { id, t, d, pasos }: es lo más probable, no una certeza. */
+export function medidorDice({ volts = [], medidor = null, tester = 0 } = {}) {
+  const v = volts.filter(Number.isFinite), n = v.length, prom = n ? v.reduce((a, b) => a + b, 0) / n : 0, salto = n ? Math.max(...v) - Math.min(...v) : 0, V = (x) => x.toFixed(2).replace(".", ",") + " V", m = medidor;
+  const cable = "Con Roli apagado y las pilas afuera, mirá el cable que va al pin A2: que esté firme en las dos puntas y que salga del MEDIO de las dos resistencias.", mas = "Mirá la punta que va al + de las pilas (borne «12V» del puente H): que esté bien apretada.", masa = "Mirá la punta que va a GND: que esté bien apretada.", otra = "Volvé a armar y tocá otra vez «Revisar el medidor».";
+  if (!n && !m) return { id: "mudo", t: "Roli no contestó", d: "No llegó ninguna medida.", pasos: ["Acercate, apagá y prendé a Roli, conectá y probá otra vez."] };
+  if (m ? m.a2 >= 1015 : prom > 9.2) return { id: "demas", t: "Al pin A2 le llega demasiado", d: "Falta el camino a GND, o el cable de A2 está en una punta y no en el medio. Así se puede quemar el pin.", pasos: ["Apagá a Roli ya y sacá las pilas.", masa, cable, "Seguí la guía «Armar a Roli», paso 7, antes de volver a ponerlas."] };
+  if (m ? m.tirando >= 1000 : salto >= 0.5) return { id: "suelto", t: "El cable del medidor está suelto", d: (m ? "El pin A2 no está agarrado a nada: " : "La medida salta de " + V(Math.min(...v)) + " a " + V(Math.max(...v)) + " con Roli quieto: ") + "el porcentaje que muestra no vale. Las pilas pueden estar bien.", pasos: [cable, otra] };
+  if (m ? m.a2 < 60 : prom < 3) return m && m.tirando < 60 ? { id: "corto", t: "El pin A2 está tocando GND", d: "Mide cero y sigue en cero.", pasos: ["Con Roli apagado y sin pilas, buscá un cable o una pata de resistencia que toque lo que no debe.", otra] }
+    : { id: "sinmas", t: "Al medidor no le llega el + de las pilas", d: "Mide casi cero. (Si está sólo con el cable USB, es normal.)", pasos: [mas, "Mirá la resistencia de ese lado: que no esté cortada ni salida.", otra] };
+  const real = m && m.placa > 3000 ? 2 * m.a2 / 1023 * m.placa / 1000 : prom, placa = m && m.placa > 3000 && m.placa < 4600 ? " Ojo: la placa recibe " + V(m.placa / 1000) + " y tendrían que ser 5." : "";
+  if (tester >= 3 && tester - real > 0.7) return { id: "demenos", t: "El medidor mide de menos", d: "Roli lee " + V(real) + " y el tester dice " + V(tester) + ": las pilas no son el problema." + placa, pasos: [mas, cable, "Medí las dos resistencias con el tester, sin pilas: tienen que dar unos 10 kΩ cada una.", otra] };
+  if (tester >= 3) return tester < 7 ? { id: "pilas", t: "El medidor anda: las pilas están bajas", d: "Roli lee " + V(real) + " y el tester, " + V(tester) + "." + placa, pasos: ["Cargá las dos pilas hasta que se apaguen las luces del cargador. Si no llegan a 4 V cada una, la pila o el cargador no andan."] } : { id: "bien", t: "El medidor anda bien", d: "Roli lee " + V(real) + " y el tester, " + V(tester) + "." + placa, pasos: [] };
+  if (real >= 7) return { id: "bien", t: "El medidor parece andar bien", d: "Lee " + V(real) + ", una medida normal." + placa, pasos: [] };
+  return { id: "bajo", t: "Lee poco: falta saber si son las pilas o el medidor", d: "Lee " + V(real) + ", siempre parecido. Con pilas cargadas tendría que leer entre 7,4 y 8,4 V." + placa, pasos: ["Medí con el tester las dos pilas juntas, puestas en Roli y prendido: rojo en el borne «12V» del puente H, negro en GND.", "Escribí ese número acá abajo y tocá «Revisar» otra vez: así se sabe cuál de los dos es.", "Sin tester: si Roli anda con fuerza, lo más probable es que falle el medidor."] };
+}
 /** En qué franja está; `antes` es la de recién: para salir de una hay que subir 5 puntos, así el cartel no va y viene. */
 export function franja(pct, antes = "") {
   const de = (p) => FRANJAS.findIndex((f) => p <= f.hasta), k = de(pct), a = FRANJAS.findIndex((f) => f.id === antes);

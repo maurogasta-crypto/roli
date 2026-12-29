@@ -16,6 +16,7 @@ typedef uint8_t byte;
 #define LOW 0
 #define OUTPUT 1
 #define INPUT 0
+#define INPUT_PULLUP 2
 #define RISING 3
 #define CHANGE 1
 #define digitalPinToInterrupt(p) ((p) == 2 ? 0 : ((p) == 3 ? 1 : -1))

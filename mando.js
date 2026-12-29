@@ -1,12 +1,12 @@
-/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-18 (26-dic-2026: el cartel de la batería, en todas las solapas); mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
+/* mando.js — manejar a Roli por Bluetooth, ver qué va pasando y anotar qué funcionó (mando.html). Sello: mando-19 (29-dic-2026: 🩺 revisar el medidor de batería y mandar el resultado al chat); mando-18 (26-dic-2026: el cartel de la batería, en todas las solapas); mando-17 (25-dic-2026: «🧩 Programar», armar una secuencia tocando los pasos; programar.js y secuencia.js); mando-16 (25-dic-2026: la música la toca Roli solo, y se cambia en «Cambiar el ritmo»); mando-14 (25-dic-2026: 🥁 Hacer música, la clave de candombe); mando-13 (25-dic-2026: Roli no oye su bocina: el cartel no dice que sonó); mando-12 (25-dic-2026: las respuestas de Roli llegan también en Bluefy; flechas como las del teclado en vez de la palanca); mando-11 (25-dic-2026: la pregunta de la versión es corta, y si el navegador guardó una página vieja se renueva sola; en el iPad la lista sale completa desde el primer toque); mando-10 (25-dic-2026: la palanca, lo que ve Roli en vivo y la nota de la bocina); mando-9 (Bluefy en el iPad: los servicios van con el UUID entero, con el número «no entiende el pedido»; si Roli no aparece, el segundo intento muestra todos los aparatos).
    El módulo de Roli dice «HC-06» pero es BLE (servicio FFE0, característica FFE1): en Chrome se habla con Web Bluetooth y en la APK de Casa de Puntos, cuyo
    WebView no lo trae, con el puente CasaNativa.roli* (Roli.java). Una conexión por vez: la laptop o el teléfono, no los dos.
    SEGURIDAD: mientras se aprieta una flecha se manda «manejar …» (o «adelante 0.8», con el programa de antes) a cada rato; si se corta la conexión, se suelta o se cambia de app, Roli frena solo en
    menos de un segundo. La base entra sólo para guardar pruebas y traer órdenes: sin cuenta o sin señal, se maneja igual. */
-import * as O from "./ordenes.js?v=10";
-import { editor } from "./ritmo.js?v=3";
+import * as O from "./ordenes.js?v=11";
+import { editor } from "./ritmo.js?v=4";
 import { programar } from "./programar.js?v=1";
-export const VERSION = "mando-18";
+export const VERSION = "mando-19";
 const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FFE0 = "0000ffe0-0000-1000-8000-00805f9b34fb", FFE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";   // enteros: Bluefy no acepta el número corto
@@ -89,6 +89,7 @@ const esperar = (ok, ms) => new Promise((r) => { const fin = (v) => { clearTimeo
 // PARAR no esperan a nadie, y se repiten hasta que Roli dice que frenó. Con el programa nuevo va «manejar izq der» (curvas y velocidades; la respuesta trae los
 // cm); con el de antes, las cuatro direcciones de siempre con «adelante 0.8». Los dos frenan solos en menos de un segundo si dejan de llegar órdenes.
 const J = { x: 0, y: 0, on: false, desde: 0 }, MARCHAS = [["🐢 Tranqui", 115], ["🚶 Normal", 155], ["🐇 Rápido", 210]];
+const D = { va: false, doc: null };   // el diagnóstico del medidor de batería
 const V = { nuevo: null, late: false, pausa: 0, pedido: null, frena: null, marcha: 0, ritmo: O.RITMO, dir: "", vez: 0, bat: 0, movio: 0, ult: 0, fr: "", duda: false, pideBat: null, mudos: 0, ve: {} };
 let mudo = null;
 const NADA = { frente: null, izq: null, der: null, atras: null };
@@ -133,18 +134,18 @@ const haciaDonde = () => (rumbo() === "adelante" && curva() ? (J.x > 0 ? "↗ Cu
 // Con los motores andando la tensión cae: se pregunta quieto, y una franja más baja se confirma con otra lectura antes de mostrar el cartel.
 function bateria(volt, pct) {
   const v = V.ve; if (volt < 3) { v.bateria = "—"; return quitarCartel(); }   // sólo el USB: no hay pilas que medir
-  v.bateria = pct + " %"; const f = O.franja(pct, V.fr), n = (x) => (x ? O.FRANJAS.findIndex((y) => y.id === x) : 9), baja = n(f) < n(V.fr);
+  v.bateria = pct + " %"; if (D.va) return; const f = O.franja(pct, V.fr), n = (x) => (x ? O.FRANJAS.findIndex((y) => y.id === x) : 9), baja = n(f) < n(V.fr);
   if (baja && !V.duda) { V.duda = true; V.bat = Date.now() - 41000; return; }   // se vuelve a preguntar en 4 s
   V.duda = false; if (f === V.fr) return; V.fr = f; if (baja) cartel(pct); else $("cartelBat").hidden = true;
 }
-function cartel(pct) { const f = O.FRANJAS.find((x) => x.id === V.fr), c = $("cartelBat"); c.className = "cartel " + f.id; c.innerHTML = '<span class="ic" aria-hidden="true">' + f.ic + "</span><div><b>" + esc(f.t) + " (" + pct + " %)</b><p>" + esc(f.d) + '</p></div><button type="button">Entendido</button>'; c.hidden = false; anotar("yo", "[cartel de batería: " + pct + " %]"); if (navigator.vibrate) navigator.vibrate(f.id === "cargar" ? 120 : [200, 100, 200]); }
+function cartel(pct) { const f = O.FRANJAS.find((x) => x.id === V.fr), c = $("cartelBat"); c.className = "cartel " + f.id; c.innerHTML = '<span class="ic" aria-hidden="true">' + f.ic + "</span><div><b>" + esc(f.t) + " (" + pct + " %)</b><p>" + esc(f.d) + '</p></div><button type="button">Entendido</button><button type="button" data-a="medidor">🩺 Tienen carga: revisar el medidor</button>'; c.hidden = false; anotar("yo", "[cartel de batería: " + pct + " %]"); if (navigator.vibrate) navigator.vibrate(f.id === "cargar" ? 120 : [200, 100, 200]); }
 function quitarCartel() { V.fr = ""; V.duda = false; $("cartelBat").hidden = true; }
 $("cartelBat").addEventListener("click", (e) => { if (e.target.closest("button")) $("cartelBat").hidden = true; });
 const tocaBat = (t) => t - V.bat > 45000 && (t - V.movio > 1500 || t - V.bat > 120000);
 function pedirBat() { V.bat = Date.now(); return (V.pideBat = pedir("bateria", /^\((Medila|Falta)/, 900, /^(Bateria|No tengo medidor|\()/).finally(() => { V.pideBat = null; })); }
 // En «Manejar» la pide `latir`; en las otras solapas, este reloj, sólo si Roli está quieto y nadie le habló hace un rato.
-setInterval(() => { const t = Date.now(); if (C.si && $("sJugar").hidden && !document.hidden && !V.late && !S.corriendo && !C.grabando && !V.musica && !V.frena && !V.pideBat && !H.suena && t - V.ult > 3500 && t - V.movio > 6000 && tocaBat(t)) pedirBat(); }, 1000);
-const quiereLatir = () => C.si && !$("sJugar").hidden && !document.hidden && !S.corriendo && !C.grabando;
+setInterval(() => { const t = Date.now(); if (C.si && $("sJugar").hidden && !document.hidden && !D.va && !V.late && !S.corriendo && !C.grabando && !V.musica && !V.frena && !V.pideBat && !H.suena && t - V.ult > 3500 && t - V.movio > 6000 && tocaBat(t)) pedirBat(); }, 1000);
+const quiereLatir = () => C.si && !D.va && !$("sJugar").hidden && !document.hidden && !S.corriendo && !C.grabando;
 async function esNuevo() { for (let i = 0; V.nuevo === null && C.si && i < 3; i++) { const r = await pedir("manejar 0 0", /^m \d|^No se esa palabra/, 1200); if (r) V.nuevo = r[0] === "m"; } $("marchas").hidden = !V.nuevo; return V.nuevo; }
 async function latir() {
   if (V.late) return; V.late = true;
@@ -362,6 +363,45 @@ function pintarPrep() {
     + (O.PREP.every((p) => H.ya.has(p.id)) ? '<li class="ya"><h3><span>🎉</span><span>Roli está listo. ¡A armar el laberinto!</span></h3></li>' : "");
 }
 
+// ── 🩺 El medidor de batería (Mauro, 29-dic-2026: «haz un botón que nos pueda compartir el diagnóstico… para detectar por qué puede estar fallando esto») ──
+// Con Roli quieto: ocho lecturas de «bateria», «medidor» si el programa lo sabe, e «info». Lo que quiere decir lo resuelve `medidorDice` (ordenes.js). Va al chat como una prueba más.
+async function revisarMedidor() {
+  if (D.va) return; solapa("preparar"); $("cartelBat").hidden = true; $("secMedidor").scrollIntoView({ block: "start" });
+  if (!C.si) { estado("Primero tocá «Conectar».", "mal"); return $("estado").scrollIntoView({ block: "center" }); }
+  if (S.corriendo) return decirMed("Roli está haciendo una lista. Esperá a que termine.", true);
+  D.va = true; D.doc = null; $("medRes").hidden = true; $("medir").disabled = true; decirMed("Midiendo… Dejá a Roli quieto.");
+  try {
+    for (let i = 0; i < 40 && (V.late || V.pideBat); i++) await dormir(100);
+    registro = []; t0 = Date.now(); const volts = []; let medidor = null;
+    for (let i = 0; i < 8 && C.si; i++) {
+      decirMed("Midiendo… " + (i + 1) + " de 8. Dejá a Roli quieto."); V.bat = Date.now();
+      const l = await pedir("bateria", /^Bateria:|^No tengo medidor/, 1500, null), m = /^Bateria: ([\d.]+) V/.exec(l || ""); if (m) volts.push(+m[1]); await dormir(900);
+    }
+    for (let i = 0; i < 3 && C.si && !medidor; i++) { const l = await pedir("medidor", /^medidor:|^No se esa palabra/, 1500, null); medidor = O.leerMedidor(l); await dormir(500); if (/^No se/.test(l || "")) break; }
+    if (C.si) { await pedir("info", /^Roli \|/, 1500, null); await dormir(900); }
+    const tester = parseFloat($("tester").value.replace(",", ".")) || 0, r = O.medidorDice({ volts, medidor, tester });
+    const datos = [volts.length ? "volts: " + volts.join(" ") : "sin lecturas", medidor ? "a2 " + medidor.a2 + ", tirando " + medidor.tirando + ", placa " + medidor.placa + " mV" : "programa sin «medidor»", tester ? "tester " + tester + " V" : ""].filter(Boolean).join(" · ");
+    D.doc = { nombre: "🩺 Medidor de batería", lineas: ["bateria", "medidor", "info"], resultado: r.id === "bien" ? "bien" : r.id === "mudo" ? "mal" : "medias", motivos: ["medidor-" + r.id], nota: r.t + " · " + datos, registro: registro.join("\n") };
+    $("medRes").hidden = false; $("medRes").firstElementChild.innerHTML = "<h3>" + esc(r.t) + "</h3><p>" + esc(r.d) + "</p>" + (r.pasos.length ? "<ol>" + r.pasos.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ol>" : "") + '<p class="mut">' + esc(datos) + "</p>" + (medidor || r.id === "mudo" ? "" : '<p class="mut">Con el programa nuevo cargado (paso 1) se ve además si el cable está suelto.</p>');
+    decirMed(""); if (B.si) await mandarMed(); else decirMed("Para que lo lea el chat: tocá «Compartir», o entrá con la cuenta de la escuela (abajo) y tocá «Mandar al chat».");
+  } catch (e) { decirMed("No se pudo terminar: " + ((e && e.message) || e), true); }
+  D.va = false; $("medir").disabled = false; latir();
+}
+const decirMed = (t, mal = false) => { const m = $("medMsj"); m.hidden = !t; m.textContent = t; m.classList.toggle("mal", mal); };
+const docMed = () => O.docPrueba({ ...D.doc, version: 0, paso: -1 }, { uid: (B.ctx && B.ctx.user && B.ctx.user.uid) || "", nombre: (B.ctx && B.ctx.persona && B.ctx.persona.nombre) || "" });
+async function mandarMed() {
+  if (!D.doc) return; if (D.doc.ya) return decirMed("Ya está mandado. En el chat decí: «mirá las pruebas de Roli».");
+  if (!B.si) { $("cuenta").open = true; $("cuenta").scrollIntoView({ block: "center" }); return decirMed("Entrá con la cuenta de la escuela (abajo) y tocá otra vez, o usá «Compartir».", true); }
+  const doc = D.doc; doc.ya = true;
+  try { const q = await Promise.race([B.I.addDoc(B.I.collection(B.I.db, "mandoPruebas"), docMed()).then(() => 1), dormir(6000)]); decirMed(q ? "Mandado ✓. En el chat decí: «mirá las pruebas de Roli»." : "Sin señal: se manda cuando vuelva, si no cerrás esta pantalla."); }
+  catch (e) { doc.ya = false; decirMed("No se pudo mandar (" + ((e && e.code) || e) + "). Usá «Compartir».", true); }
+}
+async function compartirMed() {
+  if (!D.doc) return; const t = O.textoPrueba(docMed());
+  try { if (navigator.share) return await navigator.share({ title: "Medidor de batería de Roli", text: t }); } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(t); decirMed("Copiado. Pegalo en el chat."); } catch (_) { const a = $("medTexto"); a.hidden = false; a.value = t; a.focus(); a.select(); decirMed("Copiá el texto de abajo y pegalo en el chat."); }
+}
+
 // ── Arranque ──
 $("conectar").onclick = conectar; $("parar").onclick = $("pararFijo").onclick = parar; $("ejecutar").onclick = () => (S.corriendo ? parar() : ejecutar()); $("guardar").onclick = guardar; $("copiar").onclick = copiar;
 { // Dos flechas a la vez hacen una curva (▲ + ▶), con los dedos o con el teclado.
@@ -386,7 +426,7 @@ document.addEventListener("click", (e) => {
   else if (d.q) { if (!C.si) estado("Primero tocá «Conectar».", "mal"); else V.pedido = HACER[d.q]; latir(); }
   else if (d.v) { V.marcha = Number(d.v); pintarMarchas(); }
   else if (d.nota) nota(Number(d.nota)); else if (d.a === "notas") notas(); else if (d.a === "nota-guardar") guardarNota();
-  else if (d.a) { if (d.a === "conectar") { if (!C.si) conectar(); scrollTo({ top: 0 }); } else if (d.a === "version") preguntarVersion(); else if (d.a === "usb") cargarUSB(); else solapa(d.a); }
+  else if (d.a) { if (d.a === "conectar") { if (!C.si) conectar(); scrollTo({ top: 0 }); } else if (d.a === "version") preguntarVersion(); else if (d.a === "usb") cargarUSB(); else if (d.a === "medidor") revisarMedidor(); else if (d.a === "medidor-mandar") mandarMed(); else if (d.a === "medidor-compartir") compartirMed(); else solapa(d.a); }
   else if (d.ok) prepHecho(d.ok, !H.ya.has(d.ok));
   else if (d.prep) { const f = cual(d.prep), o = S.ordenes.find((q) => q.id === f.base) || f; if (!S.corriendo) { traer(o); $("aPasos").hidden = false; ejecutar(); } }
   else if (d.c && !S.corriendo) enviar(d.c);

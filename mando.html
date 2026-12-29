@@ -8,13 +8,13 @@
 <link rel="stylesheet" href="estilos.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="chicos.css">
-<link rel="stylesheet" href="mando.css?v=7">
+<link rel="stylesheet" href="mando.css?v=8">
 <meta name="theme-color" content="#3b4cf0">
 <link rel="icon" href="iconos/padres-192.png">
 <script src="instalar.js" defer></script>
 </head>
 <!--
-  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-7 (26-dic-2026: el cartel de la batería); mando-html-6 (25-dic-2026: «🧩 Programar»); mando-html-5 (25-dic-2026: cambiar el ritmo); mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
+  mando.html — manejar a Roli por Bluetooth desde el teléfono o la tablet, y anotar qué funcionó. Sello: mando-html-8 (29-dic-2026: 🩺 revisar el medidor de batería); mando-html-7 (26-dic-2026: el cartel de la batería); mando-html-6 (25-dic-2026: «🧩 Programar»); mando-html-5 (25-dic-2026: cambiar el ritmo); mando-html-4 (25-dic-2026: las flechas del teclado y lo que ve Roli).
   Anda en Chrome de Android (Web Bluetooth) y adentro de la APK de Casa de Puntos (puente CasaNativa.roli*). Manejar NO necesita cuenta ni señal;
   guardar las pruebas y recibir las órdenes corregidas, sí (la misma sesión de la escuela). mando.html#programar&t=<título>&o=<pasos separados por |> trae una secuencia armada y #ordenes&o=… una lista escrita (no se mueve sola).
 -->
@@ -39,6 +39,16 @@
     <h2>Preparar a Roli</h2>
     <p class="mut">Antes de armar un recorrido. En orden: si un paso no sale, no sigas al otro.</p>
     <ol class="prep" id="prep"></ol>
+  </section>
+  <section class="log" id="secMedidor">
+    <h2>🩺 ¿La batería marca cualquier cosa?</h2>
+    <p class="mut">Mide ocho veces con Roli quieto, dice qué puede estar fallando y lo manda al chat. Tarda unos 20 segundos.</p>
+    <label class="mut" for="tester">Si tenés tester: volts de las dos pilas juntas (si no, dejalo vacío)</label>
+    <input id="tester" inputmode="decimal" maxlength="5" placeholder="8,1" autocomplete="off">
+    <button class="redeem" id="medir" type="button" data-a="medidor">🩺 Revisar el medidor</button>
+    <p class="msj-chico" id="medMsj" role="status" hidden></p>
+    <div id="medRes" hidden><div class="med"></div><div class="btns"><button type="button" class="gear" data-a="medidor-compartir">📤 Compartir</button><button type="button" class="gear" data-a="medidor-mandar">Mandar al chat</button></div></div>
+    <textarea id="medTexto" rows="6" readonly hidden></textarea>
   </section>
   </div>
 
@@ -119,6 +129,6 @@
 </div>
 <div class="cartel" id="cartelBat" role="alert" hidden></div>
 <button type="button" id="pararFijo" hidden>PARAR A ROLI</button>
-<script type="module" src="mando.js?v=18"></script>
+<script type="module" src="mando.js?v=19"></script>
 </body>
 </html>
